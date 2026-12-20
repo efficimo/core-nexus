@@ -36,7 +36,10 @@ export type ForgeAction =
 
 export const ZOOM = { min: 1, max: 32 } as const;
 
-/** The largest whole zoom that keeps the grid within about 560 px. */
+/**
+ * The largest whole zoom that keeps the grid within about 560 px: the first
+ * render only, before useGridZoom fits it to the drawing area.
+ */
 export function fitZoom(w: number, h: number): number {
   return Math.min(ZOOM.max, Math.max(ZOOM.min, Math.floor(560 / Math.max(w, h))));
 }
@@ -86,7 +89,8 @@ function reducer(s: ForgeState, a: ForgeAction): ForgeState {
       return { ...s, showGuides: a.on };
     case "resize": {
       const doc = resizeDoc(s.history.present, a.w, a.h);
-      return { ...s, format: a.format, zoom: fitZoom(a.w, a.h), history: commit(s.history, doc) };
+      // The zoom is refitted to the drawing area by useGridZoom on a new size.
+      return { ...s, format: a.format, history: commit(s.history, doc) };
     }
     case "start":
       return {
@@ -94,7 +98,6 @@ function reducer(s: ForgeState, a: ForgeAction): ForgeState {
         format: a.start.format,
         layer: a.start.layer,
         name: a.start.name,
-        zoom: fitZoom(a.start.doc.base.w, a.start.doc.base.h),
         history: commit(s.history, a.start.doc),
       };
     case "name":

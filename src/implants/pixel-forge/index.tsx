@@ -1,7 +1,7 @@
-import { Button, Field, Panel, Rule, Stepper, Tabs, Tag, ToggleGroup } from "@core-nexus/ds";
+import { Button, Field, Frame, Panel, Rule, Stepper, Tabs, Tag, ToggleGroup } from "@core-nexus/ds";
 import { type DragEvent, type ReactElement, useEffect, useMemo, useState } from "react";
 import { avatarReport, isAvatar } from "./core/avatar";
-import { flatten, type LayerId } from "./core/doc";
+import { clearLayer, flatten, type LayerId } from "./core/doc";
 import { FORMATS, type FormatId, formatForSize } from "./core/formats";
 import { GRID_LIMITS, litCount } from "./core/grid";
 import { canRedo, canUndo } from "./core/history";
@@ -45,13 +45,19 @@ export default function PixelForge(): ReactElement {
   const { tool, layer, mirror, zoom, showGrid, showGuides, history, name } = state;
   const { w, h } = doc.base;
   const flat = useMemo(() => flatten(doc), [doc]);
+  // What Clear would leave: the active layer emptied (the same doc when there
+  // is nothing to clear or the base is locked: the button is then disabled).
+  const cleared = useMemo(() => clearLayer(doc, layer), [doc, layer]);
   const lit = useMemo(() => litCount(flat), [flat]);
   const report = useMemo(() => (isAvatar(flat) ? avatarReport(flat) : null), [flat]);
   const outside = report?.outside ?? [];
   const [importError, setImportError] = useState({ error: "", attempts: 0 });
   const [dropping, setDropping] = useState(false);
   const [tab, setTab] = useState<ForgeTab>("tools");
-  const { scroller, zoomTo } = useGridZoom(zoom, (z) => dispatch({ type: "zoom", zoom: z }));
+  const { scroller, zoomTo } = useGridZoom(zoom, (z) => dispatch({ type: "zoom", zoom: z }), {
+    w,
+    h,
+  });
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -115,240 +121,269 @@ export default function PixelForge(): ReactElement {
   };
 
   return (
-    // Below xl the tab panel goes under the grid; from xl it is a fixed
-    // column of 108 --px (the four tabs fit unscrolled) on the right, the grid taking the rest.
-    <div className="grid items-start gap-4 p-4 xl:grid-cols-[minmax(0,1fr)_calc(var(--px)*108)]">
-      <Panel
-        title={`Pixel Forge · ${w} × ${h}`}
-        status={outside.length > 0 ? "warn" : undefined}
-        highlighted={dropping}
-        className="min-w-0"
-      >
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap gap-2">
-            <Tag variant="outline">
-              {layer === "base" ? "Drawing on the base" : "Drawing on the accessory"}
-            </Tag>
-            {layer === "base" && doc.baseLocked && (
-              <Tag status="warn">Base locked: unlock it to draw</Tag>
-            )}
-            {mirror && <Tag variant="outline">Mirror</Tag>}
-          </div>
-          {/* The grid area: scrolls with the wheel (down) and Shift + wheel
-              (sideways), zooms with Ctrl + wheel or a pinch (useGridZoom);
-              the zoom control sits in its top-right corner, out of the scroll. */}
-          <div className="relative">
-            {/* biome-ignore lint/a11y/noStaticElementInteractions: dropping a
-                file is a pointer shortcut; the Import panel offers the same by
-                keyboard (Open a file…, paste). */}
-            <div
-              ref={scroller}
-              className="overflow-auto max-h-[75vh] cursor-not-allowed"
-              onDragOver={(e) => {
-                e.preventDefault();
-                setDropping(true);
-              }}
-              onDragLeave={() => setDropping(false)}
-              onDrop={onDrop}
-            >
-              <GridCanvas
-                doc={doc}
-                layer={layer}
-                tool={tool}
-                mirror={mirror}
-                zoom={zoom}
-                showGrid={showGrid}
-                guides={showGuides ? format.guides : []}
-                marked={outside}
-                onDraw={(next, step) => dispatch({ type: "draw", doc: next, step })}
-              />
-            </div>
-            <div className="absolute right-4 top-0 bg-ink p-1">
+    // Side by side when the forge itself is at least 60rem wide (a container
+    // query, so the app sidebar counts: a 1280 px laptop leaves 1016 px), the
+    // tab column 108 --px wide (the four tabs fit unscrolled). Then the forge
+    // fills the height it is given (the app's content area, or the viewport
+    // in Storybook) and the page does not scroll: the drawing area and the
+    // tab panel scroll inside. Narrower, the tabs go under the grid and the
+    // forge scrolls as one column.
+    <div className="@container h-dvh max-h-full overflow-auto">
+      <div className="grid gap-4 p-4 @[60rem]:h-full @[60rem]:grid-cols-[minmax(0,1fr)_calc(var(--px)*108)]">
+        <Panel
+          grow
+          title={`Pixel Forge · ${w} × ${h}`}
+          status={outside.length > 0 ? "warn" : undefined}
+          highlighted={dropping}
+          className="min-w-0 @[60rem]:min-h-0"
+        >
+          <div className="flex h-full min-h-0 flex-col gap-3">
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex flex-wrap gap-2">
+                <Tag variant="outline">
+                  {layer === "base" ? "Drawing on the base" : "Drawing on the accessory"}
+                </Tag>
+                {layer === "base" && doc.baseLocked && (
+                  <Tag status="warn">Base locked: unlock it to draw</Tag>
+                )}
+                {mirror && <Tag variant="outline">Mirror</Tag>}
+              </div>
               <Stepper
                 label="Zoom"
                 value={zoom}
                 min={ZOOM.min}
                 max={ZOOM.max}
-                display={`×${zoom}`}
+                // Room for "×32" whatever the value: the strip never moves.
+                display={<span className="inline-block w-[4ch] tabular-nums">×{zoom}</span>}
                 onChange={(z) => zoomTo(z)}
               />
             </div>
-          </div>
-          <p className="text-[16px] leading-snug">
-            Drag to paint; right click or Shift to erase. Wheel scrolls, Shift + wheel sideways,
-            Ctrl + wheel or pinch zooms. Keyboard: Tab to the grid, arrows, Space.
-          </p>
-          <Rule />
-          <ControlBar flat={flat} lit={lit} report={report} name={name.trim() || "pixel-icon"} />
-        </div>
-      </Panel>
-
-      <Panel title="Forge" className="min-w-0">
-        <Tabs value={tab} onValueChange={(v) => setTab(v as ForgeTab)}>
-          <Tabs.List label="Forge panels">
-            {FORGE_TABS.map((t) => (
-              <Tabs.Tab key={t.id} value={t.id}>
-                {t.label}
-              </Tabs.Tab>
-            ))}
-          </Tabs.List>
-          <Tabs.Panel value="tools">
-            <div className="flex flex-col gap-4">
-              <Field label="Tool">
-                <ToggleGroup
-                  label="Tool"
-                  value={tool}
-                  onChange={(t: Tool) => dispatch({ type: "tool", tool: t })}
-                  options={TOOLS.map((t) => ({
-                    value: t.id,
-                    label: `${t.label} ${t.key.toUpperCase()}`,
-                    title: `${t.label} (${t.key.toUpperCase()})`,
-                  }))}
-                />
-              </Field>
-              <Field label="Options">
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    size="sm"
-                    selected={mirror}
-                    title="Horizontal mirror (M)"
-                    onClick={() => dispatch({ type: "mirror", on: !mirror })}
-                  >
-                    Mirror M
-                  </Button>
-                  <Button
-                    size="sm"
-                    selected={showGrid}
-                    title="Grid lines (H)"
-                    onClick={() => dispatch({ type: "grid", on: !showGrid })}
-                  >
-                    Grid H
-                  </Button>
-                  <Button
-                    size="sm"
-                    selected={showGuides}
-                    disabled={format.guides.length === 0}
-                    title={
-                      format.guides.length
-                        ? format.guides.map((g) => g.label).join(", ")
-                        : "No guides for this format"
-                    }
-                    onClick={() => dispatch({ type: "guides", on: !showGuides })}
-                  >
-                    Guides
-                  </Button>
-                </div>
-              </Field>
-              <Field label="History">
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    disabled={!canUndo(history)}
-                    title="Undo (Ctrl+Z)"
-                    onClick={() => dispatch({ type: "undo" })}
-                  >
-                    Undo
-                  </Button>
-                  <Button
-                    size="sm"
-                    disabled={!canRedo(history)}
-                    title="Redo (Ctrl+Shift+Z, Ctrl+Y)"
-                    onClick={() => dispatch({ type: "redo" })}
-                  >
-                    Redo
-                  </Button>
-                </div>
-              </Field>
-              <Field label="Layer">
-                <div className="flex flex-wrap items-center gap-2">
-                  <ToggleGroup
-                    label="Layer"
-                    value={layer}
-                    onChange={(l: LayerId) => dispatch({ type: "layer", layer: l })}
-                    options={LAYERS}
+            {/* The drawing area: a framed box whose size depends on the
+                viewport, never on the zoom. The grid sits in its centre while
+                it fits, and scrolls inside it once larger: wheel down, Shift +
+                wheel sideways; Ctrl + wheel or a pinch zooms (useGridZoom). */}
+            <Frame className="flex h-[70dvh] p-[var(--px)] @[60rem]:h-auto @[60rem]:min-h-0 @[60rem]:flex-1">
+              {/* biome-ignore lint/a11y/noStaticElementInteractions: dropping a
+                  file is a pointer shortcut; the Import panel offers the same by
+                  keyboard (Open a file…, paste). */}
+              <div
+                ref={scroller}
+                className="relative flex min-h-0 min-w-0 flex-1 overflow-auto cursor-not-allowed"
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDropping(true);
+                }}
+                onDragLeave={() => setDropping(false)}
+                onDrop={onDrop}
+              >
+                {/* m-auto: centred while it fits, scrolled from its edge once larger. */}
+                <div className="m-auto shrink-0">
+                  <GridCanvas
+                    doc={doc}
+                    layer={layer}
+                    tool={tool}
+                    mirror={mirror}
+                    zoom={zoom}
+                    showGrid={showGrid}
+                    guides={showGuides ? format.guides : []}
+                    marked={outside}
+                    onDraw={(next, step) => dispatch({ type: "draw", doc: next, step })}
                   />
-                  <Button
-                    size="sm"
-                    selected={doc.baseLocked}
-                    title="Lock the base layer (the model)"
-                    onClick={() => dispatch({ type: "lock", locked: !doc.baseLocked })}
-                  >
-                    {doc.baseLocked ? "Base locked" : "Lock base"}
-                  </Button>
                 </div>
-              </Field>
-            </div>
-          </Tabs.Panel>
-          <Tabs.Panel value="format">
-            <div className="flex flex-col gap-4">
-              <Field label="Format">
-                <ToggleGroup
-                  label="Format"
-                  value={format.id}
-                  onChange={setFormat}
-                  options={FORMATS.map((f) => ({ value: f.id, label: f.label }))}
-                />
-              </Field>
-              {format.id === "free" && (
-                <div className="flex flex-wrap gap-6">
-                  <Field label="Width">
-                    <Stepper
-                      label="Width"
-                      value={w}
-                      min={GRID_LIMITS.min}
-                      max={GRID_LIMITS.max}
-                      onChange={(v) => dispatch({ type: "resize", format: "free", w: v, h })}
-                    />
-                  </Field>
-                  <Field label="Height">
-                    <Stepper
-                      label="Height"
-                      value={h}
-                      min={GRID_LIMITS.min}
-                      max={GRID_LIMITS.max}
-                      onChange={(v) => dispatch({ type: "resize", format: "free", w, h: v })}
-                    />
-                  </Field>
-                </div>
-              )}
-              <Field label="Start from">
-                <div className="flex flex-wrap gap-2">
-                  {TEMPLATES.map((t) => (
+              </div>
+            </Frame>
+            <p className="text-[16px] leading-snug">
+              Drag to paint; right click or Shift to erase. Wheel scrolls, Shift + wheel sideways,
+              Ctrl + wheel or pinch zooms. Keyboard: Tab to the grid, arrows, Space.
+            </p>
+            <Rule />
+            <ControlBar flat={flat} lit={lit} report={report} name={name.trim() || "pixel-icon"} />
+          </div>
+        </Panel>
+
+        <Panel grow title="Forge" className="min-w-0 @[60rem]:min-h-0">
+          <Tabs value={tab} onValueChange={(v) => setTab(v as ForgeTab)} className="h-full">
+            <Tabs.List label="Forge panels">
+              {FORGE_TABS.map((t) => (
+                <Tabs.Tab key={t.id} value={t.id}>
+                  {t.label}
+                </Tabs.Tab>
+              ))}
+            </Tabs.List>
+            <Tabs.Panel className="overflow-y-auto" value="tools">
+              <div className="flex flex-col gap-4">
+                <Field label="Tool">
+                  <ToggleGroup
+                    label="Tool"
+                    value={tool}
+                    onChange={(t: Tool) => dispatch({ type: "tool", tool: t })}
+                    options={TOOLS.map((t) => ({
+                      value: t.id,
+                      label: `${t.label} ${t.key.toUpperCase()}`,
+                      title: `${t.label} (${t.key.toUpperCase()})`,
+                    }))}
+                  />
+                </Field>
+                <Field label="Options">
+                  <div className="flex flex-wrap gap-2">
                     <Button
-                      key={t.id}
                       size="sm"
-                      onClick={() =>
-                        dispatch({ type: "start", start: templateStart(t.id, w, h, format.id) })
-                      }
+                      selected={mirror}
+                      title="Horizontal mirror (M)"
+                      onClick={() => dispatch({ type: "mirror", on: !mirror })}
                     >
-                      {t.label}
+                      Mirror M
                     </Button>
-                  ))}
-                </div>
-              </Field>
-              <p className="text-[16px] leading-snug">
-                Changing the format keeps the drawing centred. A model replaces the drawing; Undo
-                brings it back.
-              </p>
-            </div>
-          </Tabs.Panel>
-          <Tabs.Panel value="import">
-            <ImportTab
-              onImport={onImport}
-              error={importError.error}
-              attempts={importError.attempts}
-            />
-          </Tabs.Panel>
-          <Tabs.Panel value="export">
-            <ExportTab
-              flat={flat}
-              name={name}
-              onName={(n) => dispatch({ type: "name", name: n })}
-              outside={outside.length}
-            />
-          </Tabs.Panel>
-        </Tabs>
-      </Panel>
+                    <Button
+                      size="sm"
+                      selected={showGrid}
+                      title="Grid lines (H)"
+                      onClick={() => dispatch({ type: "grid", on: !showGrid })}
+                    >
+                      Grid H
+                    </Button>
+                    <Button
+                      size="sm"
+                      selected={showGuides}
+                      disabled={format.guides.length === 0}
+                      title={
+                        format.guides.length
+                          ? format.guides.map((g) => g.label).join(", ")
+                          : "No guides for this format"
+                      }
+                      onClick={() => dispatch({ type: "guides", on: !showGuides })}
+                    >
+                      Guides
+                    </Button>
+                  </div>
+                </Field>
+                <Field label="History">
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      disabled={!canUndo(history)}
+                      title="Undo (Ctrl+Z)"
+                      onClick={() => dispatch({ type: "undo" })}
+                    >
+                      Undo
+                    </Button>
+                    <Button
+                      size="sm"
+                      disabled={!canRedo(history)}
+                      title="Redo (Ctrl+Shift+Z, Ctrl+Y)"
+                      onClick={() => dispatch({ type: "redo" })}
+                    >
+                      Redo
+                    </Button>
+                    {/* Destructive, so the danger fill; undoable, so no dialog. */}
+                    <Button
+                      size="sm"
+                      fill="dither-25"
+                      disabled={cleared === doc}
+                      title={
+                        cleared === doc
+                          ? layer === "base" && doc.baseLocked
+                            ? "The base is locked"
+                            : "Nothing drawn on this layer"
+                          : `Clear the ${layer} layer (Undo brings it back)`
+                      }
+                      onClick={() => dispatch({ type: "draw", doc: cleared, step: "commit" })}
+                    >
+                      Clear
+                    </Button>
+                  </div>
+                </Field>
+                <Field label="Layer">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <ToggleGroup
+                      label="Layer"
+                      value={layer}
+                      onChange={(l: LayerId) => dispatch({ type: "layer", layer: l })}
+                      options={LAYERS}
+                    />
+                    <Button
+                      size="sm"
+                      selected={doc.baseLocked}
+                      title="Lock the base layer (the model)"
+                      onClick={() => dispatch({ type: "lock", locked: !doc.baseLocked })}
+                    >
+                      {doc.baseLocked ? "Base locked" : "Lock base"}
+                    </Button>
+                  </div>
+                </Field>
+              </div>
+            </Tabs.Panel>
+            <Tabs.Panel className="overflow-y-auto" value="format">
+              <div className="flex flex-col gap-4">
+                <Field label="Format">
+                  <ToggleGroup
+                    label="Format"
+                    value={format.id}
+                    onChange={setFormat}
+                    options={FORMATS.map((f) => ({ value: f.id, label: f.label }))}
+                  />
+                </Field>
+                {format.id === "free" && (
+                  <div className="flex flex-wrap gap-6">
+                    <Field label="Width">
+                      <Stepper
+                        label="Width"
+                        value={w}
+                        min={GRID_LIMITS.min}
+                        max={GRID_LIMITS.max}
+                        onChange={(v) => dispatch({ type: "resize", format: "free", w: v, h })}
+                      />
+                    </Field>
+                    <Field label="Height">
+                      <Stepper
+                        label="Height"
+                        value={h}
+                        min={GRID_LIMITS.min}
+                        max={GRID_LIMITS.max}
+                        onChange={(v) => dispatch({ type: "resize", format: "free", w, h: v })}
+                      />
+                    </Field>
+                  </div>
+                )}
+                <Field label="Start from">
+                  <div className="flex flex-wrap gap-2">
+                    {TEMPLATES.map((t) => (
+                      <Button
+                        key={t.id}
+                        size="sm"
+                        onClick={() =>
+                          dispatch({ type: "start", start: templateStart(t.id, w, h, format.id) })
+                        }
+                      >
+                        {t.label}
+                      </Button>
+                    ))}
+                  </div>
+                </Field>
+                <p className="text-[16px] leading-snug">
+                  Changing the format keeps the drawing centred. A model replaces the drawing; Undo
+                  brings it back.
+                </p>
+              </div>
+            </Tabs.Panel>
+            <Tabs.Panel className="overflow-y-auto" value="import">
+              <ImportTab
+                onImport={onImport}
+                error={importError.error}
+                attempts={importError.attempts}
+              />
+            </Tabs.Panel>
+            <Tabs.Panel className="overflow-y-auto" value="export">
+              <ExportTab
+                flat={flat}
+                name={name}
+                onName={(n) => dispatch({ type: "name", name: n })}
+                outside={outside.length}
+              />
+            </Tabs.Panel>
+          </Tabs>
+        </Panel>
+      </div>
     </div>
   );
 }

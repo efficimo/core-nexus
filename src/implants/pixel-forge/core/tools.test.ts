@@ -75,6 +75,24 @@ describe("draft", () => {
     assert.equal(litCount(flatten(back.doc)), 235);
   });
 
+  test("a removed format (k9s, voxel) falls back to the format of the grid's size", () => {
+    const stored = (format: string, w: number) => {
+      const rows = Array.from({ length: w }, () => ".".repeat(w));
+      const layer = { w, h: w, rows };
+      return JSON.stringify({
+        v: 1,
+        name: "",
+        format,
+        layer: "base",
+        base: layer,
+        accessory: layer,
+      });
+    };
+    assert.equal(parseDraft(stored("k9s", 24))?.format, "24");
+    assert.equal(parseDraft(stored("vox", 80))?.format, "80");
+    assert.equal(parseDraft(stored("voxel", 20))?.format, "free");
+  });
+
   test("garbage reads as no draft", () => {
     assert.equal(parseDraft(null), null);
     assert.equal(parseDraft("{"), null);

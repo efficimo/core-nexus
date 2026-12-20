@@ -29,12 +29,14 @@ type Anchor = { cx: number; cy: number; clientX: number; clientY: number };
  * - The wheel alone and Shift + wheel are left to the browser: they scroll
  *   the grid area (down, sideways; a horizontal wheel does the same), then
  *   the page once the area is at its end or has nothing to scroll.
+ * - A new grid size starts at the largest whole zoom that fits the area.
  * - `zoomTo(next)` without a point (the − / + buttons, the + and − keys)
  *   keeps the centre of the visible area.
  */
 export function useGridZoom(
   zoom: number,
   setZoom: (z: number) => void,
+  { w, h }: { w: number; h: number },
 ): { scroller: RefObject<HTMLDivElement | null>; zoomTo: (next: number, at?: Point) => void } {
   const scroller = useRef<HTMLDivElement>(null);
   const anchor = useRef<Anchor | null>(null);
@@ -99,6 +101,18 @@ export function useGridZoom(
     area.addEventListener("wheel", onWheel, { passive: false });
     return () => area.removeEventListener("wheel", onWheel);
   }, [zoomTo]);
+
+  // A new grid size (a format, a model, an import, the draft on load):
+  // the largest whole zoom that fits the drawing area, so the grid starts
+  // whole and centred. The user's zoom is left alone otherwise.
+  const set = useRef(setZoom);
+  set.current = setZoom;
+  useLayoutEffect(() => {
+    const area = scroller.current;
+    if (!area || area.clientWidth === 0) return;
+    const fit = Math.floor(Math.min(area.clientWidth / w, area.clientHeight / h));
+    set.current(Math.min(ZOOM.max, Math.max(ZOOM.min, fit)));
+  }, [w, h]);
 
   return { scroller, zoomTo };
 }

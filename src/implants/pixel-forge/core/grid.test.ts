@@ -4,7 +4,7 @@ import { readDuck } from "../../../components/brand/duckGrid";
 // The design system's pure module, not its entry point (which loads fonts).
 import { gridPath } from "../../../ds/components/icons/pixelIcon";
 import { AVATAR, avatarReport, cellRadius, gen80Line } from "./avatar";
-import { canEdit, createDoc, flatten, withLayer } from "./doc";
+import { canEdit, clearLayer, createDoc, flatten, withLayer } from "./doc";
 import { templateText } from "./fixtures";
 import {
   createGrid,
@@ -271,6 +271,23 @@ describe("layers", () => {
     assert.equal(getCell(flat, 40, 5), 1);
     // The layers are untouched.
     assert.equal(litCount(doc.base), 230);
+  });
+
+  test("clearing empties the active layer only, size and lock kept", () => {
+    const doc = createDoc(80, 80, DUCK);
+    const drawn = withLayer(doc, "accessory", setCells(doc.accessory, [[40, 5]], 1));
+    const cleared = clearLayer(drawn, "accessory");
+    assert.equal(litCount(cleared.accessory), 0);
+    assert.equal(cleared.base, drawn.base);
+    assert.equal(cleared.baseLocked, true);
+    assert.deepEqual([cleared.accessory.w, cleared.accessory.h], [80, 80]);
+    // Nothing to clear: the same document, which the button reads as disabled.
+    assert.equal(clearLayer(cleared, "accessory"), cleared);
+    // A locked base is never cleared; unlocked, it is.
+    assert.equal(clearLayer(drawn, "base"), drawn);
+    const open = clearLayer({ ...drawn, baseLocked: false }, "base");
+    assert.equal(litCount(open.base), 0);
+    assert.equal(litCount(open.accessory), 1);
   });
 
   test("a blank document has an unlocked, empty base", () => {
