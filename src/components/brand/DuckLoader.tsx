@@ -1,11 +1,6 @@
-import { cx, type LoaderProps } from "@core-nexus/ds";
-// The duck's cells stay with PixelDuck in the DS icons until the Pixel Forge rebase.
-import {
-  DUCK_BRAIN,
-  DUCK_CELLS,
-  DUCK_OUTLINE_PATH,
-} from "@core-nexus/ds/components/icons/duckPixels";
+import { cx, type LoaderProps, PixelIcon } from "@core-nexus/ds";
 import { type CSSProperties, type ReactElement, useMemo } from "react";
+import { DUCK_BRAIN_CELLS, DUCK_OUTLINE } from "./duck";
 import "./duck.css";
 
 export const DUCK_LOADER_VARIANTS = ["brain", "glitch"] as const;
@@ -63,7 +58,7 @@ type Cell = { x: number; y: number; style?: CSSProperties };
 function brainCells(activity: number, speed: number): Cell[] {
   const share = Math.max(0, Math.min(1, activity)) * MAX_BLINKING;
   const rate = Math.max(0.05, speed);
-  return DUCK_BRAIN.map(([x, y], i) => {
+  return DUCK_BRAIN_CELLS.map(([x, y], i) => {
     const rnd = random(0xd0c + i * 977);
     const blinks = rnd() < share;
     const rhythm = RHYTHMS[Math.floor(rnd() * RHYTHMS.length)];
@@ -102,7 +97,8 @@ export function DuckLoader({
     () => brainCells(variant === "brain" ? activity : 0, speed),
     [variant, activity, speed],
   );
-  const size = DUCK_CELLS * Math.max(1, Math.round(scale));
+  const k = Math.max(1, Math.round(scale));
+  const n = DUCK_OUTLINE.w;
   return (
     <span
       role={decorative ? undefined : "status"}
@@ -113,16 +109,17 @@ export function DuckLoader({
         className,
       )}
     >
+      {/* The outline, still; the brain over it, cell by cell. */}
+      <PixelIcon def={DUCK_OUTLINE} scale={k} className="block" />
       <svg
-        viewBox={`0 0 ${DUCK_CELLS} ${DUCK_CELLS}`}
-        width={size}
-        height={size}
+        viewBox={`0 0 ${n} ${n}`}
+        width={n * k}
+        height={n * k}
         shapeRendering="crispEdges"
         fill="currentColor"
         aria-hidden="true"
-        className="block"
+        className="absolute inset-0 block"
       >
-        <path d={DUCK_OUTLINE_PATH} />
         {cells.map(({ x, y, style }) => (
           <rect
             key={`${x}-${y}`}

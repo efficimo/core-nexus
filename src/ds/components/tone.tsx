@@ -2,7 +2,8 @@ import type { ReactElement } from "react";
 import ERROR_TEXT from "../assets/icons/error.txt?raw";
 import WARNING_TEXT from "../assets/icons/warning.txt?raw";
 import { parseSprite } from "../styles/sprite";
-import { gridPath, type PixelGrid } from "./icons/pixelIcon";
+import { PixelIcon } from "./icons/PixelIcon";
+import { type PixelIconDef, pixelIcon } from "./icons/pixelIcon";
 
 /**
  * The gravity of a message, one prop for every component (Panel, Toast,
@@ -33,30 +34,22 @@ export function toneInverted(tone: Tone | undefined): boolean {
   return tone === "error" || tone === "danger";
 }
 
-// The 16 x 16 signs, as text grids (assets/icons, the Pixel Forge format).
-// To be drawn with PixelIcon once it lands with Pixel Forge.
-const SIGN: Record<"warning" | "error", PixelGrid> = {
-  warning: parseSprite(WARNING_TEXT).frames[0] ?? [],
-  error: parseSprite(ERROR_TEXT).frames[0] ?? [],
+// The 16 x 16 signs, as text grids (assets/icons, the Pixel Forge format),
+// drawn by PixelIcon.
+const SIGN: Record<"warning" | "error", PixelIconDef> = {
+  warning: pixelIcon(parseSprite(WARNING_TEXT).frames[0] ?? []),
+  error: pixelIcon(parseSprite(ERROR_TEXT).frames[0] ?? []),
 };
 
 /** The warning sign: outline for warning, filled for error and danger; none for info. */
 export function ToneIcon({ tone, cell = 1 }: { tone: Tone; cell?: number }): ReactElement | null {
   if (tone === "info") return null;
-  const grid = SIGN[tone === "warning" ? "warning" : "error"];
-  const k = Math.max(1, Math.round(cell));
   return (
-    <svg
-      viewBox="0 0 16 16"
-      width={16 * k}
-      height={16 * k}
-      shapeRendering="crispEdges"
-      fill="currentColor"
-      aria-hidden="true"
+    <PixelIcon
+      def={SIGN[tone === "warning" ? "warning" : "error"]}
+      scale={cell}
       className="shrink-0"
-    >
-      <path d={gridPath(grid)} />
-    </svg>
+    />
   );
 }
 

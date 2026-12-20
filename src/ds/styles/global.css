@@ -964,6 +964,10 @@
    one --px per step (a step every --hatch-ticks ticks), along the step that
    moves every line of its type, and loops after exactly one tile: no seam,
    no half pixel. All its layers share one origin (top-left of the frame). */
+/* `pbusy` is not a stand-alone class: it is set by Frame (and Button,
+   through Frame) with `busy`, which also renders the running layer
+   (.pbusy-layer) that draws the hatch. On its own it only gives the solid
+   fill, the band and the colours: use <Frame busy>, never class="pbusy". */
 .pbusy {
   /* The hatch is drawn by the running layer (.pbusy-layer) over this solid
      fill: a still hatch under it would show through its gaps. */

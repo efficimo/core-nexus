@@ -52,7 +52,11 @@ type OwnProps<E extends ElementType> = {
   stroke?: FrameStroke;
   /** Paper inside, ink on top. */
   inverted?: boolean;
-  /** "In progress": the busy hatch scrolls inside the frame. */
+  /**
+   * "In progress": the busy hatch scrolls inside the frame (a layer this
+   * component renders). The only way to get it: the `pbusy` class alone
+   * draws no hatch.
+   */
   busy?: boolean;
   className?: string;
   style?: CSSProperties;
