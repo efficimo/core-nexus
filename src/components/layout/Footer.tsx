@@ -2,11 +2,9 @@ import type { ReactElement } from "react";
 
 export function Footer(): ReactElement {
   return (
-    <footer className="flex items-center justify-between px-[1.25rem] bg-surface border-t border-border">
-      <span className="text-2xs tracking-ultra uppercase text-text-faint">
-        Tenir la Ligne Zéro. Corriger l'irréparable.
-      </span>
-      <span className="text-3xs text-text-faint tracking-wider">build {__APP_VERSION__}</span>
+    <footer className="plabel-xs [grid-column:2] [grid-row:3] flex items-center justify-between gap-4 px-6 bg-ink leading-none">
+      <span>Hold the Zero Line · Fix the irreparable</span>
+      <span>build {__APP_VERSION__}</span>
     </footer>
   );
 }

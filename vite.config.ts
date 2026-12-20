@@ -25,9 +25,9 @@ export default defineConfig({
       manifest: {
         name: "Core Nexus",
         short_name: "CoreNexus",
-        description: "Tableau de bord Pixel Architect",
-        theme_color: "#050a11",
-        background_color: "#050a11",
+        description: "Pixel Architect dashboard",
+        theme_color: "#000000",
+        background_color: "#000000",
         display: "standalone",
         start_url: base,
         icons: [

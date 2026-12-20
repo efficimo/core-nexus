@@ -1,4 +1,5 @@
-import "./styles/global.css";
+import "@core-nexus/ds/styles.css";
+import { loadFonts, PixelStyleProvider } from "@core-nexus/ds";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
@@ -6,7 +7,6 @@ import { createRoot } from "react-dom/client";
 import { checkBuildVersion } from "./boot";
 import { RouteError, RoutePending } from "./components/layout/RouteStates";
 import { routeTree } from "./routeTree.gen";
-import { loadFonts } from "./styles/fonts";
 
 window.addEventListener("vite:preloadError", () => {
   window.location.reload();
@@ -14,7 +14,6 @@ window.addEventListener("vite:preloadError", () => {
 
 await checkBuildVersion();
 void loadFonts();
-
 const queryClient = new QueryClient();
 
 const basepath = import.meta.env.BASE_URL.replace(/\/$/, "") || "/";
@@ -24,6 +23,8 @@ const router = createRouter({
   context: { queryClient },
   defaultPendingComponent: RoutePending,
   defaultErrorComponent: RouteError,
+  // Dither fade between pages (global.css, "Motion"), via the View Transitions API.
+  defaultViewTransition: true,
 });
 
 declare module "@tanstack/react-router" {
@@ -34,8 +35,12 @@ declare module "@tanstack/react-router" {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
+    {/* Stepped corners and hatching: the default style, set on the root
+        and handed to the components. */}
+    <PixelStyleProvider>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </PixelStyleProvider>
   </StrictMode>,
 );

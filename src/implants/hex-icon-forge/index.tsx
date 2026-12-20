@@ -1,5 +1,14 @@
-import { Button, Field, Panel, Slider, ToggleGroup } from "@core-nexus/components/ui";
-import { COORDS, HexIconDefSchema, type PointId } from "@core-nexus/components/ui/icons/HexIcon";
+import {
+  Button,
+  COORDS,
+  Field,
+  Panel,
+  type PointId,
+  Slider,
+  Textarea,
+  ToggleGroup,
+} from "@core-nexus/ds";
+import { HexIconDefSchema } from "@core-nexus/types/hexIcon";
 import type { ReactElement } from "react";
 import { useState } from "react";
 
@@ -22,16 +31,16 @@ const FILL_OPTIONS: ReadonlyArray<{ value: FillValue; label: string }> = [
   { value: "currentColor", label: "currentColor" },
 ];
 
-/* Branchees sur les tokens plutot que codees en dur, pour que l'editeur suive
-   la palette. Les attributs de presentation SVG acceptent var().
+/* Wired to tokens rather than hard-coded, so the editor follows
+   the palette. SVG presentation attributes accept var().
 
-   La grille reste un repere : ses points sont discrets, et le lime est garde
-   pour la seule selection — sinon les vingt-cinq pastilles passent devant la
-   forme qu'on dessine. */
+   The grid stays a reference: its points are discreet, and lime is kept
+   for the selection only — otherwise the twenty-five dots would sit in front of
+   the shape being drawn. */
 const POINT_COLOR = "var(--text-faint)";
 const POINT_SELECTED_COLOR = "var(--lime)";
-/* Clair : la grille est tracee a 0.08-0.2 d'opacite, une couleur de bordure
-   sombre y disparaitrait. */
+/* Light: the grid is drawn at 0.08-0.2 opacity, a dark border color
+   would disappear there. */
 const EDGE_COLOR = "var(--accent-2)";
 
 function shapeToJsx(s: Shape): ReactElement {
@@ -178,22 +187,22 @@ export default function HexIconForge(): ReactElement {
   }
 
   const hintText: Record<ShapeMode, string> = {
-    line: `Sélectionner ≥ 2 points (${selection.length} sélectionné${selection.length > 1 ? "s" : ""})`,
-    polygon: `Sélectionner ≥ 3 points (${selection.length} sélectionné${selection.length > 1 ? "s" : ""})`,
-    circle: `Sélectionner le centre (${selection.length}/1)`,
+    line: `Select ≥ 2 points (${selection.length} selected)`,
+    polygon: `Select ≥ 3 points (${selection.length} selected)`,
+    circle: `Select the center (${selection.length}/1)`,
   };
 
   return (
     <div className="grid [grid-template-columns:1fr_300px] gap-4 p-4 h-content overflow-hidden">
       <div className="overflow-hidden min-h-0">
-        <Panel title="Grille de référence" fill className="h-full">
+        <Panel title="Reference grid" fill className="h-full">
           <svg
             viewBox="0 0 20 20"
-            /* Plafonnee : etiree sur toute la hauteur du panneau, une grille de
-               20 unites donne un trait de 1.5 rendu a plus de 50 px, et des
-               pastilles de la taille d'un bouton. */
+            /* Capped: stretched to the full panel height, a 20-unit grid
+               gives a 1.5 stroke rendered at over 50 px, and dots
+               the size of a button. */
             className="h-full w-auto max-w-[min(100%,460px)] max-h-[460px] mx-auto block"
-            aria-label="Grille hexagonale de référence"
+            aria-label="Hexagonal reference grid"
             fill="none"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -312,7 +321,7 @@ export default function HexIconForge(): ReactElement {
               const [x, y] = COORDS[id];
               const selected = selection.includes(id);
               return (
-                // biome-ignore lint/a11y/noStaticElementInteractions: SVG <g> sans alternative sémantique
+                // biome-ignore lint/a11y/noStaticElementInteractions: SVG <g> has no semantic alternative
                 <g
                   key={id}
                   tabIndex={mode ? 0 : -1}
@@ -322,8 +331,8 @@ export default function HexIconForge(): ReactElement {
                   }}
                   style={{ cursor: mode ? "pointer" : "default" }}
                 >
-                  {/* Cible de clic large, invisible : la pastille visible
-                      reste petite sans rendre le point difficile a viser. */}
+                  {/* Large, invisible click target: the visible dot
+                      stays small without making the point hard to hit. */}
                   <circle cx={x} cy={y} r="1.4" fill="transparent" />
                   <circle
                     cx={x}
@@ -359,8 +368,8 @@ export default function HexIconForge(): ReactElement {
         </Panel>
       </div>
 
-      <div className="flex flex-col gap-4 overflow-y-auto">
-        <Panel title="Contrôles">
+      <div className="flex flex-col gap-4 pscroll">
+        <Panel title="Controls">
           <div className="flex flex-col gap-[0.75rem]">
             <Field label="Mode">
               <div className="flex gap-[0.4rem] flex-wrap">
@@ -371,14 +380,14 @@ export default function HexIconForge(): ReactElement {
                     variant={mode === m ? "primary" : "default"}
                     onClick={() => changeMode(m)}
                   >
-                    {m === "line" ? "Ligne" : m === "polygon" ? "Polygone" : "Cercle"}
+                    {m === "line" ? "Line" : m === "polygon" ? "Polygon" : "Circle"}
                   </Button>
                 ))}
               </div>
             </Field>
 
             {mode && mode !== "circle" && (
-              <Field label="Opacité du trait">
+              <Field label="Stroke opacity">
                 <Slider
                   min={0.1}
                   max={1}
@@ -394,7 +403,7 @@ export default function HexIconForge(): ReactElement {
             )}
 
             {mode === "circle" && (
-              <Field label="Rayon">
+              <Field label="Radius">
                 <Slider min={0.3} max={7} step={0.05} value={circleR} onChange={setCircleR} />
               </Field>
             )}
@@ -406,14 +415,14 @@ export default function HexIconForge(): ReactElement {
             )}
 
             <Button variant="primary" disabled={!canCreate} onClick={createShape}>
-              + Ajouter la forme
+              + Add shape
             </Button>
           </div>
         </Panel>
 
-        <Panel title={`Formes (${shapes.length})`}>
+        <Panel title={`Shapes (${shapes.length})`}>
           {shapes.length === 0 ? (
-            <p className="font-mono text-base text-text-faint m-0">Aucune forme.</p>
+            <p className="font-mono text-base text-text-faint m-0">No shapes.</p>
           ) : (
             <ul className="list-none p-0 m-0 flex flex-col gap-[0.3rem]">
               {shapes.map((s) => (
@@ -437,7 +446,7 @@ export default function HexIconForge(): ReactElement {
           )}
         </Panel>
 
-        <Panel title="Aperçu">
+        <Panel title="Preview">
           <div className="flex items-end gap-4 mb-[0.75rem]">
             {[16, 24, 48, 96].map((size) => (
               <div key={size} className="flex flex-col items-center gap-[0.4rem]">
@@ -460,24 +469,25 @@ export default function HexIconForge(): ReactElement {
             ))}
           </div>
           <Button variant="primary" disabled={shapes.length === 0} onClick={copyJson}>
-            {copiedJson ? "✓ Copié !" : "Copier JSON"}
+            {copiedJson ? "✓ Copied!" : "Copy JSON"}
           </Button>
         </Panel>
 
-        <Panel title="Importer JSON">
+        <Panel title="Import JSON">
           <div className="flex flex-col gap-[0.5rem]">
-            <textarea
-              className="w-full h-[6rem] bg-bg border border-border font-mono text-sm text-text p-[0.5rem] resize-none outline-none focus:border-accent"
-              placeholder='{ "shapes": [...] }'
-              value={jsonInput}
-              onChange={(e) => setJsonInput(e.target.value)}
-            />
-            <Button
-              variant={jsonError ? "default" : "default"}
-              disabled={!jsonInput.trim()}
-              onClick={importJson}
-            >
-              {jsonError ? "JSON invalide" : "Charger"}
+            <Field label="Icon JSON" error={jsonError ? "Invalid JSON" : undefined}>
+              <Textarea
+                mono
+                error={jsonError}
+                rows={4}
+                resize="vertical"
+                placeholder='{ "shapes": [...] }'
+                value={jsonInput}
+                onChange={(e) => setJsonInput(e.target.value)}
+              />
+            </Field>
+            <Button disabled={!jsonInput.trim()} onClick={importJson}>
+              Load
             </Button>
           </div>
         </Panel>

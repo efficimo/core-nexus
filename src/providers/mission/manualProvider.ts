@@ -3,7 +3,7 @@ import type { MissionProvider } from "./types";
 
 export const manualProvider: MissionProvider = {
   id: "manual",
-  label: "Directives manuelles",
+  label: "Manual directives",
   async fetchEpics() {
     return MOCK_EPICS;
   },

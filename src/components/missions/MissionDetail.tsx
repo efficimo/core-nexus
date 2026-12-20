@@ -29,7 +29,7 @@ export function MissionDetail({ target, onClose, onTagAdd, onTagRemove }: Props)
 
   return (
     <div
-      className="relative bg-surface border [clip-path:polygon(0_0,calc(100%-14px)_0,100%_14px,100%_100%,14px_100%,0_calc(100%-14px))] p-[0.9rem_1rem] flex flex-col gap-[0.55rem] [animation:panel-in_0.2s_ease_both] flex-1 min-h-0 overflow-y-auto"
+      className="relative bg-surface border [clip-path:polygon(0_0,calc(100%-14px)_0,100%_14px,100%_100%,14px_100%,0_calc(100%-14px))] p-[0.9rem_1rem] flex flex-col gap-[0.55rem] [animation:panel-in_0.2s_ease_both] flex-1 min-h-0 pscroll"
       style={
         {
           "--epic-color": epicColor,
@@ -55,7 +55,7 @@ export function MissionDetail({ target, onClose, onTagAdd, onTagRemove }: Props)
           type="button"
           className="ml-auto bg-transparent border-0 text-text-faint text-base cursor-pointer px-[4px] py-[2px] leading-none transition-colors duration-150 hover:text-text"
           onClick={onClose}
-          aria-label="Fermer"
+          aria-label="Close"
         >
           ✕
         </button>
@@ -87,7 +87,7 @@ export function MissionDetail({ target, onClose, onTagAdd, onTagRemove }: Props)
           )}
 
           <div className="flex flex-col gap-[0.15rem]">
-            <span className="font-mono text-xs text-text-faint tracking-widest">ÉTAT</span>
+            <span className="font-mono text-xs text-text-faint tracking-widest">STATE</span>
             <span
               className="font-mono text-base tracking-wider font-semibold"
               style={{ color: epicColor }}
@@ -98,7 +98,7 @@ export function MissionDetail({ target, onClose, onTagAdd, onTagRemove }: Props)
 
           {target.mission.assignees.length > 0 && (
             <div className="flex flex-col gap-[0.3rem]">
-              <span className="font-mono text-xs text-text-faint tracking-widest">ASSIGNÉS</span>
+              <span className="font-mono text-xs text-text-faint tracking-widest">ASSIGNED</span>
               <div className="flex flex-wrap gap-[0.3rem]">
                 {target.mission.assignees.map((a) => (
                   <span
@@ -127,7 +127,7 @@ export function MissionDetail({ target, onClose, onTagAdd, onTagRemove }: Props)
                       type="button"
                       className="bg-transparent border-0 text-text-faint text-base leading-none cursor-pointer pl-[3px] py-0 opacity-50 transition-[opacity,color] duration-[120ms] hover:opacity-100 hover:text-error"
                       onClick={() => onTagRemove?.(t)}
-                      aria-label={`Supprimer le tag ${t}`}
+                      aria-label={`Remove tag ${t}`}
                     >
                       ×
                     </button>
@@ -147,7 +147,7 @@ export function MissionDetail({ target, onClose, onTagAdd, onTagRemove }: Props)
                     commitTag();
                   }
                 }}
-                placeholder="Nouveau tag…"
+                placeholder="New tag…"
                 maxLength={32}
               />
               <button
@@ -173,7 +173,7 @@ export function MissionDetail({ target, onClose, onTagAdd, onTagRemove }: Props)
 
           <div className="flex flex-col gap-[0.15rem]">
             <span className="font-mono text-xs text-text-faint tracking-widest">
-              DIRECTIVES ACTIVES
+              ACTIVE DIRECTIVES
             </span>
             <span
               className="font-mono text-base tracking-wider font-semibold"
@@ -185,7 +185,7 @@ export function MissionDetail({ target, onClose, onTagAdd, onTagRemove }: Props)
 
           <div className="flex flex-col gap-[0.15rem]">
             <span className="font-mono text-xs text-text-faint tracking-widest">
-              INTÉGRÉES AU NEXUS
+              INTEGRATED INTO THE NEXUS
             </span>
             <span
               className="font-mono text-base tracking-wider font-semibold"
@@ -196,7 +196,7 @@ export function MissionDetail({ target, onClose, onTagAdd, onTagRemove }: Props)
           </div>
 
           <div className="flex flex-col gap-[0.35rem] pt-[0.2rem] border-t border-border">
-            <span className="font-mono text-xs text-text-faint tracking-widest">ÉTATS</span>
+            <span className="font-mono text-xs text-text-faint tracking-widest">STATES</span>
             <div className="flex flex-col gap-[0.2rem] mt-[0.2rem]">
               {target.epic.states.map((state) => {
                 const count = target.epic.missions.filter(
@@ -238,7 +238,7 @@ export function MissionDetail({ target, onClose, onTagAdd, onTagRemove }: Props)
                       type="button"
                       className="bg-transparent border-0 text-text-faint text-base leading-none cursor-pointer pl-[3px] py-0 opacity-50 transition-[opacity,color] duration-[120ms] hover:opacity-100 hover:text-error"
                       onClick={() => onTagRemove?.(t)}
-                      aria-label={`Supprimer le tag ${t}`}
+                      aria-label={`Remove tag ${t}`}
                     >
                       ×
                     </button>
@@ -258,7 +258,7 @@ export function MissionDetail({ target, onClose, onTagAdd, onTagRemove }: Props)
                     commitTag();
                   }
                 }}
-                placeholder="Nouveau tag…"
+                placeholder="New tag…"
                 maxLength={32}
               />
               <button

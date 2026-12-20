@@ -2,7 +2,7 @@ import type { Epic, Mission } from "@core-nexus/types/mission";
 import { useRef, useState } from "react";
 
 // ---------------------------------------------------------------------------
-// Constantes géométriques
+// Geometric constants
 // ---------------------------------------------------------------------------
 
 const CX = 400;
@@ -22,7 +22,7 @@ const START_ANGLE = Math.PI / 2;
 const PIN_SIZE = 6;
 
 // ---------------------------------------------------------------------------
-// Géométrie SVG
+// SVG geometry
 // ---------------------------------------------------------------------------
 
 function toXY(angle: number, r: number) {
@@ -70,7 +70,7 @@ function distToCenter(svgX: number, svgY: number): number {
 }
 
 // ---------------------------------------------------------------------------
-// Hit-test : coordonnées SVG → épic + état
+// Hit-test: SVG coordinates → epic + state
 // ---------------------------------------------------------------------------
 
 interface DropTarget {
@@ -117,7 +117,7 @@ function hitTest(
 }
 
 // ---------------------------------------------------------------------------
-// Pins : filtre les missions intégrées
+// Pins: filters out integrated missions
 // ---------------------------------------------------------------------------
 
 interface PinData {
@@ -131,7 +131,7 @@ interface OverflowBadge {
   count: number;
 }
 
-// Seuil par anneau : N - si + 2 (anneau le plus près du centre → 3, puis 4, 5…)
+// Threshold per ring: N - si + 2 (ring closest to the center → 3, then 4, 5…)
 function computePins(
   epic: Epic,
   a1: number,
@@ -167,7 +167,7 @@ function computePins(
         pins.push({ mission: m, ...toXY(angle, pinR) });
       }
     } else {
-      // Réserve le dernier slot pour le badge
+      // Reserve the last slot for the badge
       const showCount = maxVisible - 1;
       for (let j = 0; j < showCount; j++) {
         const m = missions[j];
@@ -240,7 +240,7 @@ export function GalacticMap({
   const epicAngle = TAU / Math.max(epics.length, 1);
   const frontStart = START_ANGLE;
 
-  // Compteurs d'intégrées positionnés sur le bord intérieur de chaque secteur
+  // Integrated counters positioned on the inner edge of each sector
   const integratedCounters = epics
     .map((epic, idx) => {
       const count = epic.missions.filter((m) => m.integrated).length;
@@ -322,7 +322,7 @@ export function GalacticMap({
         ref={svgRef}
         viewBox={`${VB_X} ${VB_Y} ${VB_W} ${VB_H}`}
         className={`block h-full w-auto touch-none select-none${drag ? " cursor-grabbing" : ""}`}
-        aria-label="Carte galactique des missions"
+        aria-label="Galactic map of missions"
         onPointerMove={handleSVGPointerMove}
         onPointerUp={handleSVGPointerUp}
       >
@@ -388,7 +388,7 @@ export function GalacticMap({
               />
               {Array.from({ length: N - 1 }, (_, i) => (
                 <path
-                  // biome-ignore lint/suspicious/noArrayIndexKey: arcs sans identifiant stable
+                  // biome-ignore lint/suspicious/noArrayIndexKey: arcs without a stable identifier
                   key={i}
                   d={arcOnlyPath(OUTER_R - (i + 1) * band, a1 + 0.015, a2 - 0.015)}
                   fill="none"
@@ -419,7 +419,7 @@ export function GalacticMap({
               />
 
               {overflows.map((ov, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: positions sans identifiant stable
+                // biome-ignore lint/suspicious/noArrayIndexKey: positions without a stable identifier
                 <g key={`ov-${i}`} transform={`translate(${ov.x}, ${ov.y})`} pointerEvents="none">
                   <circle
                     r={PIN_SIZE * 1.8}
@@ -480,7 +480,7 @@ export function GalacticMap({
           );
         })}
 
-        {/* Highlight de drop sur un anneau */}
+        {/* Drop highlight on a ring */}
         {drag &&
           dropTarget &&
           (() => {
@@ -502,7 +502,7 @@ export function GalacticMap({
             );
           })()}
 
-        {/* Pin en cours de drag */}
+        {/* Pin being dragged */}
         {drag && (
           <g
             transform={`translate(${drag.svgX}, ${drag.svgY})`}
@@ -569,7 +569,7 @@ export function GalacticMap({
           </span>
         </div>
 
-        {/* Compteurs d'intégrées — un badge par épic, sur le bord intérieur de son secteur */}
+        {/* Integrated counters — one badge per epic, on the inner edge of its sector */}
         {integratedCounters.map(({ epic, count, css }) => (
           <span
             key={epic.id}

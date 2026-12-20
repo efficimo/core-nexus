@@ -136,9 +136,9 @@ function MissionsPage() {
     <div className="grid [grid-template-rows:auto_1fr] [grid-template-columns:240px_1fr_260px] gap-y-[0.75rem] gap-x-4 h-full overflow-hidden">
       <div className="[grid-column:1/-1] flex items-end justify-between">
         <div className="flex flex-col gap-[0.15rem]">
-          <span className="font-mono text-xs tracking-max text-text-faint">CARTE GALACTIQUE</span>
+          <span className="font-mono text-xs tracking-max text-text-faint">GALACTIC MAP</span>
           <h1 className="font-display text-2xl font-bold tracking-widest text-text m-0">
-            Directives de Campagne
+            Campaign Directives
           </h1>
         </div>
         <div className="flex items-center gap-[1.2rem]">
@@ -161,7 +161,7 @@ function MissionsPage() {
             >
               {integrated}
             </span>
-            <span className="font-mono text-2xs tracking-ultra text-text-faint">INTÉGRÉES</span>
+            <span className="font-mono text-2xs tracking-ultra text-text-faint">INTEGRATED</span>
           </span>
         </div>
       </div>

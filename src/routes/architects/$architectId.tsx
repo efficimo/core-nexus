@@ -1,5 +1,6 @@
-import { ArchitectesIcon, Badge, EmptyState, ListRow, Panel, Tag } from "@core-nexus/components/ui";
+import { RarityBadge } from "@core-nexus/components/domain";
 import { architectQueryOptions, sigilsByArchitectQueryOptions } from "@core-nexus/data/queries";
+import { ArchitectesIcon, Badge, EmptyState, ListRow, Panel, Tag } from "@core-nexus/ds";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 
@@ -18,24 +19,22 @@ function ArchitectDetail() {
   const { data: sigils } = useSuspenseQuery(sigilsByArchitectQueryOptions(architectId));
 
   if (!architect) {
-    return <EmptyState label="Architecte introuvable." icon={<ArchitectesIcon />} />;
+    return <EmptyState label="Architect not found." icon={<ArchitectesIcon />} />;
   }
 
   return (
     <div className="flex flex-col gap-4">
       <Panel title={architect.name} variant="accent">
-        <div className="flex flex-col gap-[0.6rem]">
-          <div className="flex items-center gap-[0.5rem] flex-wrap">
+        <div className="flex flex-col gap-3 text-[18px] leading-snug">
+          <div className="flex items-center gap-2 flex-wrap">
             <Badge variant="accent">{architect.class}</Badge>
             <Badge>Niveau {architect.level}</Badge>
           </div>
-          <p className="text-text-dim italic leading-normal">{architect.title}</p>
-          <p className="text-text-dim leading-normal">{architect.lore}</p>
-          {architect.quote && (
-            <p className="text-text-faint text-2xs tracking-wider">« {architect.quote} »</p>
-          )}
+          <p className="italic">{architect.title}</p>
+          <p>{architect.lore}</p>
+          {architect.quote && <p className="opacity-80">« {architect.quote} »</p>}
           {architect.skills.length > 0 && (
-            <div className="flex gap-[0.4rem] flex-wrap">
+            <div className="flex gap-2 flex-wrap">
               {architect.skills.map((s) => (
                 <Tag key={s.skillId}>
                   {s.skillId} {s.level}
@@ -47,13 +46,13 @@ function ArchitectDetail() {
       </Panel>
 
       {sigils.length > 0 && (
-        <Panel title="SIGILS">
+        <Panel title="Sigils" flush>
           {sigils.map((sigil) => (
             <ListRow
               key={sigil.id}
               label={`${sigil.icon} ${sigil.name}`}
               sub={sigil.description}
-              aside={<Badge variant="purple">{sigil.rarity}</Badge>}
+              aside={<RarityBadge rarity={sigil.rarity} />}
             />
           ))}
         </Panel>

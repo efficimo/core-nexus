@@ -30,9 +30,7 @@ export function EpicPanel({
       <div className="absolute top-0 right-0 w-[26px] h-[26px] bg-border-hi [clip-path:polygon(100%_0,100%_100%,0_0)] pointer-events-none" />
 
       <div className="flex items-center justify-between pb-[0.4rem] border-b border-border mb-[0.05rem]">
-        <span className="font-mono text-2xs tracking-ultra text-text-faint">
-          FRONTS DE CAMPAGNE
-        </span>
+        <span className="font-mono text-2xs tracking-ultra text-text-faint">CAMPAIGN FRONTS</span>
         <span className="font-display text-lg font-bold text-accent leading-none">
           {epics.length}
         </span>
@@ -49,7 +47,7 @@ export function EpicPanel({
               ▲
             </span>
             <span className="font-mono text-2xs tracking-wider text-text-faint flex-1 text-center whitespace-nowrap">
-              {startIndex} FRONT{startIndex > 1 ? "S" : ""} ANTÉRIEUR{startIndex > 1 ? "S" : ""}
+              {startIndex} PREVIOUS FRONT{startIndex > 1 ? "S" : ""}
             </span>
           </button>
         ) : (
@@ -114,7 +112,7 @@ export function EpicPanel({
             onClick={() => onStartIndexChange(startIndex + EPICS_PAGE_SIZE)}
           >
             <span className="font-mono text-2xs tracking-wider text-text-faint flex-1 text-center whitespace-nowrap">
-              {nextCount} FRONT{nextCount > 1 ? "S" : ""} SUIVANT{nextCount > 1 ? "S" : ""}
+              {nextCount} NEXT FRONT{nextCount > 1 ? "S" : ""}
             </span>
             <span className="font-mono text-xs text-text-faint leading-none shrink-0 transition-colors duration-150 group-hover:text-accent">
               ▼

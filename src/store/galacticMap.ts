@@ -18,22 +18,22 @@ class GalacticMapStore {
   private _state: GalacticMapState = { epics: MOCK_EPICS };
   private _listeners = new Set<() => void>();
 
-  // --- Lecture ---
+  // --- Read ---
 
   get state(): GalacticMapState {
     return this._state;
   }
 
-  /** Stable snapshot pour useSyncExternalStore */
+  /** Stable snapshot for useSyncExternalStore */
   getSnapshot = (): GalacticMapState => this._state;
 
-  /** Abonnement pour useSyncExternalStore */
+  /** Subscription for useSyncExternalStore */
   subscribe = (listener: () => void): (() => void) => {
     this._listeners.add(listener);
     return () => this._listeners.delete(listener);
   };
 
-  // --- Écriture ---
+  // --- Write ---
 
   private commit(next: GalacticMapState) {
     this._state = next;

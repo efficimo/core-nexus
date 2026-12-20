@@ -1,8 +1,8 @@
-import { Badge, EmptyState, ListRow, Panel, SigilsIcon } from "@core-nexus/components/ui";
+import { RarityBadge } from "@core-nexus/components/domain";
 import { sigilsQueryOptions } from "@core-nexus/data/queries";
+import { ListRow, Panel, SigilsIcon } from "@core-nexus/ds";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { rarityVariant } from "./variants";
 
 export const Route = createFileRoute("/sigils/")({
   loader: ({ context: { queryClient } }) => queryClient.ensureQueryData(sigilsQueryOptions()),
@@ -13,19 +13,19 @@ function SigilsIndex() {
   const { data: sigils } = useSuspenseQuery(sigilsQueryOptions());
 
   return (
-    <Panel title="SIGILS">
-      {sigils.length === 0 ? (
-        <EmptyState label="Aucun Sigil pour le moment." icon={<SigilsIcon />} />
-      ) : (
-        sigils.map((sigil) => (
-          <ListRow
-            key={sigil.id}
-            label={`${sigil.icon} ${sigil.name}`}
-            sub={sigil.description}
-            aside={<Badge variant={rarityVariant[sigil.rarity]}>{sigil.rarity}</Badge>}
-          />
-        ))
-      )}
+    <Panel
+      title="Sigils"
+      flush
+      empty={sigils.length === 0 ? { label: "No Sigil yet.", icon: <SigilsIcon /> } : undefined}
+    >
+      {sigils.map((sigil) => (
+        <ListRow
+          key={sigil.id}
+          label={`${sigil.icon} ${sigil.name}`}
+          sub={sigil.description}
+          aside={<RarityBadge rarity={sigil.rarity} />}
+        />
+      ))}
     </Panel>
   );
 }

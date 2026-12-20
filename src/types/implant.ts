@@ -1,5 +1,5 @@
-import { HexIconDefSchema } from "@core-nexus/components/ui/icons/HexIcon";
 import { z } from "zod";
+import { HexIconDefSchema } from "./hexIcon";
 
 export const implantDataSchema = z.object({
   name: z.string(),

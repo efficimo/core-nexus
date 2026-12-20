@@ -1,7 +1,7 @@
-import { ArchitectesIcon, Badge, EmptyState, ListRow, Panel } from "@core-nexus/components/ui";
 import { architectsQueryOptions } from "@core-nexus/data/queries";
+import { ArchitectesIcon, Badge, ListRow, Panel } from "@core-nexus/ds";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/architects/")({
   loader: ({ context: { queryClient } }) => queryClient.ensureQueryData(architectsQueryOptions()),
@@ -10,25 +10,28 @@ export const Route = createFileRoute("/architects/")({
 
 function ArchitectsIndex() {
   const { data: architects } = useSuspenseQuery(architectsQueryOptions());
-  const navigate = useNavigate();
 
   return (
-    <Panel title="ARCHITECTES">
-      {architects.length === 0 ? (
-        <EmptyState label="Aucun Architecte enregistré." icon={<ArchitectesIcon />} />
-      ) : (
-        architects.map((architect) => (
-          <ListRow
-            key={architect.id}
-            label={architect.name}
-            sub={architect.title}
-            aside={<Badge variant="accent">{architect.class}</Badge>}
-            onClick={() =>
-              navigate({ to: "/architects/$architectId", params: { architectId: architect.id } })
-            }
-          />
-        ))
-      )}
+    <Panel
+      title="Architects"
+      flush
+      empty={
+        architects.length === 0
+          ? { label: "No Architect registered.", icon: <ArchitectesIcon /> }
+          : undefined
+      }
+    >
+      {architects.map((architect) => (
+        <ListRow
+          key={architect.id}
+          label={architect.name}
+          sub={architect.title}
+          aside={<Badge variant="accent">{architect.class}</Badge>}
+          asChild
+        >
+          <Link to="/architects/$architectId" params={{ architectId: architect.id }} />
+        </ListRow>
+      ))}
     </Panel>
   );
 }
