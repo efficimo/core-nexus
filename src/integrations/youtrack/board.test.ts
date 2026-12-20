@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { boardFieldNames, toBoard } from "./board";
-import { readCardFields, writeCardFields } from "./cardFields";
+import { readCardFields, readDialogFields, writeCardFields, writeDialogFields } from "./cardFields";
 import { sprintBoardSchema } from "./schemas";
 
 const issue = (id: string, fields: { name: string; value: unknown }[]) => ({
@@ -60,10 +60,11 @@ test("board: the agile's column order, lanes from stories and values, empty orph
   assert.equal(b.lanes[0]?.cells.c1?.count, 3);
 });
 
-test("cards: every field with a value, as text; the names offered for the cards", () => {
+test("cards: every field with a value, as text; every field name offered in the settings", () => {
   const card = toBoard(RAW).lanes[0]?.cells.c1?.cards[0];
   assert.deepEqual(card?.fields, { Type: "Dev Unit", Assignee: "Ada", Equipes: "👾 PA, 🏗️ Infra" });
-  assert.deepEqual(boardFieldNames(toBoard(RAW)), ["Assignee", "Equipes", "Type"]);
+  // Offered in the settings: every field of the issues, the empty ones too.
+  assert.deepEqual(boardFieldNames(toBoard(RAW)), ["Assignee", "Equipes", "Notation", "Type"]);
 });
 
 test("card fields: Type and Assignee by default, kept per board", () => {
@@ -78,6 +79,20 @@ test("card fields: Type and Assignee by default, kept per board", () => {
   assert.deepEqual(readCardFields("102-38", storage), ["Type", "Assignee"]);
   m.set("#core-nexus/youtrack/card-fields/102-39", "{broken");
   assert.deepEqual(readCardFields("102-39", storage), ["Type", "Assignee"]);
+});
+
+test("dialog fields: every field by default (null), kept per board", () => {
+  const m = new Map<string, string>();
+  const storage = {
+    getItem: (k: string) => m.get(k) ?? null,
+    setItem: (k: string, v: string) => void m.set(k, v),
+  };
+  assert.equal(readDialogFields("102-37", storage), null);
+  writeDialogFields("102-37", ["Priority", "Assignee"], storage);
+  assert.deepEqual(readDialogFields("102-37", storage), ["Priority", "Assignee"]);
+  assert.deepEqual(readCardFields("102-37", storage), ["Type", "Assignee"]);
+  m.set("#core-nexus/youtrack/dialog-fields/102-38", "[1]");
+  assert.equal(readDialogFields("102-38", storage), null);
 });
 
 import type { Board, Card } from "./board";

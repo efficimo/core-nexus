@@ -1,5 +1,5 @@
-import { Button, Dialog, Ledger, Loader, Tag } from "@core-nexus/ds";
-import type { IssueDetail, LinkedIssue } from "@core-nexus/integrations/youtrack";
+import { Button, Dialog, Loader, Tag } from "@core-nexus/ds";
+import { type IssueDetail, type LinkedIssue, linkLabel } from "@core-nexus/integrations/youtrack";
 import type { ReactElement, ReactNode } from "react";
 
 export type IssueState =
@@ -12,6 +12,8 @@ type Props = {
   state?: IssueState;
   onClose: () => void;
   youtrackUrl?: string;
+  /** The fields on the right, in this order; null or unset: every field with a value. */
+  fields?: readonly string[] | null;
 };
 
 /** Long lists (a story can have hundreds of subtasks): the open ones first, then a count. */
@@ -92,16 +94,68 @@ function Text({ children }: { children: string }): ReactElement {
   );
 }
 
+/**
+ * The fields chosen for the board (its settings), in that order. By
+ * default all of them, but State and Type: the header shows them.
+ */
+function shownFields(issue: IssueDetail, chosen?: readonly string[] | null): IssueDetail["fields"] {
+  if (!chosen) return issue.fields.filter((f) => f.name !== "State" && f.name !== "Type");
+  return chosen.flatMap((name) => issue.fields.filter((f) => f.name === name));
+}
+
+/** The right column: the chosen fields, a label over its value, then who reported it. */
+function Aside({
+  issue,
+  fields,
+}: {
+  issue: IssueDetail;
+  fields: IssueDetail["fields"];
+}): ReactElement {
+  return (
+    <aside className="flex flex-col gap-4">
+      {fields.length > 0 && (
+        <dl className="flex flex-col gap-3">
+          {fields.map((f) => (
+            <div key={f.name} className="flex min-w-0 flex-col gap-1">
+              <dt className="plabel-sm opacity-80">{f.name}</dt>
+              <dd className="text-[15px] leading-snug [overflow-wrap:anywhere]">
+                {f.url ? (
+                  <a
+                    href={f.value}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline underline-offset-2"
+                  >
+                    {linkLabel(f.value) ?? f.value}
+                  </a>
+                ) : (
+                  f.value
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <p className="text-[14px] opacity-70">
+        {issue.reporter ? `Reported by ${issue.reporter}` : "Reported"}
+        {issue.created ? ` on ${day(issue.created)}` : ""}
+        {issue.updated ? `, updated ${day(issue.updated)}` : ""}
+      </p>
+    </aside>
+  );
+}
+
 function Detail({
   issue,
   youtrackUrl,
+  fields: chosen,
 }: {
   issue: IssueDetail;
   youtrackUrl?: string;
+  fields?: readonly string[] | null;
 }): ReactElement {
   const state = issue.fields.find((f) => f.name === "State");
   const type = issue.fields.find((f) => f.name === "Type");
-  const others = issue.fields.filter((f) => f !== state && f !== type);
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-2">
@@ -116,78 +170,54 @@ function Detail({
         ))}
       </div>
 
-      {issue.parent && (
-        <Section title="Story">
-          <ul>
-            <IssueLink issue={issue.parent} youtrackUrl={youtrackUrl} />
-          </ul>
-        </Section>
-      )}
+      <div className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_calc(64*var(--px))]">
+        <div className="flex min-w-0 flex-col gap-5">
+          {issue.parent && (
+            <Section title="Story">
+              <ul>
+                <IssueLink issue={issue.parent} youtrackUrl={youtrackUrl} />
+              </ul>
+            </Section>
+          )}
 
-      <Section title="Description">
-        {issue.description ? (
-          <Text>{issue.description}</Text>
-        ) : (
-          <p className="opacity-60">No description.</p>
-        )}
-      </Section>
+          <Section title="Description">
+            {issue.description ? (
+              <Text>{issue.description}</Text>
+            ) : (
+              <p className="opacity-60">No description.</p>
+            )}
+          </Section>
 
-      {others.length > 0 && (
-        <Section title="Fields">
-          <Ledger
-            entries={others.map((f) => ({
-              key: f.name,
-              label: f.name,
-              value: f.url ? (
-                <a
-                  href={f.value}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="underline underline-offset-2"
-                >
-                  {new URL(f.value).host}
-                </a>
-              ) : (
-                f.value
-              ),
-            }))}
-          />
-        </Section>
-      )}
+          {issue.subtasks.length > 0 && (
+            <Section title={`Subtasks · ${issue.subtasks.length}`}>
+              <IssueList issues={issue.subtasks} youtrackUrl={youtrackUrl} />
+            </Section>
+          )}
 
-      {issue.subtasks.length > 0 && (
-        <Section title={`Subtasks · ${issue.subtasks.length}`}>
-          <IssueList issues={issue.subtasks} youtrackUrl={youtrackUrl} />
-        </Section>
-      )}
+          {issue.links.map((l) => (
+            <Section key={l.label} title={l.label}>
+              <IssueList issues={l.issues} youtrackUrl={youtrackUrl} />
+            </Section>
+          ))}
 
-      {issue.links.map((l) => (
-        <Section key={l.label} title={l.label}>
-          <IssueList issues={l.issues} youtrackUrl={youtrackUrl} />
-        </Section>
-      ))}
-
-      {issue.comments.length > 0 && (
-        <Section title={`Comments · ${issue.comments.length}`}>
-          <ol className="flex flex-col gap-3">
-            {issue.comments.map((c) => (
-              <li key={c.id} className="flex flex-col gap-1">
-                <span className="text-[14px] opacity-70">
-                  {c.author ?? "Someone"}
-                  {c.created ? ` · ${day(c.created)}` : ""}
-                </span>
-                <Text>{c.text}</Text>
-              </li>
-            ))}
-          </ol>
-        </Section>
-      )}
-
-      <p className="text-[14px] opacity-70">
-        {issue.reporter ? `Reported by ${issue.reporter}` : "Reported"}
-        {issue.created ? ` on ${day(issue.created)}` : ""}
-        {issue.updated ? ` · updated ${day(issue.updated)}` : ""}
-      </p>
+          {issue.comments.length > 0 && (
+            <Section title={`Comments · ${issue.comments.length}`}>
+              <ol className="flex flex-col gap-3">
+                {issue.comments.map((c) => (
+                  <li key={c.id} className="flex flex-col gap-1">
+                    <span className="text-[14px] opacity-70">
+                      {c.author ?? "Someone"}
+                      {c.created ? ` · ${day(c.created)}` : ""}
+                    </span>
+                    <Text>{c.text}</Text>
+                  </li>
+                ))}
+              </ol>
+            </Section>
+          )}
+        </div>
+        <Aside issue={issue} fields={shownFields(issue, chosen)} />
+      </div>
     </div>
   );
 }
@@ -196,19 +226,20 @@ function Detail({
  * The full issue behind a card: description, fields, story, subtasks,
  * links, comments. Read only; "Open in YouTrack" to change it.
  */
-export function IssueDialog({ state, onClose, youtrackUrl }: Props): ReactElement {
+export function IssueDialog({ state, onClose, youtrackUrl, fields }: Props): ReactElement {
   const id = state?.status === "ready" ? state.issue.idReadable : state?.idReadable;
   const title = state?.status === "ready" ? state.issue.summary : (state?.summary ?? id ?? "");
   return (
-    <Dialog open={!!state} onOpenChange={(open) => !open && onClose()} width={200}>
-      <Dialog.Title>{title}</Dialog.Title>
+    <Dialog open={!!state} onOpenChange={(open) => !open && onClose()} width={240}>
+      <Dialog.Title closable>{title}</Dialog.Title>
       <Dialog.Body>
         {state?.status === "loading" && <Loader label={`Loading ${state.idReadable}`} />}
         {state?.status === "error" && <p>{state.message}</p>}
-        {state?.status === "ready" && <Detail issue={state.issue} youtrackUrl={youtrackUrl} />}
+        {state?.status === "ready" && (
+          <Detail issue={state.issue} youtrackUrl={youtrackUrl} fields={fields} />
+        )}
       </Dialog.Body>
       <Dialog.Actions>
-        <Dialog.Close>Close</Dialog.Close>
         {youtrackUrl && id && (
           <Button onClick={() => window.open(`${youtrackUrl}/issue/${id}`, "_blank", "noopener")}>
             Open in YouTrack

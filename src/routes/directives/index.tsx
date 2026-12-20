@@ -15,10 +15,12 @@ import {
   type InstanceConfig,
   issueQueryOptions,
   readCardFields,
+  readDialogFields,
   reconnectYouTrack,
   useBoardLive,
   useYouTrack,
   writeCardFields,
+  writeDialogFields,
 } from "@core-nexus/integrations/youtrack";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -81,13 +83,21 @@ function Directives() {
     if (opened) void issue.refetch();
   });
   const [cardFields, setCardFields] = useState<string[]>([]);
+  const [dialogFields, setDialogFields] = useState<string[] | null>(null);
   useEffect(() => {
-    if (selectedId) setCardFields(readCardFields(selectedId));
+    if (!selectedId) return;
+    setCardFields(readCardFields(selectedId));
+    setDialogFields(readDialogFields(selectedId));
   }, [selectedId]);
   const changeCardFields = (fields: string[]) => {
     if (!selectedId) return;
     writeCardFields(selectedId, fields);
     setCardFields(fields);
+  };
+  const changeDialogFields = (fields: string[]) => {
+    if (!selectedId) return;
+    writeDialogFields(selectedId, fields);
+    setDialogFields(fields);
   };
 
   const openDialog = () => {
@@ -151,6 +161,8 @@ function Directives() {
         onSelectBoard={(id) => navigate({ search: { board: id } })}
         cardFields={cardFields}
         onCardFieldsChange={changeCardFields}
+        dialogFields={dialogFields}
+        onDialogFieldsChange={changeDialogFields}
         live={live}
         onOpenIssue={setOpened}
         issue={issueState}

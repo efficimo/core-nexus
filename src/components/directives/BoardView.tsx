@@ -7,6 +7,7 @@ import {
   cardSignature,
   diffBoards,
   type LeavingCard,
+  linkLabel,
 } from "@core-nexus/integrations/youtrack";
 import {
   type CSSProperties,
@@ -32,6 +33,17 @@ type Props = {
   /** A click on a card: its full detail. */
   onOpenIssue?: (card: Card) => void;
 };
+
+/** A card field: a link (a merge request…) shown short and opening it, the rest as text. */
+function FieldTag({ value }: { value: string }): ReactElement {
+  const label = linkLabel(value);
+  if (!label) return <Tag variant="outline">{value}</Tag>;
+  return (
+    <a href={value} target="_blank" rel="noreferrer" className="hover:underline">
+      <Tag variant="outline">{label}</Tag>
+    </a>
+  );
+}
 
 function CardView({
   card,
@@ -84,7 +96,7 @@ function CardView({
         <span className="flex flex-wrap items-center gap-2">
           {shown.map((f) => (
             <span key={f} title={`${f}: ${card.fields[f]}`} className="max-w-full truncate">
-              <Tag variant="outline">{card.fields[f]}</Tag>
+              <FieldTag value={card.fields[f] ?? ""} />
             </span>
           ))}
         </span>

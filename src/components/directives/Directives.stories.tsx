@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
 import { type DirectivesState, DirectivesView } from "./DirectivesView";
 import { DisconnectDialog } from "./DisconnectDialog";
+import { YouTrackSettingsDrawer } from "./YouTrackSettingsDrawer";
 
 const meta = {
   title: "Core Nexus/Directives",
@@ -125,6 +126,7 @@ export const BoardStory: Story = {
   render: function Render(args) {
     const [fields, setFields] = useState<string[]>(["Type", "Assignee"]);
     const [opened, setOpened] = useState<Card | null>(null);
+    const [dialogFields, setDialogFields] = useState<string[] | null>(null);
     const [selected, setSelected] = useState("a1");
     const state =
       args.state.kind === "connected" ? { ...args.state, selectedId: selected } : args.state;
@@ -135,6 +137,8 @@ export const BoardStory: Story = {
         onSelectBoard={setSelected}
         cardFields={fields}
         onCardFieldsChange={setFields}
+        dialogFields={dialogFields}
+        onDialogFieldsChange={setDialogFields}
         live="live"
         onOpenIssue={setOpened}
         issue={
@@ -240,6 +244,21 @@ export const Revoked: Story = {
 export const Locked: Story = { args: { state: { kind: "locked" } } };
 
 /** "Disconnect YouTrack" asks first: tone danger, the focus on Cancel. */
+/** "YouTrack settings": the instance, its configuration to keep, Reconnect, Disconnect. */
+export const YouTrackSettings: Story = {
+  args: { state: connected({ status: "ready", board: BOARD }) },
+  render: (args) => (
+    <>
+      <DirectivesView {...args} />
+      <YouTrackSettingsDrawer
+        open
+        onOpenChange={() => {}}
+        instance={{ youtrackUrl: "https://youtrack.example.com", clientId: "core-nexus" }}
+      />
+    </>
+  ),
+};
+
 export const ConfirmDisconnect: Story = {
   args: { state: connected({ status: "ready", board: BOARD }) },
   render: (args) => (

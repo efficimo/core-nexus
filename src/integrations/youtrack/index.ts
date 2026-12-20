@@ -10,7 +10,13 @@ export {
   type LeavingCard,
 } from "./board";
 export { sortBoards } from "./boards";
-export { DEFAULT_CARD_FIELDS, readCardFields, writeCardFields } from "./cardFields";
+export {
+  DEFAULT_CARD_FIELDS,
+  readCardFields,
+  readDialogFields,
+  writeCardFields,
+  writeDialogFields,
+} from "./cardFields";
 export {
   type ConfigIssue,
   type ConfigResult,
@@ -20,6 +26,7 @@ export {
   parseConfigJson,
 } from "./config";
 export type { IssueDetail, LinkedIssue } from "./issue";
+export { linkLabel } from "./links";
 export { type LiveStatus, useBoardLive } from "./live";
 export { boardQueryOptions, boardsQueryOptions, issueQueryOptions } from "./queries";
 export type { Agile } from "./schemas";

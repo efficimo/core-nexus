@@ -23,7 +23,11 @@ const ISSUE: IssueDetail = {
     { name: "Assignee", value: "Lin", url: false },
     { name: "Equipes", value: "👾 Pixels Architects", url: false },
     { name: "Due Date", value: "2026-12-24", url: false },
-    { name: "Merge request URL", value: "https://git.example/nexus/merge_requests/42", url: true },
+    {
+      name: "Merge request URL",
+      value: "https://git.example/nexus/core/-/merge_requests/42",
+      url: true,
+    },
   ],
   parent: {
     idReadable: "NX-1",
@@ -85,6 +89,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Ready: Story = {};
+
+/** The board settings chose the fields on the right, and their order. */
+export const ChosenFields: Story = {
+  args: { fields: ["Assignee", "Priority", "Merge request URL"] },
+};
 
 export const Loading: Story = {
   args: { state: { status: "loading", idReadable: "NX-101", summary: ISSUE.summary } },

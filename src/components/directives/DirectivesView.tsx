@@ -1,19 +1,19 @@
 import { DirectivesIcon } from "@core-nexus/components/icons/navIcons";
-import { Button, EmptyState, Loader, Panel, Select, Tag } from "@core-nexus/ds";
+import { Button, EmptyState, ICONS, Loader, Panel, PixelIcon, Select, Tag } from "@core-nexus/ds";
 import {
   type Agile,
   type Board,
   boardFieldNames,
   type Card,
   DEFAULT_CARD_FIELDS,
-  exportConfig,
   type InstanceConfig,
   type LiveStatus,
 } from "@core-nexus/integrations/youtrack";
 import { type ReactElement, useState } from "react";
+import { BoardSettingsDrawer } from "./BoardSettingsDrawer";
 import { BoardView } from "./BoardView";
-import { CardFieldsDialog } from "./CardFieldsDialog";
 import { IssueDialog, type IssueState } from "./IssueDialog";
+import { YouTrackSettingsDrawer } from "./YouTrackSettingsDrawer";
 
 /** What the Directives page shows: one state of the YouTrack connection. */
 /** The board shown under the selector: loading, failed or ready. */
@@ -52,6 +52,9 @@ type Props = {
   /** The fields shown on the cards of the selected board. */
   cardFields?: readonly string[];
   onCardFieldsChange?: (fields: string[]) => void;
+  /** The fields of an issue's dialog for this board; null: all of them. */
+  dialogFields?: readonly string[] | null;
+  onDialogFieldsChange?: (fields: string[]) => void;
   /** The board's live events: live, reconnecting, or off. */
   live?: LiveStatus;
   /** A click on a card. */
@@ -60,36 +63,6 @@ type Props = {
   issue?: IssueState;
   onCloseIssue?: () => void;
 };
-
-const FILE = "core-nexus-youtrack.json";
-
-/** The connection's configuration, to keep in a password vault and paste elsewhere. No secret in it. */
-function ExportButtons({ instance }: { instance: InstanceConfig }): ReactElement {
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    await navigator.clipboard.writeText(exportConfig(instance));
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  };
-  const download = () => {
-    const href = URL.createObjectURL(
-      new Blob([exportConfig(instance)], { type: "application/json" }),
-    );
-    const a = Object.assign(document.createElement("a"), { href, download: FILE });
-    a.click();
-    URL.revokeObjectURL(href);
-  };
-  return (
-    <>
-      <Button size="sm" variant="ghost" onClick={copy}>
-        {copied ? "Copied" : "Copy configuration"}
-      </Button>
-      <Button size="sm" variant="ghost" onClick={download}>
-        Download
-      </Button>
-    </>
-  );
-}
 
 /**
  * The Directives page, without its data: a selector of the starred YouTrack
@@ -107,12 +80,15 @@ export function DirectivesView({
   onSelectBoard,
   cardFields = DEFAULT_CARD_FIELDS,
   onCardFieldsChange,
+  dialogFields = null,
+  onDialogFieldsChange,
   live = "off",
   onOpenIssue,
   issue,
   onCloseIssue,
 }: Props): ReactElement {
   const [fieldsOpen, setFieldsOpen] = useState(false);
+  const [youtrackOpen, setYoutrackOpen] = useState(false);
   const ready =
     state.kind === "connected" && state.board?.status === "ready" ? state.board.board : null;
   const reconnect = (
@@ -122,13 +98,17 @@ export function DirectivesView({
   );
   const actions =
     state.kind === "connected" ? (
-      <>
-        {state.instance && <ExportButtons instance={state.instance} />}
-        {reconnect}
-        <Button size="sm" danger onClick={onDisconnect}>
-          Disconnect YouTrack
-        </Button>
-      </>
+      <Button
+        size="sm"
+        variant="ghost"
+        aria-haspopup="dialog"
+        onClick={() => setYoutrackOpen(true)}
+      >
+        <span className="flex items-center gap-2">
+          <PixelIcon def={ICONS.settings} scale={1} />
+          YouTrack settings
+        </span>
+      </Button>
     ) : state.kind === "error" ? (
       reconnect
     ) : null;
@@ -144,7 +124,7 @@ export function DirectivesView({
       </div>
       {ready && (
         <Button size="sm" variant="ghost" onClick={() => setFieldsOpen(true)}>
-          Card fields
+          Board settings
         </Button>
       )}
       {ready && live === "live" && (
@@ -168,6 +148,15 @@ export function DirectivesView({
           <div className="flex flex-wrap justify-end gap-3">{actions}</div>
         </div>
       )}
+      {state.kind === "connected" && (
+        <YouTrackSettingsDrawer
+          open={youtrackOpen}
+          onOpenChange={setYoutrackOpen}
+          instance={state.instance ?? undefined}
+          onReconnect={onReconnect}
+          onDisconnect={onDisconnect}
+        />
+      )}
       <Body
         state={state}
         onConnect={onConnect}
@@ -179,14 +168,22 @@ export function DirectivesView({
         state={issue}
         onClose={() => onCloseIssue?.()}
         youtrackUrl={state.kind === "connected" ? state.instance?.youtrackUrl : undefined}
+        fields={dialogFields}
       />
       {ready && (
-        <CardFieldsDialog
+        <BoardSettingsDrawer
           open={fieldsOpen}
           onOpenChange={setFieldsOpen}
+          boardName={
+            state.kind === "connected"
+              ? state.favorites.find((b) => b.id === state.selectedId)?.name
+              : undefined
+          }
           available={boardFieldNames(ready)}
-          value={cardFields}
-          onChange={(f) => onCardFieldsChange?.(f)}
+          cardFields={cardFields}
+          onCardFieldsChange={(f) => onCardFieldsChange?.(f)}
+          dialogFields={dialogFields}
+          onDialogFieldsChange={(f) => onDialogFieldsChange?.(f)}
         />
       )}
     </div>

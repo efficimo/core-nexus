@@ -22,7 +22,12 @@ export type BoardLane = {
   cells: Record<string, { cards: Card[]; count: number }>;
 };
 
-export type Board = { columns: BoardColumn[]; lanes: BoardLane[] };
+export type Board = {
+  columns: BoardColumn[];
+  lanes: BoardLane[];
+  /** Every custom field of the board's issues, even empty, by name: the choices of the settings. */
+  fieldNames?: string[];
+};
 
 type FieldValue = BoardIssue["customFields"][number]["value"];
 
@@ -45,8 +50,9 @@ function toCard(issue: BoardIssue): Card {
   return { id: issue.id, idReadable: issue.idReadable, summary: issue.summary, fields };
 }
 
-/** The custom fields met on the board's cards, by name: the choices for the cards. */
+/** The custom fields of the board's issues, by name: the choices of the board settings. */
 export function boardFieldNames(board: Board): string[] {
+  if (board.fieldNames) return board.fieldNames;
   const names = new Set<string>();
   for (const lane of board.lanes) {
     for (const cell of Object.values(lane.cells)) {
@@ -86,7 +92,12 @@ export function toBoard(raw: SprintBoard): Board {
   if (orphan.some((c) => c.issuesCount > 0 || c.issues.length > 0)) {
     lanes.push({ id: "orphan", title: "No story", collapsed: false, cells: toCells(orphan) });
   }
-  return { columns, lanes };
+  const names = new Set<string>();
+  for (const cells of [...raw.trimmedSwimlanes.map((s) => s.cells), orphan]) {
+    for (const c of cells)
+      for (const i of c.issues) for (const f of i.customFields) names.add(f.name);
+  }
+  return { columns, lanes, fieldNames: [...names].sort((a, b) => a.localeCompare(b)) };
 }
 
 /* ── Reconciliation: what changed between two versions of a board ───── */
