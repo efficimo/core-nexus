@@ -129,9 +129,8 @@ address, from the instance's `/api/config`, nothing to enter.
 - The board is shown as YouTrack shows it: its own query, its columns in
   their order (collapsed ones kept narrow), a row per swimlane (a story, or
   the cards without one). Each card links to its issue.
-- Each swimlane's title is a band the width of the board: the story's id
-  opens its dialog, and its progress shows on the right (the cards of the
-  resolved columns out of all, YouTrack's counts).
+- Each swimlane is framed, its title on top: the story's id opens its
+  dialog.
 - A click on a card opens its issue in a dialog (description, story,
   subtasks, links, comments; the chosen fields on the right). A merge request
   URL shows as its number (`!13503`), linked, on cards and in the dialog.

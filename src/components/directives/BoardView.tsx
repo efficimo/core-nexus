@@ -1,15 +1,4 @@
-import {
-  Crt,
-  cx,
-  Frame,
-  flash,
-  ICONS,
-  Inverted,
-  PixelIcon,
-  ProgressBar,
-  Tag,
-  WAVE_TICKS,
-} from "@core-nexus/ds";
+import { Crt, cx, Frame, flash, ICONS, PixelIcon, Tag, WAVE_TICKS } from "@core-nexus/ds";
 import {
   type Board,
   type BoardDiff,
@@ -18,7 +7,6 @@ import {
   cardSignature,
   diffBoards,
   type LeavingCard,
-  laneProgress,
   linkLabel,
 } from "@core-nexus/integrations/youtrack";
 import {
@@ -195,28 +183,42 @@ function useBoardChanges(board: Board): {
 }
 
 /**
- * A swimlane's title: a paper band (ink and paper swapped) the width of
- * the board. The fold toggle and the title; the story's id opens its
- * dialog, as a card does; on the right, how far it is: its resolved cards
- * out of all, and the bar.
+ * A discreet delimiter on a cell's left, in the middle of the gap (12 px):
+ * one screen pixel wide (under the --px grid, on purpose: a hairline),
+ * dashed by --px, faint, the lane's height.
+ */
+function ColumnEdge(): ReactElement {
+  return (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-y-0 left-[-6px] w-px -translate-x-1/2 opacity-40"
+      style={{
+        background:
+          "repeating-linear-gradient(180deg, var(--paper) 0 var(--px), transparent 0 calc(2 * var(--px)))",
+      }}
+    />
+  );
+}
+
+/**
+ * A swimlane's title, at the top of its frame: the fold toggle and the title; the story's id opens its
+ * dialog, as a card does.
  */
 function LaneHeader({
-  board,
   lane,
   open,
   onToggle,
   onOpenIssue,
 }: {
-  board: Board;
   lane: BoardLane;
   open: boolean;
   onToggle: () => void;
   onOpenIssue?: (card: Card) => void;
 }): ReactElement {
-  const { resolved, total } = laneProgress(board, lane);
+  const count = Object.values(lane.cells).reduce((n, c) => n + c.count, 0);
   const story = lane.issueId;
   return (
-    <Inverted className="flex items-center gap-3 px-3 py-2 text-[16px]">
+    <div className="flex items-center gap-3 text-[16px]">
       <button
         type="button"
         aria-expanded={open}
@@ -226,6 +228,7 @@ function LaneHeader({
       >
         <PixelIcon def={ICONS[open ? "minus" : "plus"]} scale={2} className="shrink-0" />
         <span className="truncate font-bold">{lane.title}</span>
+        <span className="shrink-0 opacity-70">· {count}</span>
       </button>
       {story &&
         (onOpenIssue ? (
@@ -242,20 +245,7 @@ function LaneHeader({
         ) : (
           <span className="plabel-sm shrink-0">{story}</span>
         ))}
-      {total > 0 && (
-        <span className="flex shrink-0 items-center gap-2">
-          <span className="text-[14px]">
-            {resolved}/{total} resolved
-          </span>
-          <ProgressBar
-            value={resolved / total}
-            steps={10}
-            label={`${lane.title}: ${resolved} of ${total} resolved`}
-            className="w-[calc(24*var(--px))]"
-          />
-        </span>
-      )}
-    </Inverted>
+    </div>
   );
 }
 
@@ -280,7 +270,8 @@ export function BoardView({ board, youtrackUrl, cardFields, onOpenIssue }: Props
   return (
     <div className="overflow-x-auto pb-2">
       <div className="flex min-w-max flex-col gap-4">
-        <div style={grid} className="sticky top-0 z-10">
+        {/* px-3: the swimlane frames pad their cards by as much: headers over their columns. */}
+        <div style={grid} className="sticky top-0 z-10 px-3">
           {board.columns.map((c) => (
             <div key={c.id} title={c.title} className="plabel-sm flex items-center gap-2 truncate">
               {c.collapsed ? (
@@ -297,9 +288,13 @@ export function BoardView({ board, youtrackUrl, cardFields, onOpenIssue }: Props
         {board.lanes.map((lane) => {
           const open = !folded[lane.id];
           return (
-            <section key={lane.id} className="flex flex-col gap-2" aria-label={lane.title}>
+            <Frame
+              as="section"
+              key={lane.id}
+              className="flex flex-col gap-3 p-3"
+              aria-label={lane.title}
+            >
               <LaneHeader
-                board={board}
                 lane={lane}
                 open={open}
                 onToggle={() => setFolded((f) => ({ ...f, [lane.id]: open }))}
@@ -307,18 +302,21 @@ export function BoardView({ board, youtrackUrl, cardFields, onOpenIssue }: Props
               />
               {open && (
                 <div style={grid}>
-                  {board.columns.map((c) => {
+                  {board.columns.map((c, i) => {
                     const cell = lane.cells[c.id];
+                    const edge = i > 0 && <ColumnEdge />;
                     if (c.collapsed) {
                       return (
-                        <div key={c.id} className="text-center text-[14px] opacity-70">
+                        <div key={c.id} className="relative text-center text-[14px] opacity-70">
+                          {edge}
                           {cell?.count || ""}
                         </div>
                       );
                     }
                     const more = (cell?.count ?? 0) - (cell?.cards.length ?? 0);
                     return (
-                      <div key={c.id} className="flex flex-col gap-2">
+                      <div key={c.id} className="relative flex flex-col gap-2">
+                        {edge}
                         {ghosts
                           .filter((g) => g.laneId === lane.id && g.columnId === c.id)
                           .map((g) => (
@@ -351,7 +349,7 @@ export function BoardView({ board, youtrackUrl, cardFields, onOpenIssue }: Props
                   })}
                 </div>
               )}
-            </section>
+            </Frame>
           );
         })}
       </div>

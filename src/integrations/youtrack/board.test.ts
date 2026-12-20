@@ -96,7 +96,7 @@ test("dialog fields: every field by default (null), kept per board", () => {
 });
 
 import type { Board, Card } from "./board";
-import { diffBoards, laneProgress } from "./board";
+import { diffBoards } from "./board";
 
 const c = (id: string, summary = id, fields: Record<string, string> = {}): Card => ({
   id,
@@ -148,24 +148,4 @@ test("reconciliation: a field change updates the card in place, a reorder does n
     boardOf({ l: { open: [c("b"), c("a", "A", { Type: "Bug" })] } }),
   );
   assert.equal(reordered.entering.size + reordered.updated.size + reordered.leaving.length, 0);
-});
-
-test("lane progress: the cards of the resolved columns out of all, YouTrack's counts", () => {
-  const board: Board = {
-    columns: [
-      { id: "open", title: "Open", collapsed: false, resolved: false },
-      { id: "done", title: "Done", collapsed: true, resolved: true },
-    ],
-    lanes: [
-      {
-        id: "l",
-        title: "Story",
-        collapsed: false,
-        cells: { open: { cards: [], count: 5 }, done: { cards: [], count: 3 } },
-      },
-    ],
-  };
-  const lane = board.lanes[0];
-  assert.ok(lane);
-  assert.deepEqual(laneProgress(board, lane), { resolved: 3, total: 8 });
 });

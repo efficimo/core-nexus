@@ -8,7 +8,6 @@ export {
   cardSignature,
   diffBoards,
   type LeavingCard,
-  laneProgress,
 } from "./board";
 export { sortBoards } from "./boards";
 export {

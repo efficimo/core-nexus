@@ -100,21 +100,6 @@ export function toBoard(raw: SprintBoard): Board {
   return { columns, lanes, fieldNames: [...names].sort((a, b) => a.localeCompare(b)) };
 }
 
-/**
- * How far a swimlane is: its cards in the resolved columns (Done…) out of
- * all its cards, YouTrack's counts (the cards not sent are counted too).
- */
-export function laneProgress(board: Board, lane: BoardLane): { resolved: number; total: number } {
-  let resolved = 0;
-  let total = 0;
-  for (const c of board.columns) {
-    const n = lane.cells[c.id]?.count ?? 0;
-    total += n;
-    if (c.resolved) resolved += n;
-  }
-  return { resolved, total };
-}
-
 /* ── Reconciliation: what changed between two versions of a board ───── */
 
 /** Where a card sits. */
