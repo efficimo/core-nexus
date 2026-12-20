@@ -67,18 +67,18 @@ test("cards: every field with a value, as text; every field name offered in the 
   assert.deepEqual(boardFieldNames(toBoard(RAW)), ["Assignee", "Equipes", "Notation", "Type"]);
 });
 
-test("card fields: Type and Assignee by default, kept per board", () => {
+test("card fields: Type, Assignee and the merge request by default, kept per board", () => {
   const m = new Map<string, string>();
   const storage = {
     getItem: (k: string) => m.get(k) ?? null,
     setItem: (k: string, v: string) => void m.set(k, v),
   };
-  assert.deepEqual(readCardFields("102-37", storage), ["Type", "Assignee"]);
+  assert.deepEqual(readCardFields("102-37", storage), ["Type", "Assignee", "Merge request URL"]);
   writeCardFields("102-37", ["Priority"], storage);
   assert.deepEqual(readCardFields("102-37", storage), ["Priority"]);
-  assert.deepEqual(readCardFields("102-38", storage), ["Type", "Assignee"]);
+  assert.deepEqual(readCardFields("102-38", storage), ["Type", "Assignee", "Merge request URL"]);
   m.set("#core-nexus/youtrack/card-fields/102-39", "{broken");
-  assert.deepEqual(readCardFields("102-39", storage), ["Type", "Assignee"]);
+  assert.deepEqual(readCardFields("102-39", storage), ["Type", "Assignee", "Merge request URL"]);
 });
 
 test("dialog fields: every field by default (null), kept per board", () => {
@@ -90,13 +90,13 @@ test("dialog fields: every field by default (null), kept per board", () => {
   assert.equal(readDialogFields("102-37", storage), null);
   writeDialogFields("102-37", ["Priority", "Assignee"], storage);
   assert.deepEqual(readDialogFields("102-37", storage), ["Priority", "Assignee"]);
-  assert.deepEqual(readCardFields("102-37", storage), ["Type", "Assignee"]);
+  assert.deepEqual(readCardFields("102-37", storage), ["Type", "Assignee", "Merge request URL"]);
   m.set("#core-nexus/youtrack/dialog-fields/102-38", "[1]");
   assert.equal(readDialogFields("102-38", storage), null);
 });
 
 import type { Board, Card } from "./board";
-import { diffBoards } from "./board";
+import { diffBoards, laneProgress } from "./board";
 
 const c = (id: string, summary = id, fields: Record<string, string> = {}): Card => ({
   id,
@@ -148,4 +148,24 @@ test("reconciliation: a field change updates the card in place, a reorder does n
     boardOf({ l: { open: [c("b"), c("a", "A", { Type: "Bug" })] } }),
   );
   assert.equal(reordered.entering.size + reordered.updated.size + reordered.leaving.length, 0);
+});
+
+test("lane progress: the cards of the resolved columns out of all, YouTrack's counts", () => {
+  const board: Board = {
+    columns: [
+      { id: "open", title: "Open", collapsed: false, resolved: false },
+      { id: "done", title: "Done", collapsed: true, resolved: true },
+    ],
+    lanes: [
+      {
+        id: "l",
+        title: "Story",
+        collapsed: false,
+        cells: { open: { cards: [], count: 5 }, done: { cards: [], count: 3 } },
+      },
+    ],
+  };
+  const lane = board.lanes[0];
+  assert.ok(lane);
+  assert.deepEqual(laneProgress(board, lane), { resolved: 3, total: 8 });
 });

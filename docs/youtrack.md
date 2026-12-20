@@ -129,9 +129,21 @@ address, from the instance's `/api/config`, nothing to enter.
 - The board is shown as YouTrack shows it: its own query, its columns in
   their order (collapsed ones kept narrow), a row per swimlane (a story, or
   the cards without one). Each card links to its issue.
-- *Card fields*: the custom fields shown on the cards, chosen per board and
-  kept in `localStorage` (`#core-nexus/youtrack/card-fields/<agile id>`, field
-  names only); Type and Assignee by default.
+- Each swimlane's title is a band the width of the board: the story's id
+  opens its dialog, and its progress shows on the right (the cards of the
+  resolved columns out of all, YouTrack's counts).
+- A click on a card opens its issue in a dialog (description, story,
+  subtasks, links, comments; the chosen fields on the right). A merge request
+  URL shows as its number (`!13503`), linked, on cards and in the dialog.
+- *Board settings* (a drawer), per board, kept in `localStorage` (field
+  names only):
+  - *Card fields* (`#core-nexus/youtrack/card-fields/<agile id>`): Type,
+    Assignee and Merge request URL by default;
+  - *Dialog fields* (`#core-nexus/youtrack/dialog-fields/<agile id>`): by
+    default every field with a value but State and Type, which the dialog's
+    header shows.
+- *YouTrack settings* (a drawer): the instance, its configuration to copy or
+  download, Reconnect, Disconnect.
 - **Live**: the board follows YouTrack's own live events, the way YouTrack's
   UI does. `POST {instance}/api/agiles/{id}/sprints/current/sseSubscription`
   (Bearer token) gives a short-lived ticket; an `EventSource` on

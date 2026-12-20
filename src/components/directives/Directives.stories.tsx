@@ -124,7 +124,7 @@ export const BoardStory: Story = {
   name: "Board",
   args: { state: connected({ status: "ready", board: BOARD }) },
   render: function Render(args) {
-    const [fields, setFields] = useState<string[]>(["Type", "Assignee"]);
+    const [fields, setFields] = useState<string[]>(["Type", "Assignee", "Merge request URL"]);
     const [opened, setOpened] = useState<Card | null>(null);
     const [dialogFields, setDialogFields] = useState<string[] | null>(null);
     const [selected, setSelected] = useState("a1");

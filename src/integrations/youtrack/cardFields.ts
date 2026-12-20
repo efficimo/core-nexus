@@ -6,7 +6,7 @@
 
 export type PrefStorage = Pick<Storage, "getItem" | "setItem">;
 
-export const DEFAULT_CARD_FIELDS: readonly string[] = ["Type", "Assignee"];
+export const DEFAULT_CARD_FIELDS: readonly string[] = ["Type", "Assignee", "Merge request URL"];
 
 export const cardFieldsEntry = (agileId: string) => `#core-nexus/youtrack/card-fields/${agileId}`;
 

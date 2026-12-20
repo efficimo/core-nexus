@@ -1,4 +1,15 @@
-import { Crt, cx, Frame, flash, ICONS, PixelIcon, Tag, WAVE_TICKS } from "@core-nexus/ds";
+import {
+  Crt,
+  cx,
+  Frame,
+  flash,
+  ICONS,
+  Inverted,
+  PixelIcon,
+  ProgressBar,
+  Tag,
+  WAVE_TICKS,
+} from "@core-nexus/ds";
 import {
   type Board,
   type BoardDiff,
@@ -7,6 +18,7 @@ import {
   cardSignature,
   diffBoards,
   type LeavingCard,
+  laneProgress,
   linkLabel,
 } from "@core-nexus/integrations/youtrack";
 import {
@@ -182,8 +194,69 @@ function useBoardChanges(board: Board): {
   return { diff, ghosts, bury };
 }
 
-function laneCount(lane: BoardLane): number {
-  return Object.values(lane.cells).reduce((n, c) => n + c.count, 0);
+/**
+ * A swimlane's title: a paper band (ink and paper swapped) the width of
+ * the board. The fold toggle and the title; the story's id opens its
+ * dialog, as a card does; on the right, how far it is: its resolved cards
+ * out of all, and the bar.
+ */
+function LaneHeader({
+  board,
+  lane,
+  open,
+  onToggle,
+  onOpenIssue,
+}: {
+  board: Board;
+  lane: BoardLane;
+  open: boolean;
+  onToggle: () => void;
+  onOpenIssue?: (card: Card) => void;
+}): ReactElement {
+  const { resolved, total } = laneProgress(board, lane);
+  const story = lane.issueId;
+  return (
+    <Inverted className="flex items-center gap-3 px-3 py-2 text-[16px]">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-label={`${open ? "Fold" : "Unfold"} ${lane.title}`}
+        onClick={onToggle}
+        className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
+      >
+        <PixelIcon def={ICONS[open ? "minus" : "plus"]} scale={2} className="shrink-0" />
+        <span className="truncate font-bold">{lane.title}</span>
+      </button>
+      {story &&
+        (onOpenIssue ? (
+          <button
+            type="button"
+            title={`Open ${story}`}
+            onClick={() =>
+              onOpenIssue({ id: story, idReadable: story, summary: lane.title, fields: {} })
+            }
+            className="plabel-sm shrink-0 cursor-pointer underline-offset-2 hover:underline focus-visible:underline"
+          >
+            {story}
+          </button>
+        ) : (
+          <span className="plabel-sm shrink-0">{story}</span>
+        ))}
+      {total > 0 && (
+        <span className="flex shrink-0 items-center gap-2">
+          <span className="text-[14px]">
+            {resolved}/{total} resolved
+          </span>
+          <ProgressBar
+            value={resolved / total}
+            steps={10}
+            label={`${lane.title}: ${resolved} of ${total} resolved`}
+            className="w-[calc(24*var(--px))]"
+          />
+        </span>
+      )}
+    </Inverted>
+  );
 }
 
 /**
@@ -225,17 +298,13 @@ export function BoardView({ board, youtrackUrl, cardFields, onOpenIssue }: Props
           const open = !folded[lane.id];
           return (
             <section key={lane.id} className="flex flex-col gap-2" aria-label={lane.title}>
-              <button
-                type="button"
-                aria-expanded={open}
-                onClick={() => setFolded((f) => ({ ...f, [lane.id]: open }))}
-                className="flex items-center gap-2 self-start text-left text-[16px]"
-              >
-                <PixelIcon def={ICONS[open ? "minus" : "plus"]} scale={2} className="shrink-0" />
-                {lane.issueId && <span className="plabel-sm opacity-70">{lane.issueId}</span>}
-                <span className="font-bold">{lane.title}</span>
-                <span className="opacity-70">· {laneCount(lane)}</span>
-              </button>
+              <LaneHeader
+                board={board}
+                lane={lane}
+                open={open}
+                onToggle={() => setFolded((f) => ({ ...f, [lane.id]: open }))}
+                onOpenIssue={onOpenIssue}
+              />
               {open && (
                 <div style={grid}>
                   {board.columns.map((c) => {
