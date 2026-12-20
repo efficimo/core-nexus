@@ -423,6 +423,37 @@
   }
 }
 
+/* The select (Select.tsx): the Input's frame, the native control made bare,
+   a chevron after it. The open list is the platform's, in phosphor colours. */
+@utility pselect {
+  & select {
+    flex: 1;
+    min-width: 0;
+    appearance: none;
+    background: transparent;
+    border: 0;
+    outline: 0;
+    color: inherit;
+    font: inherit;
+    cursor: var(--cursor-pointer);
+  }
+
+  & option {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  &:has(select:disabled) {
+    --stroke: var(--dots-stroke);
+    --fill: var(--ink);
+    color: var(--paper);
+  }
+
+  &:has(select:disabled) > * {
+    mask: var(--dither-mask);
+  }
+}
+
 /* Browser autofill (Chrome/Edge :-webkit-autofill, Firefox :autofill) paints
    the input pale yellow or blue: an imposed background that no `background`
    overrides. It is covered by a solid inset shadow in the frame's fill, the

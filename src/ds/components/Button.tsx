@@ -3,13 +3,15 @@ import { type Glint, playGlintProp, playWave, type Wave } from "../styles/motion
 import { type PaletteFill, paletteFill } from "../styles/palette";
 import { cx } from "../utils/cx";
 import { Frame } from "./primitives/Frame";
+import { ToneMark } from "./tone";
 
 /**
  * The shape only, no order of importance:
  * - `outline`: one --px stroke (default);
  * - `ghost`: bare, no stroke or lip at rest (close, clear).
  * What used to be a "solid" button is the selected state (`selected`), and
- * the former "danger" one a fill (`fill="dither-25"`).
+ * a destructive action `danger` (the filled error sign and "!!" before the
+ * label, as in a danger dialog's title: legible at every size).
  */
 export const BUTTON_VARIANTS = ["outline", "ghost"] as const;
 export type ButtonVariant = (typeof BUTTON_VARIANTS)[number];
@@ -33,6 +35,12 @@ type Props = ComponentPropsWithRef<"button"> & {
    * `busy` wins over it.
    */
   fill?: PaletteFill;
+  /**
+   * A destructive action (delete, disconnect, purge): the filled error sign
+   * and "!!" before the label, a hidden "Danger:" for screen readers. The
+   * frame and the ground stay those of the shape.
+   */
+  danger?: boolean;
   /**
    * "In progress": the hatch scrolls under the label. A busy button is
    * aria-busy and aria-disabled, ignores clicks and plays no wave; it keeps
@@ -70,6 +78,7 @@ export function Button({
   size = "md",
   selected,
   fill = "none",
+  danger = false,
   busy,
   wave = false,
   glint = false,
@@ -122,7 +131,14 @@ export function Button({
           that keeps it legible over a pattern (fill, locked, busy), the inner
           one is dithered when disabled, without dithering the band. */}
       <span>
-        <span>{children}</span>
+        {danger ? (
+          <span className="inline-flex items-center gap-2">
+            <ToneMark tone="danger" />
+            {children}
+          </span>
+        ) : (
+          <span>{children}</span>
+        )}
       </span>
     </Frame>
   );

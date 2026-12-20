@@ -15,6 +15,7 @@ const meta = {
     size: "md",
     selected: false,
     fill: "none",
+    danger: false,
     disabled: false,
     busy: false,
     wave: false,
@@ -34,6 +35,7 @@ const meta = {
     variant: { control: "inline-radio", options: BUTTON_VARIANTS },
     selected: { description: "Solid paper, aria-pressed; wins over fill" },
     fill: { control: "select", options: PALETTE_FILLS },
+    danger: { description: 'Destructive action: the filled error sign and "!!" before the label' },
     size: { control: "inline-radio", options: BUTTON_SIZES },
     busy: { description: "aria-busy + aria-disabled, ignores clicks, no wave" },
   },
@@ -142,7 +144,7 @@ export const Compact: Story = {
       <Button size="sm" selected>
         Selected
       </Button>
-      <Button size="sm" fill="dither-25">
+      <Button size="sm" danger>
         Purge
       </Button>
       <Button size="sm" variant="ghost">

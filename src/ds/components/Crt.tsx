@@ -55,7 +55,9 @@ export function Crt({
   const [phase, setPhase] = useState<Phase>(open ? "open" : "closed");
   const box = useRef<HTMLDivElement>(null);
   const ghost = useRef<HTMLDivElement>(null);
-  const first = useRef(true);
+  // The last `open` played: a re-run of the effect with the same value
+  // (React strict mode mounts twice) must not replay the switch-on.
+  const played = useRef(open);
   const closed = useRef(onClosed);
   closed.current = onClosed;
   const opened = useRef(onOpened);
@@ -71,10 +73,8 @@ export function Crt({
 
   // A change of `open` starts the matching phase; the first render does not animate.
   useLayoutEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
+    if (played.current === open) return;
+    played.current = open;
     if (reducedMotion()) {
       setPhase(open ? "open" : "closed");
       if (open) announce.current = true;

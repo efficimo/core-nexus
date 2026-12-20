@@ -9,6 +9,7 @@
   "Button",
   "Input",
   "Textarea",
+  "Select",
   "Tag",
   "Ledger",
   "Stepper and segmented control",

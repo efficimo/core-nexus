@@ -69,6 +69,7 @@ export {
   type RuleVariant,
 } from "./Rule";
 export { SectionTitle } from "./SectionTitle";
+export { Select, type SelectOption } from "./Select";
 export { type DotStatus, StatusDot } from "./StatusDot";
 export { Stepper } from "./Stepper";
 export {
