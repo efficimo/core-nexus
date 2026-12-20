@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { boardFieldNames, toBoard } from "./board";
-import { readCardFields, readDialogFields, writeCardFields, writeDialogFields } from "./cardFields";
+import {
+  pickBoard,
+  readCardFields,
+  readDialogFields,
+  readSelectedBoard,
+  writeCardFields,
+  writeDialogFields,
+  writeSelectedBoard,
+} from "./cardFields";
 import { sprintBoardSchema } from "./schemas";
 
 const issue = (id: string, fields: { name: string; value: unknown }[]) => ({
@@ -148,4 +156,21 @@ test("reconciliation: a field change updates the card in place, a reorder does n
     boardOf({ l: { open: [c("b"), c("a", "A", { Type: "Bug" })] } }),
   );
   assert.equal(reordered.entering.size + reordered.updated.size + reordered.leaving.length, 0);
+});
+
+test("selected board: the URL's, else the one kept, else the first; starred only", () => {
+  const m = new Map<string, string>();
+  const storage = {
+    getItem: (k: string) => m.get(k) ?? null,
+    setItem: (k: string, v: string) => void m.set(k, v),
+  };
+  assert.equal(readSelectedBoard(storage), null);
+  writeSelectedBoard("102-38", storage);
+  assert.equal(readSelectedBoard(storage), "102-38");
+  const stars = ["102-37", "102-38", "102-49"];
+  assert.equal(pickBoard(stars, "102-49", "102-38"), "102-49");
+  assert.equal(pickBoard(stars, undefined, "102-38"), "102-38");
+  assert.equal(pickBoard(stars, "999", "102-38"), "102-38");
+  assert.equal(pickBoard(stars, undefined, "102-99"), "102-37");
+  assert.equal(pickBoard([], undefined, "102-38"), undefined);
 });

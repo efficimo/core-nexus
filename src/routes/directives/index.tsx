@@ -14,13 +14,16 @@ import {
   disconnectYouTrack,
   type InstanceConfig,
   issueQueryOptions,
+  pickBoard,
   readCardFields,
   readDialogFields,
+  readSelectedBoard,
   reconnectYouTrack,
   useBoardLive,
   useYouTrack,
   writeCardFields,
   writeDialogFields,
+  writeSelectedBoard,
 } from "@core-nexus/integrations/youtrack";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -55,7 +58,15 @@ function Directives() {
   const favorites = boards.data?.filter((b) => b.favorite) ?? [];
   const { board: wanted } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
-  const selectedId = favorites.some((b) => b.id === wanted) ? wanted : favorites[0]?.id;
+  const selectedId = pickBoard(
+    favorites.map((b) => b.id),
+    wanted,
+    readSelectedBoard(),
+  );
+  // The board shown is kept: the next visit opens it again.
+  useEffect(() => {
+    if (selectedId) writeSelectedBoard(selectedId);
+  }, [selectedId]);
   const board = useQuery({
     ...boardQueryOptions(selectedId ?? ""),
     enabled: yt.status === "connected" && !!selectedId,

@@ -12,10 +12,13 @@ export {
 export { sortBoards } from "./boards";
 export {
   DEFAULT_CARD_FIELDS,
+  pickBoard,
   readCardFields,
   readDialogFields,
+  readSelectedBoard,
   writeCardFields,
   writeDialogFields,
+  writeSelectedBoard,
 } from "./cardFields";
 export {
   type ConfigIssue,

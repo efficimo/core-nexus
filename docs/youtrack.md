@@ -125,7 +125,9 @@ address, from the instance's `/api/config`, nothing to enter.
 
 - Top left, a selector of the user's **starred** boards (`favorite` on the
   agile); star a board in YouTrack to offer it here. The choice is in the URL
-  (`/directives?board=<agile id>`), so a board can be bookmarked.
+  (`/directives?board=<agile id>`), so a board can be bookmarked; the last one
+  shown is kept in `localStorage` (`#core-nexus/youtrack/board`) and opens
+  on the next visit.
 - The board is shown as YouTrack shows it: its own query, its columns in
   their order (collapsed ones kept narrow), a row per swimlane (a story, or
   the cards without one). Each card links to its issue.

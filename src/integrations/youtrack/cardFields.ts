@@ -52,3 +52,28 @@ export function writeDialogFields(
 ): void {
   storage.setItem(dialogFieldsEntry(agileId), JSON.stringify(fields));
 }
+
+export const SELECTED_BOARD_ENTRY = "#core-nexus/youtrack/board";
+
+/** The board last chosen, on this machine (an agile id), or null. */
+export function readSelectedBoard(storage: PrefStorage = localStorage): string | null {
+  const v = storage.getItem(SELECTED_BOARD_ENTRY);
+  return v && /^[\w-]+$/.test(v) ? v : null;
+}
+
+export function writeSelectedBoard(agileId: string, storage: PrefStorage = localStorage): void {
+  storage.setItem(SELECTED_BOARD_ENTRY, agileId);
+}
+
+/**
+ * The board to show: the one the URL names, else the one last chosen,
+ * else the first; each only if it is still a starred board.
+ */
+export function pickBoard(
+  favorites: readonly string[],
+  wanted: string | undefined,
+  stored: string | null,
+): string | undefined {
+  for (const id of [wanted, stored]) if (id && favorites.includes(id)) return id;
+  return favorites[0];
+}
