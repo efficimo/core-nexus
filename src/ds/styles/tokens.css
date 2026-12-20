@@ -173,6 +173,13 @@
     image-set(url("../assets/cursors/grabbing.svg") 1x, url("../assets/cursors/grabbing@2x.svg") 2x)
     7 7,
     grabbing;
+  --cursor-crosshair:
+    image-set(
+      url("../assets/cursors/crosshair.svg") 1x,
+      url("../assets/cursors/crosshair@2x.svg") 2x
+    )
+    7 7,
+    crosshair;
 
   /* ── Categorical families ──────────────────────────────────────────────
      Eight patterns to tell entities apart (fronts, series).

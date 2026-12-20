@@ -61,6 +61,7 @@ const FALLBACK = {
   pointer: "pointer",
   text: "text",
   "not-allowed": "not-allowed",
+  crosshair: "crosshair",
   progress: "progress",
   grab: "grab",
   grabbing: "grabbing",

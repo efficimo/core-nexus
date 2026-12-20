@@ -1,13 +1,36 @@
-export { ArchitectesIcon } from "./ArchitectesIcon";
-export { CoreNexusIcon } from "./CoreNexusIcon";
-export { DashboardIcon } from "./DashboardIcon";
-export { DashboardIconA } from "./DashboardIconA";
-export { DashboardIconB } from "./DashboardIconB";
-export { DirectivesIcon } from "./DirectivesIcon";
 export { EyeIcon, EyeOffIcon } from "./EyeIcon";
-export { COORDS, HexIcon, type HexIconDef, POINT_IDS, type PointId, type Shape } from "./HexIcon";
-export { ImplantsIcon } from "./ImplantsIcon";
+export {
+  ArchitectesIcon,
+  CoreNexusIcon,
+  DashboardIcon,
+  DashboardIconA,
+  DashboardIconB,
+  DirectivesIcon,
+  ImplantsIcon,
+  NAV_ARCHITECTS,
+  NAV_CORE_NEXUS,
+  NAV_DASHBOARD,
+  NAV_DASHBOARD_A,
+  NAV_DASHBOARD_B,
+  NAV_DIRECTIVES,
+  NAV_IMPLANTS,
+  NAV_SIGILS,
+  NAV_SPARKS,
+  type NavIconProps,
+  SigilsIcon,
+  SparksIcon,
+} from "./navIcons";
 export { PixelDuck } from "./PixelDuck";
-export { EYE, EYE_OFF, gridPath, type PixelGrid } from "./pixelIcon";
-export { SigilsIcon } from "./SigilsIcon";
-export { SparksIcon } from "./SparksIcon";
+export { PixelIcon, type PixelIconProps } from "./PixelIcon";
+export {
+  EYE,
+  EYE_OFF,
+  gridPath,
+  gridRuns,
+  PIXEL_ICON_LIMITS,
+  type PixelGrid,
+  type PixelIconDef,
+  type PixelRun,
+  pixelIcon,
+  pixelIconIssues,
+} from "./pixelIcon";

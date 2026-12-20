@@ -1,5 +1,6 @@
+import { ImplantIcon } from "@core-nexus/components/ImplantIcon";
 import { implantQueryOptions } from "@core-nexus/data/queries";
-import { EmptyState, HexIcon, ImplantsIcon, Panel, Tag } from "@core-nexus/ds";
+import { EmptyState, ImplantsIcon, Panel, Tag } from "@core-nexus/ds";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import type { ComponentType } from "react";
@@ -42,7 +43,7 @@ function ImplantDetail() {
   return (
     <Panel title={implant.name}>
       <div className="flex flex-col gap-3 text-[18px] leading-snug">
-        {implant.icon && <HexIcon def={implant.icon} className="size-12" />}
+        <ImplantIcon icon={implant.icon} box={48} />
         <p>{implant.description}</p>
         {implant.tags.length > 0 && (
           <div className="flex gap-2 flex-wrap">
