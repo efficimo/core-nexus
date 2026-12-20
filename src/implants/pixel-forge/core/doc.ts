@@ -1,4 +1,4 @@
-import { createGrid, type Grid, placeGrid, resizeGrid } from "./grid";
+import { createGrid, type Grid, litCount, placeGrid, resizeGrid } from "./grid";
 
 /**
  * A forge drawing: two layers of the same size. The base holds the model
@@ -34,6 +34,16 @@ export function canEdit(doc: ForgeDoc, layer: LayerId): boolean {
 export function withLayer(doc: ForgeDoc, layer: LayerId, grid: Grid): ForgeDoc {
   if (!canEdit(doc, layer) || doc[layer] === grid) return doc;
   return { ...doc, [layer]: grid };
+}
+
+/**
+ * The document with `layer` emptied: the other layer, the size and the
+ * lock are kept. Refused (same doc) on a locked base or an empty layer, so
+ * the caller can tell whether there is anything to clear.
+ */
+export function clearLayer(doc: ForgeDoc, layer: LayerId): ForgeDoc {
+  if (!canEdit(doc, layer) || litCount(doc[layer]) === 0) return doc;
+  return withLayer(doc, layer, createGrid(doc.base.w, doc.base.h));
 }
 
 /**

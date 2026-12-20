@@ -1,16 +1,7 @@
 import { Button, Field, Input, Rule, Stepper, Tag, Textarea } from "@core-nexus/ds";
 import { type ReactElement, useMemo, useRef, useState } from "react";
 import { type AvatarReport, cellRadius, gen80Line } from "./core/avatar";
-import {
-  encodeVox,
-  K9S_MAX_COLUMNS,
-  PNG_SCALE,
-  toK9s,
-  toPng,
-  toSvg,
-  toVoxModels,
-  VOX_DEPTH,
-} from "./core/export";
+import { PNG_SCALE, toPng, toSvg } from "./core/export";
 import type { Grid } from "./core/grid";
 import { parseTxt, toIconJson, toTxt } from "./core/txt";
 
@@ -50,6 +41,11 @@ export function ControlBar({ flat, lit, report, name }: ControlProps): ReactElem
     );
   }
   const out = report.outside;
+  const listed =
+    out
+      .slice(0, MAX_LISTED)
+      .map(([x, y]) => `(${x}, ${y}) r ${cellRadius(x, y).toFixed(2)}`)
+      .join(", ") + (out.length > MAX_LISTED ? `, … and ${out.length - MAX_LISTED} more` : "");
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
@@ -66,17 +62,11 @@ export function ControlBar({ flat, lit, report, name }: ControlProps): ReactElem
           <Tag status="ok">Inside the safe zone</Tag>
         )}
       </div>
-      {out.length > 0 && (
-        <p className="text-[16px] leading-snug tabular-nums">
-          Marked on the grid:{" "}
-          {out
-            .slice(0, MAX_LISTED)
-            .map(([x, y]) => `(${x}, ${y}) r ${cellRadius(x, y).toFixed(2)}`)
-            .join(", ")}
-          {out.length > MAX_LISTED && `, … and ${out.length - MAX_LISTED} more`}
-        </p>
-      )}
-      <p className="text-[14px] leading-snug break-words">
+      {/* Always one line, even empty: the drawing area above keeps its height. */}
+      <p className="truncate text-[16px] leading-snug tabular-nums" title={listed || undefined}>
+        Marked on the grid: {listed || "none"}
+      </p>
+      <p className="truncate text-[14px] leading-snug" title={gen80Line(name, report)}>
         {gen80Line(name, report)} · safe when √((x+0.5−40)² + (y+0.5−40)²) ≤ 38
       </p>
     </div>
@@ -94,12 +84,8 @@ type ExportProps = {
 
 export function ExportTab({ flat, name, onName, outside }: ExportProps): ReactElement {
   const [scale, setScale] = useState(PNG_SCALE);
-  const [depth, setDepth] = useState(VOX_DEPTH);
-  const [label, setLabel] = useState("");
   const [copied, setCopied] = useState(false);
   const base = name.trim() || "pixel-icon";
-  const k9s = useMemo(() => toK9s(flat, label), [flat, label]);
-  const vox = useMemo(() => toVoxModels(flat, depth), [flat, depth]);
   const json = useMemo(() => JSON.stringify(toIconJson(flat)), [flat]);
 
   const png = async (bg: "transparent" | "black", suffix: string) => {
@@ -147,49 +133,6 @@ export function ExportTab({ flat, name, onName, outside }: ExportProps): ReactEl
         </Button>
         <Button size="sm" onClick={() => png("black", "-on-black")}>
           -on-black.png
-        </Button>
-      </div>
-      <Rule />
-      <Field label="k9s label (line 5)">
-        <Input value={label} onChange={(e) => setLabel(e.target.value)} spellCheck={false} />
-      </Field>
-      {k9s.tooLong.length > 0 && (
-        <Tag status="warn">
-          {k9s.tooLong.length} k9s {k9s.tooLong.length === 1 ? "line is" : "lines are"} over{" "}
-          {K9S_MAX_COLUMNS} columns
-        </Tag>
-      )}
-      <pre className="text-[14px] leading-none whitespace-pre overflow-x-auto">{k9s.text}</pre>
-      <div>
-        <Button size="sm" onClick={() => download(k9s.text, "text/plain", `${base}.k9s.txt`)}>
-          .k9s.txt
-        </Button>
-      </div>
-      <Rule />
-      <Field label="Voxel thickness">
-        <Stepper label="Voxel thickness" value={depth} min={1} max={16} onChange={setDepth} />
-      </Field>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          size="sm"
-          disabled={!vox}
-          title={vox ? undefined : "Nothing to extrude"}
-          onClick={() =>
-            vox &&
-            download(encodeVox(vox.contour), "application/octet-stream", `${base}-contour.vox`)
-          }
-        >
-          -contour.vox
-        </Button>
-        <Button
-          size="sm"
-          disabled={!vox}
-          title={vox ? undefined : "Nothing to extrude"}
-          onClick={() =>
-            vox && download(encodeVox(vox.plein), "application/octet-stream", `${base}-plein.vox`)
-          }
-        >
-          -plein.vox
         </Button>
       </div>
     </div>

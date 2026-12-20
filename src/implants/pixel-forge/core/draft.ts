@@ -1,5 +1,5 @@
 import type { ForgeDoc, LayerId } from "./doc";
-import { FORMATS, type FormatId } from "./formats";
+import { FORMATS, type FormatId, formatForSize } from "./formats";
 import { fromIconJson, type IconJson, toIconJson } from "./txt";
 
 /**
@@ -48,7 +48,10 @@ export function parseDraft(text: string | null): Draft | null {
     const accessory = fromIconJson(s.accessory);
     if (!base.ok || !accessory.ok) return null;
     if (base.grid.w !== accessory.grid.w || base.grid.h !== accessory.grid.h) return null;
-    const format = FORMATS.some((f) => f.id === s.format) ? (s.format as FormatId) : "free";
+    // An unknown format (one since removed): the format of the grid's size.
+    const format = FORMATS.some((f) => f.id === s.format)
+      ? (s.format as FormatId)
+      : formatForSize(base.grid.w, base.grid.h).id;
     return {
       doc: { base: base.grid, accessory: accessory.grid, baseLocked: s.baseLocked === true },
       format,
