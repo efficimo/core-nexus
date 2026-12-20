@@ -6,7 +6,7 @@ import { ToggleGroup } from "./ToggleGroup";
 type SandboxArgs = { label: string; value: number; min: number; max: number; step: number };
 
 const meta = {
-  title: "6 Stepper and segmented control",
+  title: "Design System/Stepper and segmented control",
   args: { label: "radius", value: 2, min: 0, max: 6, step: 1 },
   argTypes: {
     value: { control: "number" },

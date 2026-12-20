@@ -19,7 +19,7 @@ type SandboxArgs = {
 };
 
 const meta = {
-  title: "1 Pixel frame",
+  title: "Design System/Pixel frame",
   args: { label: "Frame", fill: "ink", stroke: "paper", inverted: false, width: 224, height: 112 },
   argTypes: {
     radius: {

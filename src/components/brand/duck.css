@@ -1,0 +1,81 @@
+/* The pixel duck loader of Core Nexus (DuckLoader.tsx): app-specific, out
+   of the design system. */
+
+/* ── Pixel duck loaders ─────────────────────────────────────────────────
+   Hard steps only: a fade would produce grays. */
+
+/* Brain activity: each brain cell blinks on its own rhythm (duration and
+   phase set inline by DuckLoader). The timing is step-end: a cell is either
+   lit or off, never in between. Three rhythms, so it does not read as a
+   chaser: a long blink, a double flicker, a short spark off. */
+.brain-cell {
+  animation-iteration-count: infinite;
+  animation-timing-function: step-end;
+}
+
+@keyframes brain-long {
+  0% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 0;
+  }
+}
+
+@keyframes brain-flicker {
+  0% {
+    opacity: 1;
+  }
+  30% {
+    opacity: 0;
+  }
+  42% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0;
+  }
+  80% {
+    opacity: 1;
+  }
+}
+
+@keyframes brain-spark {
+  0% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0;
+  }
+}
+
+/* One --px jumps, in jerks. */
+.duck-glitch svg {
+  animation: duck-glitch 1.6s steps(1) infinite;
+}
+
+@keyframes duck-glitch {
+  0%,
+  58%,
+  100% {
+    transform: none;
+  }
+  62% {
+    transform: translateX(calc(var(--px) * -1));
+  }
+  66% {
+    transform: translateX(var(--px));
+  }
+  70% {
+    transform: translate(0, var(--px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brain-cell,
+  .duck-glitch svg {
+    /* biome-ignore lint/complexity/noImportantStyles: the brain cells set
+       their animation inline; only !important stops it under reduced motion. */
+    animation: none !important;
+  }
+}

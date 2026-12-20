@@ -6,7 +6,7 @@ import {
 } from "@tejerka/glitchspeak";
 import { useGlitchSpeak } from "@tejerka/glitchspeak-react";
 import { type ReactElement, useEffect, useRef, useState } from "react";
-import { reducedMotion, TICK_MS } from "../styles/motion";
+import { reducedMotion, TICK_MS, usePageHidden } from "../styles/motion";
 import { cx } from "../utils/cx";
 
 export const TEXT_EFFECTS = ["none", "typewriter", "glitch"] as const;
@@ -96,9 +96,18 @@ const BLINK = "after:animate-blink";
 
 function Typewriter({ text, speed = 2 }: TypeTextProps): ReactElement {
   const [count, setCount] = useState(0);
+  // A hidden page stops the typing; it resumes where it was.
+  const hidden = usePageHidden();
+
+  // A new text starts over (reset during render, not in an effect).
+  const [typed, setTyped] = useState(text);
+  if (typed !== text) {
+    setTyped(text);
+    setCount(0);
+  }
 
   useEffect(() => {
-    setCount(0);
+    if (hidden) return;
     const step = Math.max(1, Math.round(speed));
     const id = setInterval(() => {
       setCount((c) => {
@@ -108,7 +117,7 @@ function Typewriter({ text, speed = 2 }: TypeTextProps): ReactElement {
       });
     }, TICK_MS);
     return () => clearInterval(id);
-  }, [text, speed]);
+  }, [text, speed, hidden]);
 
   const typing = count < text.length;
   return (

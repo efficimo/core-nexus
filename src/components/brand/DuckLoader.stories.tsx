@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { DUCK_LOADER_VARIANTS, DuckLoader } from "./DuckLoader";
 
 const meta = {
-  title: "8b Duck loader",
+  title: "Core Nexus/Duck loader",
   component: DuckLoader,
   args: { variant: "brain", scale: 2, speed: 1, activity: 0.6, label: "Loading…" },
   argTypes: {

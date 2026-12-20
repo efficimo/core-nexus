@@ -6,7 +6,7 @@ import { TAG_VARIANTS, Tag } from "./Tag";
 import { TagEditor } from "./TagEditor";
 
 const meta = {
-  title: "5 Tag",
+  title: "Design System/Tag",
   component: Tag,
   args: { children: "v1.0", variant: "solid", dot: false },
   argTypes: {

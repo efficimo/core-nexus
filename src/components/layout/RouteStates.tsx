@@ -1,4 +1,5 @@
-import { Button, DuckLoader, Tag } from "@core-nexus/ds";
+import { DuckLoader } from "@core-nexus/components/brand/DuckLoader";
+import { Button, Loader, Tag } from "@core-nexus/ds";
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
@@ -16,7 +17,8 @@ const WRAP = "flex flex-col items-center justify-center gap-4 py-14 px-4";
 export function RoutePending(): ReactElement {
   return (
     <div className={WRAP}>
-      <DuckLoader label="Loading data…" />
+      {/* The DS Loader: the app sets the duck on its PixelStyleProvider. */}
+      <Loader label="Loading data…" size={12} />
       <span className="font-display text-[11px] tracking-ultra uppercase">Reading the Nexus…</span>
     </div>
   );
@@ -30,9 +32,7 @@ export function RouteError({ error, reset }: ErrorComponentProps): ReactElement 
       {/* The raw message helps with diagnosis: the errors expected here are
           decryption or schema failures, not sensitive data. */}
       <span className="max-w-[32rem] text-center text-[16px]">{error.message}</span>
-      <Button variant="solid" onClick={reset}>
-        Retry
-      </Button>
+      <Button onClick={reset}>Retry</Button>
     </div>
   );
 }

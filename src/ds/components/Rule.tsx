@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactElement } from "react";
+import { useOffscreenPause } from "../styles/motion";
 import { clipVars, px } from "../styles/pixel";
 import {
   RULE_VARIANTS,
@@ -88,7 +89,7 @@ export function Rule({
       background = `linear-gradient(${across}, ${P} 0 ${u(t)}, ${T} 0 ${u(t + g)}, ${P} 0)`;
       break;
     case "hatch":
-      // Running, it is the busy hatch: one line out of two, a whole tile.
+      // Running, it is the busy hatch: same spacing as the still one, a whole tile.
       background = animate ? "var(--hatch-busy, var(--hatch))" : "var(--hatch)";
       break;
     case "dither":
@@ -104,12 +105,14 @@ export function Rule({
 
   const runs = animate && (v === "dots" || v === "dash" || v === "hatch");
   const capped = usePixelRadius(undefined, size);
+  const pause = useOffscreenPause<HTMLSpanElement>(runs);
   const r = caps ? capped : 0;
   const a11y = semantic
     ? { role: "separator" as const, "aria-orientation": orientation }
     : { "aria-hidden": true as const };
   return (
     <span
+      ref={pause}
       {...a11y}
       className={cx(
         "block shrink-0",
@@ -121,7 +124,9 @@ export function Rule({
       style={
         {
           [h ? "height" : "width"]: u(size),
-          background,
+          // Running: the pattern goes on the moving layer (global.css,
+          // "Running patterns"), not on the line itself.
+          ...(runs ? { "--run-bg": background } : { background }),
           ...(caps ? clipVars(r) : {}),
           ...(runs && period ? { "--rule-period": period } : {}),
           ...style,

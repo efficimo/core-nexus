@@ -6,7 +6,7 @@ import { SectionTitle } from "./SectionTitle";
 import { STATUSES } from "./status";
 
 const meta = {
-  title: "7 Panel",
+  title: "Design System/Panel",
   component: Panel,
   args: {
     title: "Identification",

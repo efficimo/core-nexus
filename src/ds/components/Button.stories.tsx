@@ -1,26 +1,38 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
+import { PALETTE_FILLS, type PaletteFill } from "../styles/palette";
 import { BUTTON_SIZES, BUTTON_VARIANTS, Button, type ButtonVariant } from "./Button";
+import { Inverted } from "./primitives/Inverted";
 import { PixelGlyph } from "./primitives/PixelGlyph";
 
 const meta = {
-  title: "2 Button",
+  title: "Design System/Button",
   component: Button,
   args: {
     children: "Compile",
-    variant: "solid",
+    variant: "outline",
     size: "md",
+    selected: false,
+    fill: "none",
     disabled: false,
     busy: false,
-    wave: true,
+    wave: false,
+    glint: false,
   },
   argTypes: {
     wave: {
       control: "select",
-      options: [true, false, 6, 14, 24, 40],
-      description: "Action wave on click: true (14 ticks), a length in ticks, false none",
+      options: [false, true, 8, 16, 24, 40],
+      description: "Action wave on click, off by default: true (16 ticks), a length in ticks",
+    },
+    glint: {
+      control: "select",
+      options: [false, true, "tr", "tl", "br", "bl"],
+      description: "Glint on click, off by default: a star on a corner (true = tr)",
     },
     variant: { control: "inline-radio", options: BUTTON_VARIANTS },
+    selected: { description: "Solid paper, aria-pressed; wins over fill" },
+    fill: { control: "select", options: PALETTE_FILLS },
     size: { control: "inline-radio", options: BUTTON_SIZES },
     busy: { description: "aria-busy + aria-disabled, ignores clicks, no wave" },
   },
@@ -31,75 +43,110 @@ type Story = StoryObj<typeof meta>;
 
 export const Sandbox: Story = {};
 
-const LABEL: Record<ButtonVariant, string> = {
-  solid: "Primary",
-  outline: "Secondary",
-  danger: "Purge",
-  ghost: "Clear",
-};
-const VARIANTS = BUTTON_VARIANTS.map((v) => [v, LABEL[v]] as const);
+const STATES = ["rest", "hover", "selected", "disabled", "locked", "busy"] as const;
+type State = (typeof STATES)[number];
 
-export const Variants: Story = {
-  render: () => (
-    <div className="flex flex-col gap-6 items-start">
-      {VARIANTS.map(([variant, label]) => (
-        <div key={variant} className="flex gap-6 items-center">
-          <Button variant={variant}>{label}</Button>
-          <Button variant={variant} disabled>
-            Disabled
-          </Button>
-        </div>
-      ))}
-    </div>
-  ),
-};
+/** Hover cannot be forced: this column draws it with the same tokens. */
+const HOVER = {
+  "--fill": "var(--paper)",
+  "--lip": "var(--ink)",
+  "--label-bg": "transparent",
+  color: "var(--ink)",
+} as CSSProperties;
+
+function Cell({
+  variant,
+  fill,
+  state,
+}: {
+  variant: ButtonVariant;
+  fill: PaletteFill;
+  state: State;
+}) {
+  return (
+    <Button
+      variant={variant}
+      fill={fill}
+      selected={state === "selected" || undefined}
+      disabled={state === "disabled"}
+      locked={state === "locked"}
+      busy={state === "busy"}
+      style={state === "hover" ? HOVER : undefined}
+    >
+      {fill === "none" ? "Compile" : fill}
+    </Button>
+  );
+}
+
+function Grid({ variant }: { variant: ButtonVariant }) {
+  return (
+    <table className="border-separate [border-spacing:12px]">
+      <caption className="plabel text-left">{variant}</caption>
+      <thead>
+        <tr>
+          <th className="plabel-sm text-left">fill</th>
+          {STATES.map((st) => (
+            <th key={st} className="plabel-sm text-left">
+              {st}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {PALETTE_FILLS.map((fill) => (
+          <tr key={fill}>
+            <th className="plabel-sm text-left">{fill}</th>
+            {STATES.map((st) => (
+              <td key={st}>
+                <Cell variant={variant} fill={fill} state={st} />
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
 
 /**
- * Disabled ("not now": dotted stroke, ink fill, label in a 50 % dither)
- * against locked ("blocked by a right or a condition": the hatch, label on
- * ink — large buttons only). On ink and on paper.
+ * Shape × fill × state. Selected wins over the fill; disabled keeps it,
+ * with a dotted stroke; locked and busy draw the hatch over it. On ink, then
+ * on paper (ink and paper swapped).
  */
-export const DisabledAndLocked: Story = {
-  name: "Disabled and locked",
-  parameters: { controls: { disable: true } },
+export const Matrix: Story = {
+  name: "Shape, fill and state",
+  parameters: { controls: { disable: true }, layout: "fullscreen" },
   render: () => (
-    <div className="flex flex-col gap-0">
-      {(["bg-ink", "bg-paper"] as const).map((bg) => (
-        <div key={bg} className={`${bg} flex flex-col gap-6 p-8`}>
-          <div className="flex flex-wrap gap-6 items-center">
-            {VARIANTS.map(([variant, label]) => (
-              <Button key={variant} variant={variant} disabled>
-                {label}
-              </Button>
-            ))}
-            {VARIANTS.map(([variant, label]) => (
-              <Button key={variant} variant={variant} size="sm" disabled>
-                {label}
-              </Button>
-            ))}
-          </div>
-          <div className="flex gap-6 items-center">
-            <Button locked>Deploy — Grand Architect only</Button>
-            <Button variant="outline" locked>
-              Sealed
-            </Button>
-          </div>
-        </div>
-      ))}
+    <div className="flex flex-col">
+      <div className="flex flex-col gap-6 p-6">
+        {BUTTON_VARIANTS.map((v) => (
+          <Grid key={v} variant={v} />
+        ))}
+      </div>
+      <Inverted className="flex flex-col gap-6 p-6">
+        {BUTTON_VARIANTS.map((v) => (
+          <Grid key={v} variant={v} />
+        ))}
+      </Inverted>
     </div>
   ),
 };
 
 /** Level 2b: same button, compact. */
 export const Compact: Story = {
-  name: "2b Compact",
+  name: "Compact",
   render: () => (
     <div className="flex gap-4 items-center">
-      {VARIANTS.map(([variant, label]) => (
-        <Button key={variant} variant={variant} size="sm">
-          {label}
-        </Button>
-      ))}
+      <Button size="sm">Outline</Button>
+      <Button size="sm" selected>
+        Selected
+      </Button>
+      <Button size="sm" fill="dither-25">
+        Purge
+      </Button>
+      <Button size="sm" variant="ghost">
+        Clear
+      </Button>
       <Button size="sm" disabled aria-label="Decrease">
         <PixelGlyph glyph="minus" />
       </Button>
@@ -121,7 +168,7 @@ export const Busy: Story = {
     const [clicks, setClicks] = useState(0);
     return (
       <div className="flex gap-6 items-center">
-        <Button variant="solid" busy={busy} onClick={() => setClicks((n) => n + 1)}>
+        <Button busy={busy} onClick={() => setClicks((n) => n + 1)}>
           {busy ? "Verifying…" : "Authenticate"}
         </Button>
         <Button onClick={() => setBusy((b) => !b)}>{busy ? "Stop" : "Make busy"}</Button>

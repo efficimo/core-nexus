@@ -1,5 +1,4 @@
 import type { ReactElement, ReactNode } from "react";
-import { cx } from "../utils/cx";
 import { Frame } from "./primitives/Frame";
 import { PixelGlyph } from "./primitives/PixelGlyph";
 
@@ -30,11 +29,18 @@ export function EmptyState({
   const content = (
     <>
       <span className="pband p-2 size-12 flex items-center justify-center text-[28px]">{icon}</span>
-      <span className="pband px-2 py-1 plabel-sm">{label}</span>
+      <span className="pband plabel-sm">{label}</span>
     </>
   );
   const layout = "flex flex-col items-center justify-center gap-3 py-10 px-4";
-  if (bare) return <div className={cx(layout, "h-full")}>{content}</div>;
+  // Bare: centred in a container that already has its size and its dither.
+  if (bare) {
+    return (
+      <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-4">
+        {content}
+      </div>
+    );
+  }
   return (
     <Frame radius={radius} fill="dither-page" className={layout}>
       {content}

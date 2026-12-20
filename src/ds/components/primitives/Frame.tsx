@@ -1,4 +1,5 @@
 import type { ComponentPropsWithRef, CSSProperties, ElementType, ReactElement } from "react";
+import { useOffscreenPause } from "../../styles/motion";
 import { useFrameVars } from "../../styles/pixelStyle";
 import { cx } from "../../utils/cx";
 
@@ -76,6 +77,7 @@ export function Frame<E extends ElementType = "div">({
   busy,
   className,
   style,
+  children,
   ...rest
 }: FrameProps<E>): ReactElement {
   const Tag: ElementType = as ?? "div";
@@ -93,6 +95,17 @@ export function Frame<E extends ElementType = "div">({
         } as CSSProperties
       }
       {...rest}
-    />
+    >
+      {/* Busy: the running hatch, a layer inside the stroke (global.css,
+          "Running patterns"), moved by the compositor. */}
+      {busy && <BusyLayer />}
+      {children}
+    </Tag>
   );
+}
+
+/** The running hatch of a busy frame, paused off screen. */
+function BusyLayer(): ReactElement {
+  const pause = useOffscreenPause<HTMLSpanElement>();
+  return <span ref={pause} aria-hidden="true" className="pbusy-layer" />;
 }

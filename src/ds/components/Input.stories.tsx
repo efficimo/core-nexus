@@ -8,7 +8,7 @@ import { EyeIcon, EyeOffIcon } from "./icons/EyeIcon";
 import { TEXT_EFFECTS } from "./TypeText";
 
 const meta = {
-  title: "3 Input",
+  title: "Design System/Input",
   component: Input,
   args: {
     placeholder: "architect handle",
@@ -77,11 +77,7 @@ function LabeledDemo() {
         label="Username"
         htmlFor="who"
         error={shake ? "Username required" : undefined}
-        action={
-          <Button variant="solid" type="submit">
-            Compile
-          </Button>
-        }
+        action={<Button type="submit">Compile</Button>}
       >
         <Input
           id="who"

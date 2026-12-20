@@ -3,6 +3,7 @@ import { type CSSProperties, Fragment, useEffect, useRef, useState } from "react
 import { Button } from "../components/Button";
 import { Crt } from "../components/Crt";
 import { Panel } from "../components/Panel";
+import { Frame } from "../components/primitives/Frame";
 import { SectionTitle } from "../components/SectionTitle";
 import {
   GLITCH_ENCODES,
@@ -14,15 +15,15 @@ import {
   type TextEffect,
   TypeText,
 } from "../components/TypeText";
-import { ditherTransition, flash } from "./motion";
+import { CORNERS, ditherTransition, flash, playGlint } from "./motion";
 
 const meta = {
-  title: "9 Motion",
+  title: "Design System/Motion",
   parameters: {
     docs: {
       description: {
         component:
-          "1 tick = 50 ms (`--tick`). Durations in whole ticks, hard steps, moves in whole `--px`, opacity 0 or 1 (the in-betweens go through the 25 / 50 / 75 dithers). Under reduced motion every change is instant; only the feedback of an action stays, as a plain inversion. The action wave is set per component by a `wave` prop: `true` (default, 14 ticks), a length in ticks, or `false` for none.",
+          "1 tick = 50 ms (`--tick`). Durations in whole ticks, hard steps, moves in whole `--px`, opacity 0 or 1 (the in-betweens go through the 25 / 50 / 75 dithers). Under reduced motion every change is instant; only the feedback of an action stays, as a plain inversion. The action wave and the glint are set per component by the `wave` and `glint` props, off by default everywhere (Button, IconButton, Log, DataGrid, DataList): `wave` takes `true` (16 ticks) or a length in ticks, `glint` `true` (top-right) or a corner.",
       },
     },
   },
@@ -51,9 +52,7 @@ function FadeDemo({ ticks }: FadeArgs) {
   const page = PAGES[i % PAGES.length] ?? PAGES[0];
   return (
     <div className="flex flex-col gap-6 items-start">
-      <Button variant="solid" onClick={() => ditherTransition(() => setI((n) => n + 1))}>
-        Next page
-      </Button>
+      <Button onClick={() => ditherTransition(() => setI((n) => n + 1))}>Next page</Button>
       {/* The faded part carries the same transition name as the app content. */}
       <div className="w-[520px] [view-transition-name:main]">
         <Panel title={page.title}>
@@ -85,9 +84,7 @@ function CrtDemo({ ticks, steps }: CrtArgs) {
   const [open, setOpen] = useState(true);
   return (
     <div className="flex flex-col gap-6 items-start">
-      <Button variant="solid" onClick={() => setOpen((o) => !o)}>
-        {open ? "Close" : "Open"}
-      </Button>
+      <Button onClick={() => setOpen((o) => !o)}>{open ? "Close" : "Open"}</Button>
       <div className="w-[520px] h-56">
         <CrtPanel open={open} ticks={ticks} steps={steps} />
       </div>
@@ -119,38 +116,130 @@ export const CathodeRay: StoryObj<CrtArgs> = {
   render: (args) => <CrtDemo {...args} />,
 };
 
-/* ── 3. Hatch wave (action feedback) ──────────────────────────────────────────────── */
+/* ── 3. Star wave (action feedback, default style) ───────────────────── */
 
-type FlashArgs = { ticks: number };
+type StarArgs = { ticks: number; step: number; stagger: boolean };
 
-function FlashDemo({ ticks }: FlashArgs) {
-  const ref = useRef<HTMLDivElement>(null);
+function StarDemo({ ticks, step, stagger }: StarArgs) {
+  const panel = useRef<HTMLDivElement>(null);
+  const opts = { style: "stars", step, stagger } as const;
   return (
     <div className="flex flex-col gap-6 items-start">
       <div className="flex gap-4">
-        <Button variant="solid">Compile</Button>
-        <Button>Secondary</Button>
-        <Button variant="solid" onClick={() => flash(ref.current, ticks)}>
-          Validate
-        </Button>
+        <Button onClick={(e) => flash(e.currentTarget, ticks, opts)}>Compile</Button>
+        <Button onClick={(e) => flash(e.currentTarget, ticks, opts)}>Secondary</Button>
+        <Button onClick={() => flash(panel.current, ticks, opts)}>Validate</Button>
       </div>
-      <div ref={ref} className="pframe px-5 py-4 text-[18px] w-[520px]">
-        Validated: a diagonal wave sweeps this frame in {ticks} ticks.
+      <div ref={panel} className="pframe px-5 py-4 text-[18px] w-[520px] h-[120px]">
+        Validated: a line of stars crosses this frame in {ticks} ticks.
       </div>
     </div>
   );
 }
 
 /**
- * Feedback of an action: a diagonal front sweeps the element, pixel art on
- * the --px grid (25 / 50 / 75 dither, lit core, hatch, dithered tail), and
- * inverts what it covers. Every Button on click (`wave`: 14 ticks by default,
- * a length in ticks, `false` for none); Validate sends it across the frame.
- * Under reduced motion, a plain inversion flash.
+ * The action wave in its default style (PixelStyle `waveStyle: "stars"`),
+ * played where a component is given `wave` (off by default): a line of
+ * stars on the 45° front crosses the element from left to right, clipped
+ * by its silhouette, inverting what it covers. Each star loops on the
+ * frames 0-1-2-3-4-3-2-1, one per tick, two frames ahead of the previous one
+ * (`waveStarStagger`); a star every `waveStarStep` --px along the line.
+ * Default length: 16 ticks (two twinkle cycles). The toolbar sets the global
+ * style; the controls here drive these three buttons only.
+ * Under reduced motion, nothing moves: a plain inversion flash.
+ */
+export const StarWave: StoryObj<StarArgs> = {
+  name: "Star wave",
+  args: { ticks: 16, step: 12, stagger: true },
+  argTypes: {
+    ticks: {
+      control: { type: "range", min: 4, max: 40, step: 1 },
+      description: "Length of the crossing in ticks (50 ms each): more, slower",
+    },
+    step: {
+      control: { type: "range", min: 4, max: 32, step: 1 },
+      description: "Distance between two stars along the line, in --px",
+    },
+    stagger: { control: "boolean", description: "Each star two frames ahead of the previous one" },
+  },
+  render: (args) => <StarDemo {...args} />,
+};
+
+/* ── 3b. Glint ──────────────────────────────────────────────────────── */
+
+/**
+ * Glint: one star astride a corner of the element, playing its six frames
+ * once, one per tick (`playGlint(el, { corner })`, or the `glint` prop of
+ * Button, IconButton and the DataGrid / DataList rows). Not clipped: it
+ * overflows the frame. Combines with the wave. Under reduced motion, the
+ * still star (frame 3) for two ticks.
+ */
+export const Glint: StoryObj = {
+  name: "Glint",
+  render: () => (
+    <div className="flex flex-col gap-8 items-start p-4">
+      <div className="flex gap-8">
+        {CORNERS.map((corner) => (
+          <Button key={corner} glint={corner}>
+            Glint {corner}
+          </Button>
+        ))}
+      </div>
+      <div className="flex gap-8">
+        <Button wave glint>
+          Wave + glint
+        </Button>
+        <PanelGlint />
+      </div>
+    </div>
+  ),
+};
+
+function PanelGlint() {
+  return (
+    <button
+      type="button"
+      className="pframe px-5 py-4 text-[18px] w-[320px]"
+      onClick={(e) => {
+        for (const corner of CORNERS) playGlint(e.currentTarget, { corner });
+      }}
+    >
+      Click: the four corners at once
+    </button>
+  );
+}
+
+/* ── 3c. Hatch wave (waveStyle "hatch") ─────────────────────────────── */
+
+type FlashArgs = { ticks: number };
+
+function FlashDemo({ ticks }: FlashArgs) {
+  const ref = useRef<HTMLDivElement>(null);
+  const hatch = { style: "hatch" } as const;
+  return (
+    <div className="flex flex-col gap-6 items-start">
+      <div className="flex gap-4">
+        <Button onClick={(e) => flash(e.currentTarget, ticks, hatch)}>Compile</Button>
+        <Button onClick={(e) => flash(e.currentTarget, ticks, hatch)}>Secondary</Button>
+        <Button onClick={() => flash(ref.current, ticks, hatch)}>Validate</Button>
+      </div>
+      <div ref={ref} className="pframe px-5 py-4 text-[18px] w-[520px]">
+        Validated: a diagonal band sweeps this frame in {ticks} ticks.
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The former wave, kept behind PixelStyle `waveStyle: "hatch"` (toolbar
+ * "Wave: hatch"): a diagonal front sweeps the element, pixel art on the --px
+ * grid (25 / 50 / 75 dither, lit core, a band of `waveHatch`, dithered
+ * tail), and inverts what it covers. These buttons force it whatever the
+ * toolbar says. Under reduced motion, a plain inversion flash.
  */
 export const InversionFlash: StoryObj<FlashArgs> = {
   name: "Hatch wave",
-  args: { ticks: 14 },
+  args: { ticks: 16 },
   argTypes: {
     ticks: {
       control: { type: "range", min: 4, max: 40, step: 1 },
@@ -186,13 +275,11 @@ export const ScrollingHatch: StoryObj<BusyArgs> = {
       }
     >
       <div className="flex gap-8 items-start">
-        <div className={`pframe w-[520px] h-24 ${busy ? "pbusy" : ""}`} />
-        <div className={`pframe w-24 h-64 ${busy ? "pbusy" : ""}`} />
+        <Frame busy={busy} className="w-[520px] h-24" />
+        <Frame busy={busy} className="w-24 h-64" />
       </div>
       <div className="flex gap-4">
-        <Button variant="solid" busy={busy}>
-          Compiling
-        </Button>
+        <Button busy={busy}>Compiling</Button>
         <Button busy={busy}>Syncing</Button>
       </div>
       <Panel title="Synchronization" busy={busy} className="w-[520px]">

@@ -8,6 +8,8 @@ import { gridPath, type PixelGrid } from "../icons/pixelIcon";
  */
 const GLYPHS = {
   cross: ["#...#", ".#.#.", "..#..", ".#.#.", "#...#"],
+  /** The smallest readable cross, 3 x 3: the close buttons. */
+  x: ["#.#", ".#.", "#.#"],
   plus: ["..#..", "..#..", "#####", "..#..", "..#.."],
   up: [".....", "..#..", ".###.", "#####", "....."],
   down: [".....", "#####", ".###.", "..#..", "....."],

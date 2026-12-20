@@ -1,6 +1,12 @@
+import { cx, type LoaderProps } from "@core-nexus/ds";
+// The duck's cells stay with PixelDuck in the DS icons until the Pixel Forge rebase.
+import {
+  DUCK_BRAIN,
+  DUCK_CELLS,
+  DUCK_OUTLINE_PATH,
+} from "@core-nexus/ds/components/icons/duckPixels";
 import { type CSSProperties, type ReactElement, useMemo } from "react";
-import { cx } from "../utils/cx";
-import { DUCK_BRAIN, DUCK_CELLS, DUCK_OUTLINE_PATH } from "./icons/duckPixels";
+import "./duck.css";
 
 export const DUCK_LOADER_VARIANTS = ["brain", "glitch"] as const;
 export type DuckLoaderVariant = (typeof DUCK_LOADER_VARIANTS)[number];
@@ -22,6 +28,11 @@ type Props = {
   activity?: number;
   /** Text read by screen readers. */
   label?: string;
+  /**
+   * Drawing only: no role, no label (the <Loader /> around it carries
+   * them). Set by AppLoader.
+   */
+  decorative?: boolean;
   className?: string;
 };
 
@@ -83,6 +94,7 @@ export function DuckLoader({
   speed = 1,
   activity = 0.6,
   label = "Loading…",
+  decorative = false,
   className,
 }: Props): ReactElement {
   // The glitch variant keeps a still, fully lit brain: the whole duck moves.
@@ -93,8 +105,8 @@ export function DuckLoader({
   const size = DUCK_CELLS * Math.max(1, Math.round(scale));
   return (
     <span
-      role="status"
-      aria-live="polite"
+      role={decorative ? undefined : "status"}
+      aria-live={decorative ? undefined : "polite"}
       className={cx(
         "relative inline-block isolate overflow-hidden",
         variant === "glitch" && "duck-glitch",
@@ -126,4 +138,13 @@ export function DuckLoader({
       <span className="sr-only">{label}</span>
     </span>
   );
+}
+
+/**
+ * The loader of Core Nexus for the design system's <Loader /> (set on the
+ * app's PixelStyleProvider): the duck, about `size` --px wide (46 screen
+ * pixels per scale step, at least one).
+ */
+export function AppLoader({ size }: LoaderProps): ReactElement {
+  return <DuckLoader decorative scale={Math.max(1, Math.round((size * 4) / 46))} />;
 }

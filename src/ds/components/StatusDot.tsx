@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { useOffscreenPause } from "../styles/motion";
 import { cx } from "../utils/cx";
 import type { Status } from "./status";
 
@@ -22,9 +23,10 @@ const DOT: Record<DotStatus, string> = {
 };
 
 export function StatusDot({ status, label }: Props): ReactElement {
+  const pause = useOffscreenPause<HTMLSpanElement>(status === "ok" || status === "error");
   return (
     <span className="inline-flex items-center gap-2">
-      <span className={cx("size-3 shrink-0", DOT[status])} />
+      <span ref={pause} className={cx("size-3 shrink-0", DOT[status])} />
       {label && <span className="text-[16px] leading-none tracking-wider uppercase">{label}</span>}
     </span>
   );

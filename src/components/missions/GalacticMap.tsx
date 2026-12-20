@@ -333,7 +333,7 @@ export function GalacticMap({
             <stop offset="100%" stopColor="var(--bg)" stopOpacity="0" />
           </radialGradient>
           <radialGradient id="coreGlowHot">
-            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.5" />
+            <stop offset="0%" style={{ stopColor: "var(--paper)" }} stopOpacity="0.5" />
             <stop offset="40%" stopColor="var(--accent)" stopOpacity="0.9" />
             <stop offset="100%" stopColor="var(--bg)" stopOpacity="0" />
           </radialGradient>
@@ -508,7 +508,6 @@ export function GalacticMap({
             transform={`translate(${drag.svgX}, ${drag.svgY})`}
             pointerEvents="none"
             filter="url(#dragPin)"
-            className="animate-drag-float"
           >
             <circle r={18} fill="white" fillOpacity="0.06" />
             <polygon

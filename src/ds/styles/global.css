@@ -80,18 +80,10 @@
   --animate-blink-slow: blink calc(var(--tick) * var(--blink-slow-ticks)) steps(1) infinite;
   --animate-blink-fast: blink calc(var(--tick) * var(--blink-fast-ticks)) steps(1) infinite;
 
-  --animate-drag-float: drag-float 0.7s ease-in-out infinite alternate;
-  --animate-drop-pulse: drop-pulse 0.55s ease-in-out infinite alternate;
-  --animate-sel-pulse: sel-pulse 1.8s ease-in-out infinite;
-
-  @keyframes drag-float {
-    from {
-      transform: scale(1);
-    }
-    to {
-      transform: scale(1.15);
-    }
-  }
+  /* Galactic map (app): two states, switched on the tick (steps(1)): no
+     tween, so no frame between ticks. */
+  --animate-drop-pulse: drop-pulse calc(var(--tick) * 11) steps(1) infinite alternate;
+  --animate-sel-pulse: sel-pulse calc(var(--tick) * 36) steps(1) infinite;
 
   @keyframes drop-pulse {
     from {
@@ -170,9 +162,11 @@
 
 /* A label on a solid ink band, legible over a hatch or a dither. Padding
    stays with the caller. Wraps band by band. */
+/* A solid band under a text on a pattern: THE RULE of tokens.css (--plabel-pad). */
 @utility pband {
   background-color: var(--ink);
   color: var(--paper);
+  padding: var(--plabel-pad);
   box-decoration-break: clone;
 }
 
@@ -217,15 +211,26 @@
 }
 
 /* ── Button — level 2, composed with `pframe` ───────────────────────────────
-   Solid by default. A one --px bottom "lip" that the click presses down.
-   Hover and focus invert. Disabled ("not now"): dotted stroke, ink fill,
-   label in a 50 % dither. Locked (pbtn-locked, "blocked by a right or a
-   condition"): the hatch, label on ink.
+   No order of importance: the shape alone (outline, the default, or bare)
+   and a state. A one --px bottom "lip" that the click presses down.
+   - rest: ink inside, one --px paper stroke and lip;
+   - fill (pbtn-filled, --btn-fill): a palette pattern inside, the label on
+     an ink band (--label-bg) to stay legible;
+   - hover and keyboard focus: solid paper, label inverted;
+   - selected (aria-pressed="true"): solid paper, label inverted, like the
+     selected rows and tabs; it wins over the fill;
+   - disabled ("not now"): dotted stroke, the fill kept (ink, the pattern or
+     the paper of a selected button), label in a 50 % dither;
+   - locked (pbtn-locked, "blocked by a right or a condition"): the hatch,
+     label on ink; it wins over everything but busy;
+   - busy (.pbusy, unlayered, so it wins over these layered rules): the
+     scrolling hatch.
+   The rules are ordered by specificity, each state over the previous ones.
    The label is always wrapped in a <span> (see Button.tsx). */
 
 @utility pbtn {
-  --fill: var(--paper);
-  --lip: var(--ink);
+  --fill: var(--ink);
+  --lip: var(--paper);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -233,7 +238,7 @@
   min-height: calc(var(--px) * 14);
   padding: 0 calc(var(--px) * 7) calc(var(--px) * 2);
   border: 0;
-  color: var(--ink);
+  color: var(--paper);
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 14px;
@@ -248,14 +253,26 @@
       inset 0 calc(var(--px) * -2) 0 0 var(--lip);
   }
 
-  /* Hover, focus and a pressed toggle (aria-pressed: ToggleGroup, icon
-     toggles) invert the button. */
-  &:hover:not(:disabled),
-  &:focus-visible,
-  &[aria-pressed="true"] {
-    --fill: var(--ink);
-    --lip: var(--paper);
-    color: var(--paper);
+  /* (0,2,0) A palette pattern inside. */
+  &.pbtn-filled {
+    --fill: var(--btn-fill);
+    --label-bg: var(--ink);
+  }
+
+  /* (0,3,0) Hover and keyboard focus: solid paper. */
+  &:is(:hover:not(:disabled), :focus-visible) {
+    --fill: var(--paper);
+    --lip: var(--ink);
+    --label-bg: transparent;
+    color: var(--ink);
+  }
+
+  /* (0,3,0) Selected: solid paper, whatever the fill. */
+  &.pbtn[aria-pressed="true"] {
+    --fill: var(--paper);
+    --lip: var(--ink);
+    --label-bg: transparent;
+    color: var(--ink);
   }
 
   &:focus-visible {
@@ -273,12 +290,12 @@
   }
 
   /* Flat fill under the label, to set it apart from a pattern (--label-bg). */
-  & > span {
+  & > span:not(.pbusy-layer) {
     background: var(--label-bg, transparent);
-    padding: 0 var(--px);
+    padding: var(--plabel-pad);
   }
 
-  /* Disabled: `&.pbtn` (0,3,0) wins over every variant (0,2,0). */
+  /* (0,3,0) Disabled: dotted stroke, no lip, label dithered. */
   &.pbtn:is(:disabled, [aria-disabled="true"]) {
     --stroke: var(--dots-stroke);
     --fill: var(--ink);
@@ -288,85 +305,58 @@
     cursor: var(--cursor-not-allowed);
   }
 
+  /* (0,4,0) Disabled keeps the fill… */
+  &.pbtn.pbtn-filled:is(:disabled, [aria-disabled="true"]) {
+    --fill: var(--btn-fill);
+    --label-bg: var(--ink);
+  }
+
+  /* (0,5,0) …and the selection. */
+  &.pbtn.pbtn[aria-pressed="true"]:is(:disabled, [aria-disabled="true"]) {
+    --fill: var(--paper);
+    --label-bg: transparent;
+    color: var(--ink);
+  }
+
   &.pbtn:is(:disabled, [aria-disabled="true"])::before {
     box-shadow: none;
   }
 
-  &.pbtn:is(:disabled, [aria-disabled="true"]) > span {
+  &.pbtn:is(:disabled, [aria-disabled="true"]) > span > span {
     mask: var(--dither-mask);
   }
-}
 
-/* Locked: the hatch, label on a solid ink band. For large buttons. */
-@utility pbtn-locked {
-  &.pbtn.pbtn:is(:disabled, [aria-disabled="true"]) {
+  /* (0,5,0), last: locked, the hatch, label on a solid ink band. */
+  &.pbtn.pbtn.pbtn-locked:is(:disabled, [aria-disabled="true"]) {
     --stroke: var(--paper);
     --fill: var(--hatch);
     --label-bg: var(--ink);
+    color: var(--paper);
   }
 
-  &.pbtn.pbtn:is(:disabled, [aria-disabled="true"]) > span {
+  &.pbtn.pbtn-locked:is(:disabled, [aria-disabled="true"]) > span > span {
     mask: none;
   }
 }
 
-/* Outline: ink inside, paper on top; hover fills. */
-@utility pbtn-outline {
-  /* `&.pbtn`: take precedence over the `pbtn` rules whatever the order
-     the utilities are emitted in. */
-  &.pbtn {
-    --fill: var(--ink);
-    --lip: var(--paper);
-    color: var(--paper);
-  }
-
-  &.pbtn:hover:not(:disabled),
-  &.pbtn:focus-visible {
-    --fill: var(--paper);
-    --lip: var(--ink);
-    color: var(--ink);
-  }
-}
-
-/* Danger: outline on 25% dither, label on ink to stay legible. */
-@utility pbtn-danger {
-  &.pbtn {
-    --fill: var(--dither-25);
-    --lip: var(--ink);
-    --label-bg: var(--ink);
-    color: var(--paper);
-  }
-
-  &.pbtn:hover:not(:disabled),
-  &.pbtn:focus-visible {
-    --fill: var(--paper);
-    --lip: var(--ink);
-    --label-bg: transparent;
-    color: var(--ink);
-  }
-}
-
-/* Bare: no stroke or lip at rest, hover inverts. For the secondary
-   actions of a row (close, clear). */
+/* Bare: no visible stroke or lip at rest. For the secondary actions of a
+   row (close, clear). Stroke and lip are the ground colour (--ink), not
+   transparent: over a pattern (the page dither) the button keeps a solid
+   ground on its whole clickable area, cut by the same silhouette as the
+   outline. Hover, focus and selected: solid paper, lip included. */
 @utility pbtn-bare {
   &.pbtn {
-    --stroke: transparent;
-    --fill: transparent;
-    --lip: transparent;
-    color: var(--paper);
+    --stroke: var(--ink);
+    --lip: var(--ink);
   }
 
-  &.pbtn:hover:not(:disabled),
-  &.pbtn:focus-visible {
-    --fill: var(--paper);
+  &.pbtn:is(:hover:not(:disabled), :focus-visible, [aria-pressed="true"]) {
     --lip: var(--paper);
-    color: var(--ink);
   }
 
-  /* Disabled, still bare: only the dithered label. */
+  /* Disabled, still bare: no dotted stroke. */
   &.pbtn.pbtn:is(:disabled, [aria-disabled="true"]) {
-    --stroke: transparent;
-    --fill: transparent;
+    --stroke: var(--ink);
   }
 }
 
@@ -657,8 +647,12 @@
    one --px frame in currentColor on hover and keyboard focus. */
 @utility piconbtn {
   /* No --fill of its own: it inherits the one of its container (an Input
-     turns paper on focus), so only the stroke shows on hover. */
-  --stroke: transparent;
+     turns paper on focus), so only the stroke shows on hover. At rest the
+     stroke is that same fill, not transparent: over a pattern (the page
+     dither) the button keeps a solid ground up to its edge. */
+  --stroke: var(--fill, var(--ink));
+  /* Not inherited from a busy or locked container. */
+  --label-bg: transparent;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -668,10 +662,34 @@
   color: inherit;
   cursor: pointer;
 
-  &:hover:not(:disabled),
-  &:focus-visible {
+  /* The icon on its band (--label-bg): ink over a fill pattern. */
+  & > * {
+    background: var(--label-bg, transparent);
+  }
+
+  /* Always stroked (variant outline). */
+  &.piconbtn-outline {
+    --stroke: currentColor;
+  }
+
+  /* A palette pattern inside; the icon on an ink square, to stay legible. */
+  &.piconbtn-filled {
+    --fill: var(--btn-fill);
+    --label-bg: var(--ink);
+    --stroke: currentColor;
+  }
+
+  &:is(:hover:not(:disabled), :focus-visible) {
     --stroke: currentColor;
     outline: none;
+  }
+
+  /* Selected: solid paper, icon inverted, as on Button. */
+  &.piconbtn[aria-pressed="true"] {
+    --fill: var(--paper);
+    --stroke: var(--paper);
+    --label-bg: transparent;
+    color: var(--ink);
   }
 
   &:disabled > * {
@@ -825,73 +843,56 @@
   padding-right: calc(var(--px) * 2);
 }
 
-/* ── Pixel duck loaders ─────────────────────────────────────────────────
-   Hard steps only: a fade would produce grays. */
+/* ── Collections (DataGrid, DataList) ──────────────────────────────────────
+   pzebra: every other row on the page dither (fixed, its dots line up with
+   the page); a row the pointer inverts drops it. pcolsep: a dotted column
+   separator on the left edge of a cell, one --px lit out of two, in the
+   text colour so it follows an inverted row. */
+@utility pzebra {
+  background: var(--dither-page) fixed;
 
-/* Brain activity: each brain cell blinks on its own rhythm (duration and
-   phase set inline by DuckLoader). The timing is step-end: a cell is either
-   lit or off, never in between. Three rhythms, so it does not read as a
-   chaser: a long blink, a double flicker, a short spark off. */
-.brain-cell {
-  animation-iteration-count: infinite;
-  animation-timing-function: step-end;
-}
-
-@keyframes brain-long {
-  0% {
-    opacity: 1;
-  }
-  55% {
-    opacity: 0;
+  &.pinv-interactive:hover {
+    background: var(--paper);
   }
 }
 
-@keyframes brain-flicker {
-  0% {
-    opacity: 1;
-  }
-  30% {
-    opacity: 0;
-  }
-  42% {
-    opacity: 1;
-  }
-  70% {
-    opacity: 0;
-  }
-  80% {
-    opacity: 1;
-  }
+@utility pcolsep {
+  background:
+    repeating-linear-gradient(180deg, currentColor 0 var(--px), transparent 0 calc(var(--px) * 2)) 0
+    0 / var(--px) 100% no-repeat;
 }
 
-@keyframes brain-spark {
-  0% {
-    opacity: 1;
-  }
-  80% {
-    opacity: 0;
-  }
+/* Dither fade-in of a panel that opens (Tabs.Panel): the dither-in steps,
+   one tick per level. Off under reduced motion. */
+.pdither-in {
+  animation: dither-in calc(var(--tick) * var(--fade-ticks) / 2) step-end both;
 }
 
-/* One --px jumps, in jerks. */
-.duck-glitch svg {
-  animation: duck-glitch 1.6s steps(1) infinite;
+/* Dither fade-out, the mirror (Dialog, Drawer, Toast closing). */
+.pdither-out {
+  animation: dither-out calc(var(--tick) * var(--fade-ticks) / 2) step-end both;
 }
 
-@keyframes duck-glitch {
-  0%,
-  58%,
-  100% {
-    transform: none;
-  }
-  62% {
-    transform: translateX(calc(var(--px) * -1));
-  }
-  66% {
-    transform: translateX(var(--px));
-  }
-  70% {
-    transform: translate(0, var(--px));
+/* Modal <dialog> (Dialog, Drawer): the element is the whole viewport, in the
+   top layer, transparent; its first child is the backdrop (the 50 % dither,
+   drawn here rather than on ::backdrop, which does not inherit the tokens
+   in every browser), the panel sits on top. */
+.pmodal {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--paper);
+  overflow: hidden;
+
+  &::backdrop {
+    background: transparent;
   }
 }
 
@@ -957,24 +958,86 @@
   }
 }
 
-/* 4. Scrolling hatch: the "in progress" state of a frame. It keeps one line
-   out of two of the still hatch (--hatch-busy: spacing 2n, same thickness),
-   so it reads lighter while it moves. Its tile is a square of --hatch-tile
+/* 4. Scrolling hatch: the "in progress" state of a frame. Same spacing and
+   thickness as the still hatch (--hatch-busy). Its tile is a square of --hatch-tile
    pixels that joins itself exactly; it moves by
    one --px per step (a step every --hatch-ticks ticks), along the step that
    moves every line of its type, and loops after exactly one tile: no seam,
    no half pixel. All its layers share one origin (top-left of the frame). */
 .pbusy {
-  --fill: var(--hatch-busy, var(--hatch));
+  /* The hatch is drawn by the running layer (.pbusy-layer) over this solid
+     fill: a still hatch under it would show through its gaps. */
+  --fill: var(--ink);
   --label-bg: var(--ink);
   color: var(--paper);
 }
 
-.pbusy::before,
+/* A busy button is aria-disabled, but not "not now": a solid stroke and a
+   plain label on its band, not the dotted stroke and the dithered label. */
+.pbtn.pbusy {
+  --stroke: var(--paper);
+}
+
+.pbtn.pbusy > span > span {
+  mask: none;
+}
+
+/* ── Running patterns: composited, not repainted ─────────────────────────
+   A running pattern (busy hatch, <Rule animate />) is painted once, on a
+   ::before larger than its box by one period on every side, and moved by
+   translate() in steps of one --px, a step every --run-ticks ticks. After
+   one period it is back on the same pixels: no seam, no half pixel. The
+   box clips it (overflow, and its clip-path where it has one) and contains
+   its paint. A transform does not repaint: the compositor moves the layer.
+   The pattern's origin stays on the box's top-left, the layer starting a
+   whole number of periods before it.
+   Variables: --run-bg (the pattern), --run-len (the period), --run-x and
+   --run-y (direction, -1, 0 or 1), --run-ticks. */
+.hatch-run,
 .pbusy-strip,
-.hatch-run {
-  animation: hatch-scroll calc(var(--tick) * var(--hatch-ticks) * var(--hatch-tile))
-    steps(var(--hatch-tile)) infinite;
+.pbusy-layer,
+.rule-run-x,
+.rule-run-y {
+  overflow: hidden;
+  contain: paint;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: calc(var(--run-len) * -1);
+    background: var(--run-bg);
+    animation: run-shift calc(var(--tick) * var(--run-ticks) * var(--run-steps))
+      steps(var(--run-steps)) infinite;
+  }
+}
+
+.hatch-run,
+.rule-run-x,
+.rule-run-y {
+  position: relative;
+}
+
+/* The busy hatch: same spacing and thickness as the still hatch
+   (--hatch-busy), a square tile of --hatch-tile --px that joins itself,
+   moving along the step that moves every line of its type. */
+.hatch-run,
+.pbusy-strip,
+.pbusy-layer {
+  --run-bg: var(--hatch-busy, var(--hatch));
+  --run-len: calc(var(--hatch-tile) * var(--px));
+  --run-steps: var(--hatch-tile);
+  --run-ticks: var(--hatch-ticks);
+  --run-x: calc(var(--hatch-dir) * var(--hatch-step-x));
+  --run-y: calc(var(--hatch-dir) * var(--hatch-step-y));
+}
+
+/* Busy frame (Frame busy, Button busy): the layer inside the stroke. */
+.pbusy-layer {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: var(--clip-in);
+  pointer-events: none;
 }
 
 /* Hatched strip under a panel header, inside the stroke. */
@@ -982,45 +1045,67 @@
   position: absolute;
   inset: 0 0 auto;
   z-index: -1;
-  background: var(--hatch-busy, var(--hatch));
   clip-path: var(--clip-in);
 }
 
-@keyframes hatch-scroll {
-  to {
-    background-position: calc(
-        var(--hatch-dir) *
-        var(--hatch-step-x) *
-        var(--hatch-tile) *
-        var(--px)
-      )
-      calc(var(--hatch-dir) * var(--hatch-step-y) * var(--hatch-tile) * var(--px));
-  }
-}
-
 /* Running rule (<Rule animate />): the dots or dashes move by one --px per
-   step, a step every --rule-ticks ticks, and loop after exactly one period. */
+   step, a step every --rule-ticks ticks, and loop after one period
+   (--rule-period, in --px, set by Rule with --run-bg). */
 .rule-run-x,
 .rule-run-y {
-  animation: rule-run calc(var(--tick) * var(--rule-ticks) * var(--rule-period))
-    steps(var(--rule-period)) infinite;
+  --run-len: calc(var(--rule-period) * var(--px));
+  --run-steps: var(--rule-period);
+  --run-ticks: var(--rule-ticks);
 }
 
 .rule-run-x {
-  --rule-mx: 1;
-  --rule-my: 0;
+  --run-x: 1;
+  --run-y: 0;
 }
 
 .rule-run-y {
-  --rule-mx: 0;
-  --rule-my: 1;
+  --run-x: 0;
+  --run-y: 1;
 }
 
-@keyframes rule-run {
+@keyframes run-shift {
   to {
-    background-position: calc(var(--rule-mx) * var(--rule-period) * var(--px))
-      calc(var(--rule-my) * var(--rule-period) * var(--px));
+    transform: translate(calc(var(--run-x) * var(--run-len)), calc(var(--run-y) * var(--run-len)));
   }
+}
+
+/* Ring film strips (RingStrip: CountdownRing, the default Loader): the
+   strip moves up one frame per step; a transform, run by the compositor.
+   --strip-frames comes inline. */
+
+/* Loader: n frames, one per tick, round and round. */
+.pring-loop {
+  animation-name: pring-loop;
+  animation-timing-function: steps(var(--strip-frames));
+  animation-iteration-count: infinite;
+}
+
+@keyframes pring-loop {
+  to {
+    transform: translateY(-100%);
+  }
+}
+
+/* Countdown: n + 1 frames over the count, held on the last one. */
+.pring-count {
+  animation-name: pring-count;
+  animation-timing-function: steps(calc(var(--strip-frames) - 1), jump-end);
+  animation-fill-mode: forwards;
+}
+
+@keyframes pring-count {
+  to {
+    transform: translateY(calc(-100% + 100% / var(--strip-frames)));
+  }
+}
+
+.pring-paused {
+  animation-play-state: paused;
 }
 
 /* The one reduced-motion rule of the design system: every decorative
@@ -1032,19 +1117,43 @@
   .animate-blink,
   .animate-blink-slow,
   .animate-blink-fast,
-  .brain-cell,
-  .duck-glitch svg,
-  .rule-run-x,
-  .rule-run-y,
-  .hatch-run,
+  .rule-run-x::before,
+  .rule-run-y::before,
+  .hatch-run::before,
+  .pbusy-strip::before,
+  .pbusy-layer::before,
+  .pring-loop,
+  .pdither-in,
+  .pdither-out,
   ::view-transition-group(*),
   ::view-transition-old(*),
-  ::view-transition-new(*),
-  .pbusy::before,
-  .pbusy-strip {
+  ::view-transition-new(*) {
     /* biome-ignore lint/complexity/noImportantStyles: neutralizing animations
        declared elsewhere requires !important under prefers-reduced-motion. */
     animation: none !important;
+  }
+
+  /* The count still runs (it fires onDone), on a still ring: full. */
+  .pring-count {
+    animation-name: pring-still;
+  }
+
+  .pring-count.pring-fill {
+    animation-name: pring-full;
+  }
+}
+
+@keyframes pring-still {
+  from,
+  to {
+    transform: none;
+  }
+}
+
+@keyframes pring-full {
+  from,
+  to {
+    transform: translateY(calc(-100% + 100% / var(--strip-frames)));
   }
 }
 

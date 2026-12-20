@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactElement, ReactNode } from "react";
 
 const meta = {
-  title: "0 Tokens",
+  title: "Design System/Tokens",
 } satisfies Meta;
 
 export default meta;
@@ -30,8 +30,8 @@ export const Palette: Story = {
   render: () => (
     <>
       <Row title="Two colors">
-        <Swatch bg="var(--ink)" label="--ink #000" />
-        <Swatch bg="var(--paper)" label="--paper #fff" />
+        <Swatch bg="var(--ink)" label="--ink" />
+        <Swatch bg="var(--paper)" label="--paper" />
       </Row>
       <Row title="Dithers — the only grays">
         <Swatch bg="var(--dither-50)" label="--dither-50" />

@@ -7,7 +7,7 @@ import { type DetailTarget, MissionDetail } from "./MissionDetail";
 import { MissionLegend } from "./MissionLegend";
 
 const meta = {
-  title: "Domain/Missions",
+  title: "Core Nexus/Domain/Missions",
   parameters: { layout: "fullscreen" },
 } satisfies Meta;
 

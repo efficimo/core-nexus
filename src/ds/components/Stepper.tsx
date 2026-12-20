@@ -44,7 +44,6 @@ export function Stepper({
     <div className="flex items-center gap-2">
       <Button
         size="sm"
-        variant="solid"
         aria-label={`Decrease: ${label}`}
         disabled={disabled || value <= min}
         onClick={() => onChange(snap(value - step))}
@@ -56,7 +55,6 @@ export function Stepper({
       </output>
       <Button
         size="sm"
-        variant="solid"
         aria-label={`Increase: ${label}`}
         disabled={disabled || value >= max}
         onClick={() => onChange(snap(value + step))}

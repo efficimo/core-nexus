@@ -1,7 +1,7 @@
+import { DuckLoader } from "@core-nexus/components/brand/DuckLoader";
 import { TopBar } from "@core-nexus/components/layout/TopBar";
 import {
   Button,
-  DuckLoader,
   Field,
   Frame,
   Input,
@@ -215,7 +215,7 @@ function Login() {
               </Field>
 
               <div className="flex items-center justify-between gap-4 flex-wrap">
-                <Button variant="solid" type="submit" busy={scanning} disabled={success}>
+                <Button type="submit" busy={scanning} disabled={success}>
                   {scanning ? "Verifying…" : "Authenticate"}
                 </Button>
                 <Button variant="ghost" onClick={() => alert("Contact: on-duty Master Patternist")}>

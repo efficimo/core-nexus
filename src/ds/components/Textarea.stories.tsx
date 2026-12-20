@@ -5,7 +5,7 @@ import { TEXTAREA_RESIZES, Textarea } from "./Textarea";
 import { TEXT_EFFECTS } from "./TypeText";
 
 const meta = {
-  title: "3b Textarea",
+  title: "Design System/Textarea",
   component: Textarea,
   args: {
     placeholder: '{ "shapes": [...] }',

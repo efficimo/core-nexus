@@ -1,18 +1,28 @@
 import type { CSSProperties, ReactElement, ReactNode } from "react";
+import { useOffscreenPause } from "../styles/motion";
 import { cx } from "../utils/cx";
 import { EmptyState } from "./EmptyState";
+import { Loader } from "./Loader";
 import { Frame } from "./primitives/Frame";
 import { STATUS_LABEL, type Status, StatusGlyph } from "./status";
 import { type GlitchOptions, type TextEffect, TypeText } from "./TypeText";
+import { type Tone, ToneMark, toneInverted } from "./tone";
 
 export type PanelProps = {
   children?: ReactNode;
   title?: string;
   /**
    * Semantic state, read from the header: a sign and a word (✓ OK,
-   * ! Warning, ✕ Error); an error also hatches the header.
+   * ! Warning, ✕ Error), on the right. `status="error"` alone also sets
+   * `tone="error"` (the former error panel).
    */
   status?: Status;
+  /**
+   * Gravity (tone.tsx): warning, the sign in outline and "!" before the
+   * title; error and danger, the sign filled, "!!", the header inverted, and
+   * role="alert" for error. No hatch: the hatch only means locked and busy.
+   */
+  tone?: Tone;
   /** Highlighted: the header is inverted (paper), merging into the stroke. */
   highlighted?: boolean;
   /** "Not now": a dotted stroke and the content in a 50 % dither. */
@@ -54,7 +64,7 @@ export type PanelProps = {
 /** Inner edge of the locked band: the stroke plus two --px of hatch. */
 const LOCK_BAND = "calc(var(--px) * 3)";
 
-/** Height of the hatched header of the error panel. */
+/** Height of the hatched header strip of a busy panel. */
 const HATCH_HEAD = "48px";
 
 /**
@@ -68,6 +78,7 @@ export function Panel({
   children,
   title,
   status,
+  tone,
   highlighted,
   disabled,
   locked,
@@ -81,20 +92,19 @@ export function Panel({
   className,
   style,
 }: PanelProps): ReactElement {
-  const inverted = highlighted && !busy;
-  const hatched = status === "error" || busy;
+  const t = tone ?? (status === "error" ? "error" : undefined);
+  const pause = useOffscreenPause<HTMLDivElement>(!!busy);
+  const inverted = (highlighted || toneInverted(t)) && !busy;
+  const hatched = busy;
   // On the hatch, each label sits on a solid ink band.
-  const band = hatched || empty ? "pband px-1 py-0.5" : undefined;
+  const band = hatched || empty ? "pband" : undefined;
   // The hatch is painted in the frame fill (clipped inside the stroke), over
   // the header height only: painted on the header, it would cover the stroke.
   // Locked: a solid stroke lined inside with a two --px band of hatch, like
   // a sealed frame. (A one --px hatched stroke would read as the dotted
-  // stroke of disabled.) Error and locked combine: the band goes round, the
-  // header keeps its hatch.
-  // One ink layer over the hatch, cut to leave the hatch where it shows:
-  // the lock band on the sides, the header on top for an error.
-  const errorHead = status === "error" && !busy;
-  const top = errorHead ? HATCH_HEAD : locked ? LOCK_BAND : undefined;
+  // stroke of disabled.) One ink layer over the hatch, cut to leave the
+  // lock band on the sides.
+  const top = locked ? LOCK_BAND : undefined;
   const side = locked ? LOCK_BAND : "0px";
   const bottom = locked ? LOCK_BAND : "0px";
   const fillStyle = top
@@ -115,10 +125,18 @@ export function Panel({
       style={{ ...fillStyle, ...style }}
       aria-disabled={disabled || locked || busy || undefined}
       aria-busy={busy || undefined}
+      role={t === "error" ? "alert" : undefined}
     >
       {/* Busy: a scrolling hatch strip under the header, inside the stroke. */}
-      {busy && <div aria-hidden="true" className="pbusy-strip" style={{ height: HATCH_HEAD }} />}
-      {(title || status) && (
+      {busy && (
+        <div
+          ref={pause}
+          aria-hidden="true"
+          className="pbusy-strip"
+          style={{ height: HATCH_HEAD }}
+        />
+      )}
+      {(title || status || t) && (
         <header
           className={cx(
             "plabel flex items-center gap-3 px-5 pt-4 pb-3 leading-none",
@@ -129,9 +147,16 @@ export function Panel({
             grow && "shrink-0",
           )}
         >
+          {t && (
+            <span className={cx("inline-flex shrink-0 items-center gap-2", band)}>
+              <ToneMark tone={t} />
+            </span>
+          )}
           {title && (
-            <h3 className="flex-1 min-w-0 truncate">
-              <span className={band}>
+            // The title truncates inside its own band: truncated on the h3,
+            // the overflow would cut the band's padding.
+            <h3 className="flex-1 min-w-0">
+              <span className={cx("inline-block max-w-full truncate align-middle", band)}>
                 <TypeText {...glitch} text={title} effect={effect} />
               </span>
             </h3>
@@ -145,7 +170,8 @@ export function Panel({
         </header>
       )}
       {empty ? (
-        <div className={cx(grow && "flex-1 min-h-0")}>
+        // EmptyState bare pads by 4 --px; the panel keeps its 10 above and below.
+        <div className={cx("py-6", grow && "flex-1 min-h-0")}>
           <EmptyState bare label={empty.label} icon={empty.icon} />
         </div>
       ) : (
@@ -156,7 +182,14 @@ export function Panel({
             grow && "flex-1 min-h-0",
           )}
         >
-          {children}
+          {/* Busy with nothing to show yet: the Loader, centred. */}
+          {busy && children == null ? (
+            <div className="flex justify-center py-4">
+              <Loader />
+            </div>
+          ) : (
+            children
+          )}
         </div>
       )}
     </Frame>

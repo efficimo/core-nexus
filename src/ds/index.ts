@@ -7,28 +7,46 @@
 export * from "./components";
 export { loadFonts } from "./styles/fonts";
 export {
+  CORNERS,
+  type Corner,
   ditherTransition,
   flash,
+  type Glint,
   invertFlash,
+  pageHidden,
+  pauseOffscreen,
+  playGlint,
+  playGlintProp,
   playWave,
   reducedMotion,
+  resolveGlint,
   resolveWave,
+  STAR,
   TICK_MS,
+  useOffscreenPause,
+  usePageHidden,
   WAVE_TICKS,
   type Wave,
+  type WaveOptions,
 } from "./styles/motion";
+export { PALETTE_FILLS, type PaletteFill, paletteFill } from "./styles/palette";
 export {
   clipPath,
   clipVars,
   fitRadius,
   HATCH_TYPES,
   type HatchType,
+  PHOSPHORS,
+  type Phosphor,
   PIXEL_DEFAULTS,
   PIXEL_LIMITS,
   type PixelStyle,
   px,
+  WAVE_STYLES,
+  type WaveStyle,
 } from "./styles/pixel";
 export {
+  type LoaderProps,
   PixelStyleProvider,
   type PixelTheme,
   RULE_DEFAULTS,

@@ -23,7 +23,7 @@ type Args = {
 const VARIANTS = RULE_VARIANTS;
 
 const meta = {
-  title: "1b Rule",
+  title: "Design System/Rule",
   args: {
     ...RULE_DEFAULTS,
     orientation: "horizontal",

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { RarityBadge } from "./RarityBadge";
 
 const meta = {
-  title: "Domain/Sigil rarity",
+  title: "Core Nexus/Domain/Sigil rarity",
   component: RarityBadge,
   args: { rarity: "epic" },
   argTypes: {

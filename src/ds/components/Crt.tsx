@@ -2,6 +2,7 @@ import {
   type CSSProperties,
   type ReactElement,
   type ReactNode,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -24,6 +25,8 @@ type Props = {
   steps?: number;
   /** Called once the closing is over and the content is gone. */
   onClosed?: () => void;
+  /** Called once the opening is over and the content shows (focus it then). */
+  onOpened?: () => void;
   className?: string;
   style?: CSSProperties;
 };
@@ -45,6 +48,7 @@ export function Crt({
   ticks = 4,
   steps = 4,
   onClosed,
+  onOpened,
   className,
   style,
 }: Props): ReactElement | null {
@@ -54,6 +58,16 @@ export function Crt({
   const first = useRef(true);
   const closed = useRef(onClosed);
   closed.current = onClosed;
+  const opened = useRef(onOpened);
+  opened.current = onOpened;
+  // onOpened waits for the render where the content is shown (it can take
+  // the focus then; hidden, it could not).
+  const announce = useRef(false);
+  useEffect(() => {
+    if (phase !== "open" || !announce.current) return;
+    announce.current = false;
+    opened.current?.();
+  }, [phase]);
 
   // A change of `open` starts the matching phase; the first render does not animate.
   useLayoutEffect(() => {
@@ -63,7 +77,8 @@ export function Crt({
     }
     if (reducedMotion()) {
       setPhase(open ? "open" : "closed");
-      if (!open) closed.current?.();
+      if (open) announce.current = true;
+      else closed.current?.();
       return;
     }
     setPhase(open ? "opening" : "closing");
@@ -117,6 +132,7 @@ export function Crt({
         if (!live) return;
         setPhase(phase === "opening" ? "open" : "closed");
         if (phase === "closing") closed.current?.();
+        else announce.current = true;
       })
       .catch(() => {});
     return () => {

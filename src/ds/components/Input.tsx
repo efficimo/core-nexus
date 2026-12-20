@@ -135,7 +135,7 @@ export function Input({
       {reveal && (
         <IconButton
           aria-label={revealed ? "Hide password" : "Show password"}
-          aria-pressed={revealed}
+          selected={revealed}
           aria-controls={inputId}
           disabled={rest.disabled}
           onClick={() => setRevealed((v) => !v)}

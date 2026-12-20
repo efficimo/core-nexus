@@ -20,8 +20,8 @@ type Props<T extends string> = {
 };
 
 /**
- * Segmented control: solid compact buttons, the chosen one is shown
- * inverted (`aria-pressed`).
+ * Segmented control: compact outline buttons, the chosen one `selected`
+ * (solid paper, `aria-pressed`), the one selected state of Button.
  */
 export function ToggleGroup<T extends string>({
   options,
@@ -40,10 +40,9 @@ export function ToggleGroup<T extends string>({
         <Button
           key={opt.value}
           size="sm"
-          variant="solid"
           title={opt.title}
           disabled={opt.disabled}
-          aria-pressed={value === opt.value}
+          selected={value === opt.value}
           className="min-w-10 px-2"
           onClick={() => onChange(opt.value)}
         >

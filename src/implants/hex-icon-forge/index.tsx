@@ -374,12 +374,7 @@ export default function HexIconForge(): ReactElement {
             <Field label="Mode">
               <div className="flex gap-[0.4rem] flex-wrap">
                 {(["line", "polygon", "circle"] as ShapeMode[]).map((m) => (
-                  <Button
-                    key={m}
-                    size="sm"
-                    variant={mode === m ? "solid" : "outline"}
-                    onClick={() => changeMode(m)}
-                  >
+                  <Button key={m} size="sm" selected={mode === m} onClick={() => changeMode(m)}>
                     {m === "line" ? "Line" : m === "polygon" ? "Polygon" : "Circle"}
                   </Button>
                 ))}
@@ -422,7 +417,7 @@ export default function HexIconForge(): ReactElement {
               </Field>
             )}
 
-            <Button variant="solid" disabled={!canCreate} onClick={createShape}>
+            <Button disabled={!canCreate} onClick={createShape}>
               + Add shape
             </Button>
           </div>
@@ -476,7 +471,7 @@ export default function HexIconForge(): ReactElement {
               </div>
             ))}
           </div>
-          <Button variant="solid" disabled={shapes.length === 0} onClick={copyJson}>
+          <Button disabled={shapes.length === 0} onClick={copyJson}>
             {copiedJson ? "✓ Copied!" : "Copy JSON"}
           </Button>
         </Panel>

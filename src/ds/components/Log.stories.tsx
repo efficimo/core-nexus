@@ -9,7 +9,7 @@ import { Tag } from "./Tag";
 type SandboxArgs = { value: number; steps: number; radius?: number; label: string };
 
 const meta = {
-  title: "8 Log and progress",
+  title: "Design System/Log and progress",
   args: { value: 0.4, steps: 20, label: "Compiling" },
   argTypes: {
     value: { control: { type: "range", min: 0, max: 1, step: 0.05 } },

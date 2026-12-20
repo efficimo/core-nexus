@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { CSSProperties } from "react";
 
 const meta = {
-  title: "0c Cursors",
+  title: "Design System/Cursors",
   parameters: {
     docs: {
       description: {

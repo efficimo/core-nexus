@@ -1,23 +1,38 @@
-import type { ButtonHTMLAttributes, ReactElement, ReactNode } from "react";
-import { playWave, type Wave } from "../styles/motion";
+import type { ComponentPropsWithRef, ReactElement, ReactNode } from "react";
+import { type Glint, playGlintProp, playWave, type Wave } from "../styles/motion";
+import { type PaletteFill, paletteFill } from "../styles/palette";
 import { cx } from "../utils/cx";
 import { Frame } from "./primitives/Frame";
 
 /**
- * Without color, the variant is read from its shape:
- * - `solid`: solid paper (main action);
+ * The shape only, no order of importance:
  * - `outline`: one --px stroke (default);
- * - `danger`: outline on 25% dither;
  * - `ghost`: bare, no stroke or lip at rest (close, clear).
+ * What used to be a "solid" button is the selected state (`selected`), and
+ * the former "danger" one a fill (`fill="dither-25"`).
  */
-export const BUTTON_VARIANTS = ["solid", "outline", "danger", "ghost"] as const;
+export const BUTTON_VARIANTS = ["outline", "ghost"] as const;
 export type ButtonVariant = (typeof BUTTON_VARIANTS)[number];
 export const BUTTON_SIZES = ["md", "sm"] as const;
 export type ButtonSize = (typeof BUTTON_SIZES)[number];
 
-type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
+type Props = ComponentPropsWithRef<"button"> & {
   variant?: ButtonVariant;
   size?: ButtonSize;
+  /**
+   * Selected: solid paper, label inverted, as the selected rows of DataGrid
+   * and DataList and the current tab. Sets `aria-pressed` (a toggle button);
+   * left undefined, the button is not a toggle. Still clickable. Wins over
+   * `fill`.
+   */
+  selected?: boolean;
+  /**
+   * The ground of the button, from the palette (dithers, hatch, categorical
+   * families); "none" by default. On a pattern the label sits on an ink
+   * band, to stay legible. Kept when disabled; the hatch of `locked` and
+   * `busy` wins over it.
+   */
+  fill?: PaletteFill;
   /**
    * "In progress": the hatch scrolls under the label. A busy button is
    * aria-busy and aria-disabled, ignores clicks and plays no wave; it keeps
@@ -25,10 +40,17 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
    */
   busy?: boolean;
   /**
-   * Action wave on click: `true` (default) the wave, a number its length in
-   * ticks, `false` no feedback at all.
+   * Action wave on click, off by default (as in Log, DataGrid, DataList):
+   * `true` the wave (16 ticks), a number its length in ticks, `false` or
+   * omitted none, not even the inversion of reduced motion.
    */
   wave?: Wave;
+  /**
+   * Glint on click, off by default: a star on a corner of the button
+   * (`true` the top-right one, or a corner), overflowing the frame.
+   * Combines with `wave`.
+   */
+  glint?: Glint;
   /**
    * Locked: blocked by a right or a condition, not just "not now". Drawn
    * with the hatch (disabled is a dotted stroke); implies disabled. For
@@ -43,18 +65,14 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
 /** Minimum heights, in --px (pbtn and pbtn-mini). */
 const HEIGHT = { md: 14, sm: 8 } as const;
 
-const VARIANT: Record<ButtonVariant, string> = {
-  outline: "pbtn-outline",
-  solid: "",
-  danger: "pbtn-danger",
-  ghost: "pbtn-bare",
-};
-
 export function Button({
   variant = "outline",
   size = "md",
+  selected,
+  fill = "none",
   busy,
-  wave,
+  wave = false,
+  glint = false,
   locked,
   radius,
   children,
@@ -65,6 +83,7 @@ export function Button({
   ...rest
 }: Props): ReactElement {
   const compact = size === "sm" || variant === "ghost";
+  const ground = paletteFill(fill);
   return (
     <Frame
       as="button"
@@ -73,18 +92,20 @@ export function Button({
       // keeps a straight pixel, the inner silhouette fits, no "clouds".
       radius={radius}
       height={compact ? HEIGHT.sm : HEIGHT.md}
+      busy={busy}
       className={cx(
         "pbtn",
-        VARIANT[variant],
+        variant === "ghost" && "pbtn-bare",
+        ground && "pbtn-filled",
         compact && "pbtn-mini",
-        busy && "pbusy",
         locked && "pbtn-locked",
         className,
       )}
+      aria-pressed={selected}
       aria-busy={busy || undefined}
       aria-disabled={busy || undefined}
       disabled={disabled || locked}
-      style={style}
+      style={ground ? { ...style, ["--btn-fill" as string]: ground } : style}
       {...rest}
       onClick={(e) => {
         if (busy) {
@@ -93,12 +114,16 @@ export function Button({
         }
         // Feedback of the action: the wave sweeps the button.
         playWave(e.currentTarget, wave);
+        playGlintProp(e.currentTarget, glint);
         onClick?.(e);
       }}
     >
-      {/* The label is wrapped: dithered when disabled, on an ink band when
-          locked, to stay legible over the hatch. */}
-      <span>{children}</span>
+      {/* The label is wrapped twice: the outer span carries the ink band
+          that keeps it legible over a pattern (fill, locked, busy), the inner
+          one is dithered when disabled, without dithering the band. */}
+      <span>
+        <span>{children}</span>
+      </span>
     </Frame>
   );
 }

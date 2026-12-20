@@ -32,7 +32,7 @@ function SidebarAt({ path }: { path: string }): ReactElement {
 }
 
 const meta = {
-  title: "Layout/Sidebar",
+  title: "Core Nexus/Layout/Sidebar",
   component: SidebarAt,
   args: { path: "/sigils" },
   argTypes: { path: { control: "inline-radio", options: PATHS } },

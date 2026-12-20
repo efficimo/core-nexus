@@ -30,18 +30,72 @@ export type PixelStyle = {
   /** Hatch line thickness, in pixels. */
   w: number;
   type: HatchType;
+  /**
+   * Hatch type of the hatched band of the wave (the click feedback, see
+   * motion.ts), with the spacing `n` and thickness `w` above. "dash" by
+   * default, the pattern of --cat-7: the band reads apart from the still
+   * hatch of what is locked.
+   */
+  waveHatch: HatchType;
+  /**
+   * The action wave (motion.ts): "stars" (default), a line of twinkling
+   * stars along the 45° front that crosses the element; "hatch", the former
+   * dithered band with its hatch (`waveHatch`).
+   */
+  waveStyle: WaveStyle;
+  /** Distance between two stars along the line, in --px (default 12). */
+  waveStarStep: number;
+  /**
+   * Each star two frames ahead of the previous one, so the glint ripples
+   * along the line (default); `false`: all the stars in phase.
+   */
+  waveStarStagger: boolean;
+  /**
+   * The phosphor: the values of --paper (what is lit) and --ink (the
+   * ground). Still one bit: one ink, one paper, nothing else changes.
+   * "white" (default), "green" (P1), "amber" (P3), "paper" (dark on cream).
+   */
+  phosphor: Phosphor;
 };
 
-export const PIXEL_LIMITS = { r: [0, 6], n: [2, 8], w: [1, 4] } as const;
+/**
+ * The four phosphors: `paper` is what is lit (text, strokes, hatch lines),
+ * `ink` the ground. Every pair is above 7:1 (WCAG AAA): white 21, green
+ * 15.6, amber 11.5, paper 14.5.
+ */
+export const PHOSPHORS = {
+  white: { paper: "#ffffff", ink: "#000000" },
+  green: { paper: "#33ff66", ink: "#000000" },
+  amber: { paper: "#ffb000", ink: "#000000" },
+  paper: { paper: "#1a1a1a", ink: "#f2ead8" },
+} as const;
+export type Phosphor = keyof typeof PHOSPHORS;
 
-export const PIXEL_DEFAULTS: PixelStyle = { r: 2, n: 3, w: 1, type: "diag" };
+export const WAVE_STYLES = ["stars", "hatch"] as const;
+export type WaveStyle = (typeof WAVE_STYLES)[number];
+
+export const PIXEL_LIMITS = { r: [0, 6], n: [2, 12], w: [1, 4], waveStarStep: [4, 32] } as const;
+
+// One line every 6 pixels: one line out of two of the former 1 / 3, which
+// read too tight. Still and scrolling hatches now share this spacing.
+export const PIXEL_DEFAULTS: PixelStyle = {
+  r: 2,
+  n: 6,
+  w: 1,
+  type: "diag",
+  waveHatch: "dash",
+  waveStyle: "stars",
+  waveStarStep: 12,
+  waveStarStagger: true,
+  phosphor: "white",
+};
 
 /**
  * Order of the patterns of the categorical families `--cat-1` to `--cat-8`.
  * Like the old hues, the order is the mechanism: slots are assigned from
  * 1 to 8 and never recycled.
  */
-const CAT_PATTERNS: HatchType[] = ["diag", "anti", "h", "v", "cross", "grid", "dash"];
+export const CAT_PATTERNS: HatchType[] = ["diag", "anti", "h", "v", "cross", "grid", "dash"];
 
 /** `k` pixels of the grid, as a CSS length: `calc(k * var(--px))`. */
 export const px = (k: number): string => `calc(${k} * var(--px))`;
@@ -118,7 +172,12 @@ const HATCH_SHAPES: Record<
  * so the repeated hatch has no seam, still or scrolling. Each lit run of a
  * row is one rectangle; crispEdges, no anti-aliasing.
  */
-export function hatchTile(type: HatchType, n: number, w: number): { svg: string; tile: number } {
+export function hatchTile(
+  type: HatchType,
+  n: number,
+  w: number,
+  colors: { ink: string; paper: string } = PHOSPHORS.white,
+): { svg: string; tile: number } {
   const { lit, tile } = HATCH_SHAPES[type](n, w);
   const rects: string[] = [];
   for (let y = 0; y < tile; y++) {
@@ -133,7 +192,7 @@ export function hatchTile(type: HatchType, n: number, w: number): { svg: string;
       rects.push(`<rect x="${start}" y="${y}" width="${x - start}" height="1"/>`);
     }
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${tile} ${tile}" shape-rendering="crispEdges"><rect width="${tile}" height="${tile}" fill="#000"/><g fill="#fff">${rects.join("")}</g></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${tile} ${tile}" shape-rendering="crispEdges"><rect width="${tile}" height="${tile}" fill="${colors.ink}"/><g fill="${colors.paper}">${rects.join("")}</g></svg>`;
   return { svg, tile };
 }
 
@@ -141,9 +200,81 @@ export function hatchTile(type: HatchType, n: number, w: number): { svg: string;
  * A hatch as one `background` layer: the tile, repeated from the top-left
  * corner, sized in --px. Use in `background`, not `background-image`.
  */
-export function hatch(type: HatchType, n: number, w: number): string {
-  const { svg, tile } = hatchTile(type, n, w);
+export function hatch(
+  type: HatchType,
+  n: number,
+  w: number,
+  colors: { ink: string; paper: string } = PHOSPHORS.white,
+): string {
+  const { svg, tile } = hatchTile(type, n, w, colors);
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 0 0 / ${u(tile)} ${u(tile)} repeat`;
+}
+
+/* ── Cursors in the phosphor ──────────────────────────────────────────── */
+
+// The pixel cursors as text grids (assets/cursors/*.txt: `#` ink, `o`
+// paper, `.` transparent, after a `hotspot x y` line). The SVG files next
+// to them are drawn in white; another phosphor redraws them here.
+const CURSOR_GRIDS = import.meta.glob<string>("../assets/cursors/*.txt", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+
+function cursorSvg(rows: string[], colors: { ink: string; paper: string }, scale: number): string {
+  const size = rows.length;
+  const groups = (["#", "o"] as const).map((char) => {
+    const rects: string[] = [];
+    rows.forEach((row, y) => {
+      for (let x = 0; x < row.length; x++) {
+        if (row[x] !== char) continue;
+        let end = x;
+        while (row[end + 1] === char) end++;
+        rects.push(`<rect x="${x}" y="${y}" width="${end - x + 1}" height="1"/>`);
+        x = end;
+      }
+    });
+    return `<g fill="${char === "#" ? colors.ink : colors.paper}">${rects.join("")}</g>`;
+  });
+  const out = size * scale;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${out}" height="${out}" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges">${groups.join("")}</svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+/**
+ * Sets the --cursor-* tokens to cursors drawn in the phosphor, through a
+ * style element: `:root:not(.cursor-system)` outside forced colors, so the
+ * system cursors (Storybook switch, forced colors) still win. White: the
+ * rule is removed, the SVG files of tokens.css serve.
+ */
+function applyCursors(colors: { ink: string; paper: string }): void {
+  if (typeof document === "undefined") return;
+  const id = "pixel-cursors";
+  let el = document.getElementById(id);
+  if (colors === PHOSPHORS.white) {
+    el?.remove();
+    return;
+  }
+  const decls: string[] = [];
+  for (const [path, text] of Object.entries(CURSOR_GRIDS)) {
+    const name = path
+      .split("/")
+      .pop()
+      ?.replace(/\.txt$/, "");
+    const body = text.split("\n").filter((l) => l && !l.startsWith("# "));
+    const hot = /^hotspot (\d+) (\d+)$/.exec(body[0] ?? "");
+    if (!name || !hot) continue;
+    const rows = body.slice(1);
+    decls.push(
+      `--cursor-${name}: image-set(${cursorSvg(rows, colors, 1)} 1x, ${cursorSvg(rows, colors, 2)} 2x) ${hot[1]} ${hot[2]}, ${name};`,
+    );
+  }
+  if (!el) {
+    el = document.createElement("style");
+    el.id = id;
+    document.head.append(el);
+  }
+  el.textContent = `@media not (forced-colors: active) { :root:not(.cursor-system), :root:not(.cursor-system) [data-phosphor] { ${decls.join(" ")} } }`;
 }
 
 /** Lit cells of a hatch, in --px from the element's corner: the same lines as its tile. */
@@ -176,7 +307,12 @@ export function normalize(style: Partial<PixelStyle>): PixelStyle {
   const n = clamp(s.n, PIXEL_LIMITS.n);
   const w = Math.min(clamp(s.w, PIXEL_LIMITS.w), n - 1);
   const type = s.type in HATCH_TYPES ? s.type : PIXEL_DEFAULTS.type;
-  return { r, n, w, type };
+  const waveHatch = s.waveHatch in HATCH_TYPES ? s.waveHatch : PIXEL_DEFAULTS.waveHatch;
+  const waveStyle = WAVE_STYLES.includes(s.waveStyle) ? s.waveStyle : PIXEL_DEFAULTS.waveStyle;
+  const waveStarStep = clamp(s.waveStarStep, PIXEL_LIMITS.waveStarStep);
+  const waveStarStagger = Boolean(s.waveStarStagger);
+  const phosphor = s.phosphor in PHOSPHORS ? s.phosphor : PIXEL_DEFAULTS.phosphor;
+  return { r, n, w, type, waveHatch, waveStyle, waveStarStep, waveStarStagger, phosphor };
 }
 
 /**
@@ -186,24 +322,33 @@ export function normalize(style: Partial<PixelStyle>): PixelStyle {
 export function applyPixelStyle(
   style: Partial<PixelStyle> = {},
   root: HTMLElement = document.documentElement,
+  /** Explicit ink and paper instead of the phosphor's (a local swap). */
+  custom?: { ink: string; paper: string },
 ): PixelStyle {
   const s = normalize(style);
   if (root === document.documentElement) documentStyle = s;
   const st = root.style;
+  // The phosphor: the two tokens, and the hatch tiles drawn in them (an SVG
+  // image cannot read a CSS variable, so its colours are written in).
+  const colors = custom ?? PHOSPHORS[s.phosphor];
+  if (root !== document.documentElement) root.dataset.phosphor = custom ? "custom" : s.phosphor;
+  st.setProperty("--ink", colors.ink);
+  st.setProperty("--paper", colors.paper);
+  if (root === document.documentElement) applyCursors(colors);
   st.setProperty("--r", String(s.r));
   for (const [k, v] of Object.entries(clipVars(s.r))) st.setProperty(k, v);
   st.setProperty("--hatch-n", String(s.n));
   st.setProperty("--hatch-w", String(s.w));
-  st.setProperty("--hatch", hatch(s.type, s.n, s.w));
-  // The scrolling hatch (busy) keeps one line out of two: twice the spacing,
-  // same thickness. Its tile is still whole, so it loops without a seam.
-  st.setProperty("--hatch-busy", hatch(s.type, s.n * 2, s.w));
-  const scroll = hatchScroll(s.type, s.n * 2);
+  st.setProperty("--hatch", hatch(s.type, s.n, s.w, colors));
+  // The scrolling hatch (busy) has the same spacing as the still one. Its
+  // tile is whole, so it loops without a seam.
+  st.setProperty("--hatch-busy", hatch(s.type, s.n, s.w, colors));
+  const scroll = hatchScroll(s.type, s.n);
   st.setProperty("--hatch-tile", String(scroll.tile));
   st.setProperty("--hatch-step-x", String(scroll.step[0]));
   st.setProperty("--hatch-step-y", String(scroll.step[1]));
   CAT_PATTERNS.forEach((type, i) => {
-    st.setProperty(`--cat-${i + 1}`, hatch(type, s.n, s.w));
+    st.setProperty(`--cat-${i + 1}`, hatch(type, s.n, s.w, colors));
   });
   return s;
 }
@@ -223,8 +368,91 @@ export function clipPath(r: number, inset = 0): string {
  * Variables of a frame of radius `r` (outer silhouette and inner one, inside
  * the stroke), to set in `style` or on the root.
  */
-export function clipVars(r: number): Record<"--clip-out" | "--clip-in", string> {
-  return { "--clip-out": clipPath(r, 0), "--clip-in": clipPath(r, 1) };
+export function clipVars(r: number): Record<FrameVar, string> {
+  return {
+    "--clip-out": clipPath(r, 0),
+    "--clip-in": clipPath(r, 1),
+    "--dots-stroke": dotsStroke(r),
+  };
+}
+
+/** The variables a frame of a given radius sets: its silhouettes and its dotted stroke. */
+export type FrameVar = "--clip-out" | "--clip-in" | "--dots-stroke";
+
+/**
+ * Stroke cells of the top-left corner of a frame of radius `k`, in --px
+ * from the corner, inside its (k + 1) square box: the cells between the
+ * outer silhouette and the inner one (offset by one --px). Beyond the box,
+ * the stroke is the straight sides.
+ */
+export function cornerCells(k: number): [number, number][] {
+  const p = profile(k);
+  const cells: [number, number][] = [];
+  for (let y = 0; y <= k; y++) {
+    const outer = y < k ? (p[y] ?? 0) : 0;
+    const inner = y === 0 ? Number.POSITIVE_INFINITY : (p[y - 1] ?? 0) + 1;
+    for (let x = outer; x <= k; x++) if (y === 0 || x < inner) cells.push([x, y]);
+  }
+  return cells;
+}
+
+/**
+ * The dotted stroke of a disabled frame, as `background` layers (for
+ * `--stroke`). One cell out of two along the stroke, the same cadence all
+ * around, and the four corners identical by symmetry, whatever the size of
+ * the element (often not a whole number of --px: a button follows its
+ * label).
+ *
+ * A single checker anchored at the top-left corner cannot do that: the right
+ * and bottom sides are drawn from the far edge, so their phase depended on
+ * the width and height. Here every piece takes its phase from its own
+ * corner. In each corner box ((r + 1) --px square) the stroke cells
+ * alternate along the curve, lit where it meets the sides; each side is cut in two halves, dashed from
+ * its corner, starting on a gap. Where a side holds an even number of cells,
+ * strict alternation cannot reach both corners on a dot: the defect (one
+ * cell of gap more, at most a fraction of a cell more on a fractional size)
+ * falls in the middle of the side, never at a corner.
+ */
+export function dotsStroke(r: number): string {
+  const k = clamp(r, PIXEL_LIMITS.r);
+  const b = k + 1;
+  const P = "var(--px)";
+  const B = px(b);
+  const two = px(2);
+  // A corner cell is lit when its distance to the corner (dx + dy) has the
+  // parity of k: the cells where the corner meets the sides are lit. Each
+  // lit cell is one --paper layer, placed from its own corner: the four
+  // corners mirror each other, and the colour follows --paper.
+  const lit = cornerCells(k).filter(([x, y]) => (x + y) % 2 === k % 2);
+  const ink = "linear-gradient(var(--paper), var(--paper))";
+  const corners = (["left", "right"] as const).flatMap((sx) =>
+    (["top", "bottom"] as const).flatMap((sy) =>
+      lit.map(([x, y]) => `${ink} ${sx} ${px(x)} ${sy} ${px(y)} / ${P} ${P} no-repeat`),
+    ),
+  );
+  // First half of a side: an odd number of whole cells, about half of it;
+  // second half: the rest, in whole cells, from the other corner.
+  // 100% is the width for a horizontal side, the height for a vertical one.
+  const side = `(100% - 2 * ${B})`;
+  const first = `clamp(0px, round(down, calc(${side} / 2), ${two}) + ${P}, calc${side})`;
+  const second = `max(0px, round(down, calc(${side} - ${first}), ${P}))`;
+  const dash = (dir: string) =>
+    `repeating-linear-gradient(${dir}, transparent 0 ${P}, var(--paper) 0 ${two})`;
+  const h = (dir: string, pos: string, len: string) =>
+    `${dash(dir)} ${pos} / ${len} ${P} no-repeat`;
+  const v = (dir: string, pos: string, len: string) =>
+    `${dash(dir)} ${pos} / ${P} ${len} no-repeat`;
+  return [
+    ...corners,
+    h("to right", `left ${B} top 0`, first),
+    h("to left", `right ${B} top 0`, second),
+    h("to right", `left ${B} bottom 0`, first),
+    h("to left", `right ${B} bottom 0`, second),
+    v("to bottom", `left 0 top ${B}`, first),
+    v("to top", `left 0 bottom ${B}`, second),
+    v("to bottom", `right 0 top ${B}`, first),
+    v("to top", `right 0 bottom ${B}`, second),
+  ].join(", ");
 }
 
 /**

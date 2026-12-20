@@ -1,7 +1,13 @@
-:root {
+/* `[data-phosphor]`: a part of the page in another phosphor (pixel.ts,
+   applyPixelStyle on an element). The tokens are declared again there, so
+   the dithers and every token made of --ink and --paper are computed from
+   that element's colours, not the root's. */
+:root,
+[data-phosphor] {
   /* ── Two colors ───────────────────────────────────────────────────────
      The pixel style knows no other. No gray, no partial transparency, no
-     glow: grays only exist as dithering (below). */
+     glow: grays only exist as dithering (below). The values here are the
+     white phosphor; PixelStyle `phosphor` sets others (pixel.ts, PHOSPHORS). */
   --ink: #000;
   --paper: #fff;
 
@@ -26,7 +32,7 @@
      type (diagonal, cross, dashes…). The gradient below is only the
      fallback before that computation.
      Use in `background`, never in `background-image`. */
-  --hatch-n: 3;
+  --hatch-n: 6;
   --hatch-w: 1;
   --hatch: repeating-linear-gradient(
     45deg,
@@ -44,8 +50,10 @@
     repeating-conic-gradient(var(--paper) 0 25%, var(--ink) 0 50%) 0 0 / calc(var(--px) * 2)
     calc(var(--px) * 2);
   /* Disabled ("not now"): a dotted stroke, one --px lit, one --px off,
-     along the stepped silhouette (a --px checker: a whole 2 x 2 tile), on a
-     solid ink fill; the label and glyphs in a 50 % screen-pixel dither, a
+     along the stepped silhouette, each corner and half side phased from its
+     own corner (pixel.ts, dotsStroke: set with --clip-*, on the root and on
+     every frame with a local radius), on a solid ink fill. The checker below
+     is only the fallback before that computation; the label and glyphs in a 50 % screen-pixel dither, a
      1-bit grey. The hatch is kept for what is locked (a right, a condition). */
   --dots-stroke:
     repeating-conic-gradient(var(--paper) 0 25%, transparent 0 50%) 0 0 / calc(var(--px) * 2)
@@ -69,6 +77,12 @@
       var(--paper) 0
     )
     0 0 / calc(var(--px) * 2) calc(var(--px) * 2);
+  /* Scanlines: one --paper line of one screen pixel every two --px (about
+     12 % of the page covered), the rest transparent. The backdrop of Dialog
+     and Drawer: the page stays readable behind, barred. */
+  --scanlines:
+    linear-gradient(to bottom, var(--paper) 0 1px, transparent 1px) 0 0 / 100% calc(var(--px) * 2)
+    repeat;
   /* Page background: one screen pixel every four --px, like the mockup. */
   --dither-page:
     conic-gradient(from 90deg at 1px 1px, var(--ink) 50%, var(--paper) 0 75%, var(--ink) 0) 0 0 /
@@ -103,6 +117,13 @@
   --hatch-tile: 6;
   --hatch-step-x: 1;
   --hatch-step-y: 0;
+
+  /* ── Text on a pattern ─────────────────────────────────────────────────
+     THE RULE: a text never sits on a pattern (hatch, still or scrolling,
+     dither, cat-*, a palette fill, the page dither). It sits on a solid band
+     of the surface colour: `pband` (or --label-bg on a button), always with
+     this padding, one --px above and below, two on the sides. */
+  --plabel-pad: var(--px) calc(var(--px) * 2);
 
   /* ── Input prompt ───────────────────────────────────────────────────
      Space between the prompt (">" by default, see <Input prompt />) and
@@ -201,13 +222,11 @@
   --accent: var(--paper);
   --accent-2: var(--paper);
   --accent-glow: transparent;
-  --accent-rgb: 255, 255, 255;
   --lime: var(--paper);
   --lime-2: var(--paper);
   --lime-dark: var(--paper);
   --lime-dim: transparent;
   --lime-glow: transparent;
-  --lime-rgb: 255, 255, 255;
   --connected: var(--paper);
   --con-dim: transparent;
   --connected-glow: transparent;
