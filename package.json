@@ -27,7 +27,7 @@
     "forge:parity": "tsx scripts/pixel-forge-parity.ts"
   },
   "dependencies": {
-    "@efficimo/cipher": "^0.1.0",
+    "@efficimo/cipher": "^0.2.0",
     "@efficimo/observable": "^0.5.2",
     "@efficimo/storage": "^0.3.1",
     "@fontsource/silkscreen": "^5.3.1",
