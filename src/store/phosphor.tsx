@@ -2,7 +2,7 @@ import { PHOSPHORS, type Phosphor, PixelStyleProvider } from "@core-nexus/ds";
 import { LocalStorage } from "@efficimo/storage";
 import { type ReactElement, type ReactNode, useLayoutEffect, useSyncExternalStore } from "react";
 import { AppLoader } from "../components/brand/DuckLoader";
-import { PHOSPHOR_KEY } from "./phosphorBoot";
+import { applyPhosphorLinks, PHOSPHOR_KEY } from "./phosphorBoot";
 
 /**
  * The phosphor the user chose (white, green, amber, paper), kept in
@@ -39,7 +39,7 @@ export function usePhosphor(): [Phosphor, (phosphor: Phosphor) => void] {
 /**
  * The application's pixel style: the default settings, in the stored
  * phosphor. Also keeps the browser chrome (meta theme-color) on the ground
- * colour of that phosphor.
+ * colour of that phosphor, and the icons and the manifest in its colours.
  */
 export function AppPixelStyle({ children }: { children: ReactNode }): ReactElement {
   const [phosphor] = usePhosphor();
@@ -47,6 +47,8 @@ export function AppPixelStyle({ children }: { children: ReactNode }): ReactEleme
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute("content", PHOSPHORS[phosphor].ink);
+    // The tab icon, the home-screen icon and the manifest, in this phosphor.
+    applyPhosphorLinks(document, phosphor);
   }, [phosphor]);
   // The duck is the app's loader: every <Loader /> of the DS draws it.
   return (

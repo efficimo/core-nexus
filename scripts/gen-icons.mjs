@@ -4,7 +4,12 @@
  * (scripts/icons/duck-80.txt, the 46 x 46 duck anchored at (17, 17), and
  * duck-24.txt, redrawn by hand for small sizes; copies of the logo sources).
  *
- * Strict pixel art: white on black, no anti-aliasing. Every size is the grid
+ * One set per phosphor (src/ds/styles/phosphors.ts): white at the root of
+ * public/ (the default), the others under public/icons/<phosphor>/, with
+ * the same names. The page and the manifest follow the stored phosphor
+ * (phosphorBoot.ts, vite.config.ts).
+ *
+ * Strict pixel art: paper on ink, no anti-aliasing. Every size is the grid
  * scaled by the largest whole factor that fits (nearest neighbour), centred
  * on a solid black square. Nothing is resized with interpolation.
  *
@@ -15,7 +20,9 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { mkdirSync } from "node:fs";
 import { deflateSync } from "node:zlib";
+import { PHOSPHORS } from "../src/ds/styles/phosphors.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(HERE, "..", "public");
@@ -74,11 +81,53 @@ function factor(grid, size, { margin = 0, safe } = {}) {
   return 0;
 }
 
-/** RGBA pixels: the grid scaled by k, centred, white on solid black. */
-function raster(grid, size, k) {
+/**
+ * The tab icon's layers, no square: the lit cells in paper; in ink, the
+ * inside of the drawing (what the outside cannot reach without crossing a
+ * line, 4-connected) and a band of one cell around it (8-connected);
+ * transparent elsewhere. The grid gains one cell on each side for the band.
+ * 0 transparent, 1 ink, 2 paper.
+ */
+function silhouette(grid) {
+  const w = grid.w + 2;
+  const h = grid.h + 2;
+  const lit = (x, y) => x >= 1 && y >= 1 && x <= grid.w && y <= grid.h && grid.cells[y - 1][x - 1];
+  const out = Array.from({ length: h }, () => new Array(w).fill(false));
+  const todo = [[0, 0]];
+  out[0][0] = true;
+  while (todo.length) {
+    const [x, y] = todo.pop();
+    for (const [nx, ny] of [
+      [x + 1, y],
+      [x - 1, y],
+      [x, y + 1],
+      [x, y - 1],
+    ]) {
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h || out[ny][nx] || lit(nx, ny)) continue;
+      out[ny][nx] = true;
+      todo.push([nx, ny]);
+    }
+  }
+  const near = (x, y) => {
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (lit(x + dx, y + dy)) return true;
+    return false;
+  };
+  const layers = Array.from({ length: h }, (_, y) =>
+    Array.from({ length: w }, (_, x) => (lit(x, y) ? 2 : !out[y][x] || near(x, y) ? 1 : 0)),
+  );
+  return { w, h, layers };
+}
+
+/** "#rrggbb" → 0xrrggbbff. */
+const rgba = (hex) => ((Number.parseInt(hex.slice(1), 16) << 8) | 0xff) >>> 0;
+
+/** RGBA pixels: the grid scaled by k, centred, paper on solid ink. */
+function raster(grid, size, k, colors) {
   if (k < 1) throw new Error(`grid ${grid.w}x${grid.h} does not fit in ${size}px`);
   const px = Buffer.alloc(size * size * 4);
-  for (let i = 0; i < size * size; i++) px.writeUInt32BE(0x000000ff, i * 4);
+  const ink = rgba(colors.ink);
+  const paper = rgba(colors.paper);
+  for (let i = 0; i < size * size; i++) px.writeUInt32BE(ink, i * 4);
   const ox = Math.floor((size - grid.w * k) / 2);
   const oy = Math.floor((size - grid.h * k) / 2);
   for (let y = 0; y < grid.h; y++) {
@@ -86,7 +135,7 @@ function raster(grid, size, k) {
       if (!grid.cells[y][x]) continue;
       for (let dy = 0; dy < k; dy++) {
         for (let dx = 0; dx < k; dx++) {
-          px.writeUInt32BE(0xffffffff, ((oy + y * k + dy) * size + ox + x * k + dx) * 4);
+          px.writeUInt32BE(paper, ((oy + y * k + dy) * size + ox + x * k + dx) * 4);
         }
       }
     }
@@ -111,6 +160,50 @@ function chunk(type, data) {
   const crc = Buffer.alloc(4);
   crc.writeUInt32BE(crc32(body));
   return Buffer.concat([len, body, crc]);
+}
+
+/**
+ * RGBA pixels of the tab icon: the silhouette of `grid` scaled by k, the
+ * drawing centred as in `raster`; the band may be cut at the edges.
+ */
+function rasterTab(grid, size, k, colors) {
+  if (k < 1) throw new Error(`grid ${grid.w}x${grid.h} does not fit in ${size}px`);
+  const sil = silhouette(grid);
+  const px = Buffer.alloc(size * size * 4); // transparent
+  const fill = [0, rgba(colors.ink), rgba(colors.paper)];
+  const ox = Math.floor((size - grid.w * k) / 2) - k;
+  const oy = Math.floor((size - grid.h * k) / 2) - k;
+  for (let y = 0; y < sil.h; y++) {
+    for (let x = 0; x < sil.w; x++) {
+      const v = sil.layers[y][x];
+      if (!v) continue;
+      for (let dy = 0; dy < k; dy++) {
+        for (let dx = 0; dx < k; dx++) {
+          const X = ox + x * k + dx;
+          const Y = oy + y * k + dy;
+          if (X >= 0 && Y >= 0 && X < size && Y < size) px.writeUInt32BE(fill[v], (Y * size + X) * 4);
+        }
+      }
+    }
+  }
+  return px;
+}
+
+/** RGBA PNG, with its alpha: the tab icon, without a square. */
+function pngAlpha(rgba, size) {
+  const raw = Buffer.alloc(size * (size * 4 + 1));
+  for (let y = 0; y < size; y++) rgba.copy(raw, y * (size * 4 + 1) + 1, y * size * 4, (y + 1) * size * 4);
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(size, 0);
+  ihdr.writeUInt32BE(size, 4);
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 6; // RGBA
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", ihdr),
+    chunk("IDAT", deflateSync(raw, { level: 9 })),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
 }
 
 /** Opaque RGB PNG (no alpha: apple-touch and maskable must be solid). */
@@ -155,57 +248,82 @@ function ico(entries) {
   return Buffer.concat([head, ...entries.map((e) => e.data)]);
 }
 
-/** SVG: merged runs of lit cells, crisp edges, on a solid black square. */
-function svg(grid, margin) {
-  const n = Math.max(grid.w, grid.h) + 2 * margin;
+/** Merged horizontal runs of the cells where `on(x, y)`, as <rect>s, shifted by `d`. */
+function runs(w, h, on, d) {
   const rects = [];
-  grid.cells.forEach((row, y) => {
-    for (let x = 0; x < row.length; x++) {
-      if (!row[x]) continue;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (!on(x, y)) continue;
       let end = x;
-      while (row[end + 1]) end++;
-      rects.push(`<rect x="${x + margin}" y="${y + margin}" width="${end - x + 1}" height="1"/>`);
+      while (end + 1 < w && on(end + 1, y)) end++;
+      rects.push(`<rect x="${x + d}" y="${y + d}" width="${end - x + 1}" height="1"/>`);
       x = end;
     }
-  });
+  }
+  return rects.join("");
+}
+
+/**
+ * The tab icon in SVG, no square: the ink silhouette (inside and band, see
+ * `silhouette`), the lit cells in paper over it, transparent around.
+ */
+function svg(grid, margin, colors) {
+  const n = Math.max(grid.w, grid.h) + 2 * margin;
+  const sil = silhouette(grid);
+  const d = margin - 1;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges">
-<rect width="${n}" height="${n}" fill="#000"/>
-<g fill="#fff">${rects.join("")}</g>
+<g fill="${short(colors.ink)}">${runs(sil.w, sil.h, (x, y) => sil.layers[y][x] === 1, d)}</g>
+<g fill="${short(colors.paper)}">${runs(sil.w, sil.h, (x, y) => sil.layers[y][x] === 2, d)}</g>
 </svg>
 `;
 }
 
-/** One opaque PNG: `grid` at the largest whole factor that fits. */
-function icon(grid, size, opts) {
+/** "#ffffff" → "#fff" when it can (keeps the white set as it was). */
+const short = (hex) => (/^#(.)\1(.)\2(.)\3$/.test(hex) ? `#${hex[1]}${hex[3]}${hex[5]}` : hex);
+
+/** The tab icon (favicon.ico entries): the silhouette, transparent around. */
+function tabIcon(grid, size, opts, colors) {
   const k = factor(grid, size, opts);
-  return { size, k, data: png(raster(grid, size, k), size) };
+  return { size, k, data: pngAlpha(rasterTab(grid, size, k, colors), size) };
+}
+
+/** One opaque PNG: `grid` at the largest whole factor that fits. */
+function icon(grid, size, opts, colors) {
+  const k = factor(grid, size, opts);
+  return { size, k, data: png(raster(grid, size, k, colors), size) };
 }
 
 // Sizes below ~64 px use the 24 grid (FORMAT-logo-pixel.md, small sizes):
 // a cell of the 46 drawing would fall under a screen pixel. The ICO has no
 // 16 px entry: no grid fits 16 px at a whole factor, so the browser picks 24
 // or 32 rather than a smoothed reduction.
-const outputs = {
-  "pwa-64x64.png": icon(DUCK, 64, { margin: 2 }),
-  "pwa-192x192.png": icon(DUCK, 192, { margin: 4 }),
-  "pwa-512x512.png": icon(DUCK, 512, { margin: 4 }),
-  "apple-touch-icon-180x180.png": icon(DUCK, 180, { margin: 16 }),
-  // Safe zone: the centred circle of 80 % of the size.
-  "maskable-icon-512x512.png": icon(DUCK, 512, { safe: 512 * 0.8 }),
-};
-const icoEntries = [
-  icon(DUCK_SMALL, 24),
-  icon(DUCK_SMALL, 32, { margin: 2 }),
-  icon(DUCK, 48, { margin: 1 }),
-];
-
-for (const [name, { data, k, size }] of Object.entries(outputs)) {
-  writeFileSync(join(PUBLIC, name), data);
-  console.log(`${name.padEnd(30)} ${size}px  x${k}`);
+function write(phosphor, colors) {
+  const dir = phosphor === "white" ? PUBLIC : join(PUBLIC, "icons", phosphor);
+  mkdirSync(dir, { recursive: true });
+  const outputs = {
+    "pwa-64x64.png": icon(DUCK, 64, { margin: 2 }, colors),
+    "pwa-192x192.png": icon(DUCK, 192, { margin: 4 }, colors),
+    "pwa-512x512.png": icon(DUCK, 512, { margin: 4 }, colors),
+    "apple-touch-icon-180x180.png": icon(DUCK, 180, { margin: 16 }, colors),
+    // Safe zone: the centred circle of 80 % of the size.
+    "maskable-icon-512x512.png": icon(DUCK, 512, { safe: 512 * 0.8 }, colors),
+  };
+  const icoEntries = [
+    // The tab: no square, a band of ink around the drawing (cut at 24 px).
+    tabIcon(DUCK_SMALL, 24, {}, colors),
+    tabIcon(DUCK_SMALL, 32, { margin: 2 }, colors),
+    tabIcon(DUCK, 48, { margin: 1 }, colors),
+  ];
+  for (const [name, { data, k, size }] of Object.entries(outputs)) {
+    writeFileSync(join(dir, name), data);
+    console.log(`${phosphor.padEnd(6)} ${name.padEnd(30)} ${size}px  x${k}`);
+  }
+  writeFileSync(join(dir, "favicon.ico"), ico(icoEntries));
+  console.log(`${phosphor.padEnd(6)} favicon.ico                    ${icoEntries.map((e) => `${e.size}px x${e.k}`).join(", ")}`);
+  // The tab icon: the 24 grid on a 32 square, exact at 32 and 64 px. The 46
+  // drawing blurs below ~64 px; no grid is exact at 16 px.
+  writeFileSync(join(dir, "icon.svg"), svg(DUCK_SMALL, 4, colors));
+  console.log(`${phosphor.padEnd(6)} icon.svg                       24 grid on 32`);
 }
-writeFileSync(join(PUBLIC, "favicon.ico"), ico(icoEntries));
-console.log(`favicon.ico                    ${icoEntries.map((e) => `${e.size}px x${e.k}`).join(", ")}`);
-// The tab icon: the 24 grid on a 32 square, exact at 32 and 64 px. The 46
-// drawing blurs below ~64 px; no grid is exact at 16 px.
-writeFileSync(join(PUBLIC, "icon.svg"), svg(DUCK_SMALL, 4));
-console.log("icon.svg                       24 grid on 32");
+
+for (const [phosphor, colors] of Object.entries(PHOSPHORS)) write(phosphor, colors);
