@@ -1,6 +1,7 @@
-import { EmptyState, ImplantsIcon, Panel, Tag } from "@core-nexus/components/ui";
-import { HexIcon } from "@core-nexus/components/ui/icons/HexIcon";
+import { ImplantIcon } from "@core-nexus/components/ImplantIcon";
+import { ImplantsIcon } from "@core-nexus/components/icons/navIcons";
 import { implantQueryOptions } from "@core-nexus/data/queries";
+import { EmptyState, Panel, Tag } from "@core-nexus/ds";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import type { ComponentType } from "react";
@@ -37,16 +38,16 @@ function ImplantDetail() {
     );
 
   if (!implant) {
-    return <EmptyState label="Implant introuvable." icon={<ImplantsIcon />} />;
+    return <EmptyState label="Implant not found." icon={<ImplantsIcon />} />;
   }
 
   return (
     <Panel title={implant.name}>
-      <div className="flex flex-col gap-[0.6rem]">
-        {implant.icon && <HexIcon def={implant.icon} className="w-[3rem] h-[3rem] text-accent" />}
-        <p className="text-text-dim leading-normal">{implant.description}</p>
+      <div className="flex flex-col gap-3 text-[18px] leading-snug">
+        <ImplantIcon icon={implant.icon} box={48} />
+        <p>{implant.description}</p>
         {implant.tags.length > 0 && (
-          <div className="flex gap-[0.4rem] flex-wrap">
+          <div className="flex gap-2 flex-wrap">
             {implant.tags.map((tag) => (
               <Tag key={tag}>{tag}</Tag>
             ))}

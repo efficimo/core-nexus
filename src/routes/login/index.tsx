@@ -1,13 +1,23 @@
+import { DuckLoader } from "@core-nexus/components/brand/DuckLoader";
+import { PixelDuck } from "@core-nexus/components/brand/PixelDuck";
 import { TopBar } from "@core-nexus/components/layout/TopBar";
-import { DuckLoader, DuckLogo, HexBackground, StatusDot } from "@core-nexus/components/ui";
-import { getVaultFromEntry, type UserEntry } from "@core-nexus/user-vault";
-import { asciiFold } from "@core-nexus/utils/asciiFold";
-import { cx } from "@core-nexus/utils/cx";
+import {
+  Button,
+  Field,
+  Frame,
+  Input,
+  Log,
+  type LogLine,
+  SectionTitle,
+  StatusDot,
+  Tag,
+} from "@core-nexus/ds";
+import { unlockYouTrack } from "@core-nexus/integrations/youtrack";
+import { type UserEntry, unlockKeyPair } from "@core-nexus/user-vault";
 import { LocalStorage } from "@efficimo/storage";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { z } from "zod";
-import styles from "./Login.module.css";
 
 const userEntrySchema = z.object({
   kid: z.string(),
@@ -37,11 +47,11 @@ export const Route = createFileRoute("/login/")({
 });
 
 function useClock(): string {
-  const [time, setTime] = useState(() => new Date().toLocaleTimeString("fr-FR"));
+  const [time, setTime] = useState(() => new Date().toLocaleTimeString("en-GB"));
   useEffect(() => {
     let id: ReturnType<typeof setTimeout>;
     const tick = () => {
-      setTime(new Date().toLocaleTimeString("fr-FR"));
+      setTime(new Date().toLocaleTimeString("en-GB"));
       id = setTimeout(tick, 1000 - (Date.now() % 1000));
     };
     id = setTimeout(tick, 1000 - (Date.now() % 1000));
@@ -50,21 +60,26 @@ function useClock(): string {
   return time;
 }
 
+const BOOT: LogLine[] = [
+  { id: "init", text: `INIT Core Nexus v${__APP_VERSION__}`, tone: "dim" },
+  { id: "verif", text: "VERIFY Cryptographic integrity ... OK", tone: "dim" },
+  { id: "load", text: "LOADING Authentication layer OK", tone: "dim" },
+  { id: "ready", text: "// Node ∞ — terminal ready, awaiting input…" },
+];
+
 function Login() {
   const { users } = Route.useLoaderData();
   const navigate = useNavigate();
 
   const clock = useClock();
 
-  const [booted, setBooted] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPw, setShowPw] = useState(false);
-  const [pwStrength, setPwStrength] = useState(0);
   const [scanning, setScanning] = useState(false);
-  const [termState, setTermState] = useState<"idle" | "error" | "success">("idle");
-  const [errorMsg, setErrorMsg] = useState("");
-  const [successName, setSuccessName] = useState("");
+  const [success, setSuccess] = useState(false);
+  // Error counter: each failure replays the fields' shake.
+  const [errors, setErrors] = useState(0);
+  const [log, setLog] = useState<LogLine[]>(BOOT);
 
   useEffect(() => {
     if (LocalStorage.get("#core-nexus/data-key")) {
@@ -72,28 +87,23 @@ function Login() {
     }
   }, [navigate]);
 
-  useEffect(() => {
-    const t = setTimeout(() => setBooted(true), 2400);
-    return () => clearTimeout(t);
-  }, []);
+  const fail = (message: string) => {
+    setErrors((n) => n + 1);
+    setLog((l) => [
+      ...l,
+      { id: `err-${l.length}`, text: ` ✕ ACCESS DENIED — ${message} `, tone: "inv" },
+    ]);
+  };
 
-  function calcStrength(val: string): number {
-    if (!val) return 0;
-    return Math.min(
-      (val.length > 6 ? 1 : 0) +
-        (val.length > 10 ? 1 : 0) +
-        (/[A-Z]/.test(val) ? 1 : 0) +
-        (/[0-9!@#$%^&*]/.test(val) ? 1 : 0),
-      4,
-    );
-  }
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (scanning) return;
-    setErrorMsg("");
-    setTermState("idle");
     setScanning(true);
+    setLog((l) => [
+      ...l,
+      { id: `cmd-${l.length}`, text: `> authenticate --architect ${email}` },
+      { id: `chk-${l.length}`, text: "  · key derivation and decryption ...", tone: "dim" },
+    ]);
 
     await new Promise((r) => setTimeout(r, 1450));
     setScanning(false);
@@ -101,183 +111,134 @@ function Login() {
     try {
       const userEntry = users[email];
       if (!userEntry) {
-        setTermState("error");
-        setErrorMsg("Identifiant inconnu — accès refusé.");
-        setTimeout(() => setTermState("idle"), 600);
+        fail("unknown email");
         return;
       }
 
-      const vault = await getVaultFromEntry(userEntry as UserEntry, password);
+      const pair = await unlockKeyPair(userEntry as UserEntry, password);
+      const vault = await pair.unwrapKey(userEntry.wrappedMasterKey);
+      // The YouTrack connection's key, opened by the same RSA key; a failure
+      // there never blocks the sign-in (the Directives page offers to reconnect).
+      await unlockYouTrack(userEntry.kid, pair).catch(() => undefined);
       LocalStorage.set("#core-nexus/user-email", email);
       LocalStorage.set("#core-nexus/data-key", await vault.export());
 
-      setSuccessName(`Bienvenue, ${email}`);
-      setTermState("success");
+      setSuccess(true);
+      setLog((l) => [
+        ...l,
+        {
+          id: "ok",
+          text: ` ACCESS GRANTED — WELCOME, ${email.toUpperCase()} `,
+          tone: "inv",
+          wave: true,
+        },
+        { id: "next", text: "  · loading terminal…", tone: "dim" },
+      ]);
       setTimeout(() => navigate({ to: "/" }), 1200);
     } catch {
-      setTermState("error");
-      setErrorMsg("Mot de passe incorrect — accès refusé.");
-      setTimeout(() => setTermState("idle"), 600);
+      fail("incorrect password");
     }
   };
 
-  const barClass = (i: number) =>
-    i >= pwStrength
-      ? styles.pwBar
-      : cx(styles.pwBar, pwStrength >= 3 ? styles.strong : styles.active);
-
   const loginRight = (
-    <div className={styles.topRight}>
-      <StatusDot status="connected" />
-      <span className={styles.clock}>{clock}</span>
+    <div className="flex items-center gap-4">
+      <StatusDot status="ok" />
+      <span className="font-display text-[12px] tabular-nums">{clock}</span>
     </div>
   );
 
   return (
-    <div className={styles.app}>
+    <div className="grid [grid-template-rows:var(--topbar-h)_1fr] h-screen">
       <TopBar tags={LOGIN_TAGS} right={loginRight} />
 
-      <div className={styles.main}>
-        <HexBackground vignette />
-
-        <div className={cx(styles.bootScreen, booted && styles.hidden)}>
-          <div className={cx(styles.bootLine, styles.ok)}>INIT Core Nexus v{__APP_VERSION__}</div>
-          <div className={cx(styles.bootLine, styles.ok)}>VÉRIF Intégrité Cryptographique</div>
-          <div className={cx(styles.bootLine, styles.ok)}>CHARGEMENT Couche Authentification</div>
-          <div className={cx(styles.bootLine, styles.sys)}>Terminal Prêt</div>
-        </div>
-
-        <div className={cx(styles.page, booted && styles.visible)}>
-          <div className={cx(styles.errorToast, errorMsg && styles.visible)}>{errorMsg}</div>
-
-          <div
-            className={cx(
-              styles.terminal,
-              termState === "error" && styles.stateError,
-              termState === "success" && styles.stateSuccess,
-            )}
-          >
-            <div className={cx(styles.scanOverlay, scanning && styles.active)}>
-              <div key={scanning ? "scanning" : "idle"} className={styles.scanLine} />
-            </div>
-
-            <div className={styles.cardTopbar}>
-              <div className={styles.ctbDot} />
-              <span>Terminal Sécurisé</span>
-              <span className={styles.ctbSep}>{"//"}</span>
-              <span className={styles.ctbAccent}>AES-256-GCM</span>
-            </div>
-
-            <div className={styles.brandSection}>
-              {/* Le cerveau du logo s'allume pendant la verification : c'est
-                  exactement ce que decrit la variante « boot ». */}
+      <main className="pscroll px-6 py-10">
+        <div className="mx-auto max-w-[720px] min-[960px]:max-w-[1120px] flex flex-col gap-8">
+          <div className="flex items-center gap-8">
+            {/* The duck assembles itself during verification: the loader's
+                "boot" variant. */}
+            <Frame className="p-6 shrink-0">
               {scanning ? (
-                <DuckLoader
-                  variant="boot"
-                  size={88}
-                  label="Vérification en cours"
-                  className={styles.heroOrb}
-                />
+                <DuckLoader scale={2} label="Verification in progress…" />
               ) : (
-                <DuckLogo size={88} className={styles.heroOrb} />
+                <PixelDuck scale={2} label="Core Nexus" className="block" />
               )}
-              <div className={styles.brandName}>CORE NEXUS</div>
-              <div className={styles.brandSub}>Système de Commandement Distribué</div>
-              <div className={styles.clearanceBadge}>Niveau Habilitation : ARCHITECTE</div>
-            </div>
-
-            <form className={styles.loginForm} onSubmit={handleSubmit}>
-              <div className={styles.fieldGroup}>
-                <label className={styles.fieldLabel} htmlFor="field-email">
-                  Identifiant Architectural
-                </label>
-                <div className={styles.fieldWrap}>
-                  <input
-                    id="field-email"
-                    className={cx(styles.fieldInput, termState === "error" && styles.err)}
-                    type="email"
-                    placeholder="architecte@nexus-prime.net"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    autoComplete="email"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className={styles.fieldGroup}>
-                <label className={styles.fieldLabel} htmlFor="field-pw">
-                  Phrase de Passe
-                </label>
-                <div className={styles.fieldWrap}>
-                  <input
-                    id="field-pw"
-                    className={cx(styles.fieldInput, termState === "error" && styles.err)}
-                    type={showPw ? "text" : "password"}
-                    placeholder="••••••••••••"
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      setPwStrength(calcStrength(e.target.value));
-                    }}
-                    autoComplete="current-password"
-                    required
-                  />
-                  <button
-                    type="button"
-                    className={styles.fieldEye}
-                    onClick={() => setShowPw((v) => !v)}
-                  >
-                    {showPw ? "◎" : "◉"}
-                  </button>
-                </div>
-                <div className={styles.pwStrength}>
-                  {[0, 1, 2, 3].map((i) => (
-                    <div key={i} className={barClass(i)} />
-                  ))}
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                className={styles.submitBtn}
-                disabled={scanning || termState === "success"}
-              >
-                <div className={styles.btnDot} />
-                {asciiFold(scanning ? "Vérification…" : "Authentifier")}
-              </button>
-            </form>
-
-            <div className={styles.cardFooter}>
-              <span>{"Nexus Prime // Nœud ∞"}</span>
-              <button
-                type="button"
-                className={styles.footLink}
-                onClick={() => alert("Contact : Maître-Patterniste de permanence")}
-              >
-                Clé oubliée ?
-              </button>
-            </div>
-
-            <div className={cx(styles.successScreen, termState === "success" && styles.visible)}>
-              <div className={styles.successOrb}>
-                <div className={styles.successRing} />
-                <div className={styles.successCore} />
-              </div>
-              <div className={styles.successTitle}>{asciiFold("ACCÈS ACCORDÉ")}</div>
-              <div className={styles.successSub}>{successName}</div>
-              <div className={styles.successSubFaint}>Chargement du terminal…</div>
-              <div className={styles.successBarWrap}>
-                <div className={styles.successBar} />
+            </Frame>
+            <div className="flex flex-col gap-4">
+              <h1 className="font-display font-bold text-[40px] leading-none uppercase">
+                Core Nexus
+              </h1>
+              <p className="text-[20px] leading-tight">Distributed command system</p>
+              <div className="flex gap-2 flex-wrap">
+                <Tag>Clearance: Architect</Tag>
+                <Tag variant="outline">AES-256-GCM</Tag>
               </div>
             </div>
           </div>
 
-          <div className={styles.signature}>
-            Core Nexus — Adeptus Architectus Digitalis — Nœud ∞
+          <SectionTitle>Access terminal</SectionTitle>
+
+          {/* Wide: the form and the log side by side, one row. The form sets the
+              row height; the log fills its column and scrolls inside it, so
+              its lines never move the form. Narrow: stacked, the log at a
+              fixed height. Reading and tab order: the form, then the log. */}
+          <div className="grid gap-8 min-[960px]:grid-cols-2">
+            <Frame as="form" className="p-8 flex flex-col gap-7" onSubmit={handleSubmit}>
+              <div>
+                <h2 className="font-display font-bold text-[18px] uppercase">Identification</h2>
+                <p className="mt-2 text-[18px] opacity-80">
+                  Enter your Architect credentials to compile the session.
+                </p>
+              </div>
+
+              <Field label="Architect email" htmlFor="field-email">
+                <Input
+                  id="field-email"
+                  type="email"
+                  placeholder="architect@nexus-prime.net"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="email"
+                  invalid={errors > 0}
+                  shakeKey={errors}
+                  required
+                />
+              </Field>
+
+              <Field label="Password" htmlFor="field-pw">
+                <Input
+                  id="field-pw"
+                  type="password"
+                  revealable
+                  placeholder="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="current-password"
+                  invalid={errors > 0}
+                  shakeKey={errors}
+                  required
+                />
+              </Field>
+
+              <div className="flex items-center justify-between gap-4 flex-wrap">
+                <Button type="submit" busy={scanning} disabled={success}>
+                  {scanning ? "Verifying…" : "Authenticate"}
+                </Button>
+                <Button variant="ghost" onClick={() => alert("Contact: on-duty Master Patternist")}>
+                  Lost key?
+                </Button>
+              </div>
+            </Frame>
+
+            <div className="relative h-60 min-[960px]:h-auto">
+              <Log lines={log} className="absolute inset-0 min-h-0" />
+            </div>
           </div>
+
+          <p className="font-display text-[10px] tracking-ultra uppercase text-center">
+            Core Nexus — Adeptus Architectus Digitalis — Node ∞
+          </p>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

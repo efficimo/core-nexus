@@ -1,8 +1,9 @@
-import { Badge, EmptyState, ListRow, Panel, SparksIcon } from "@core-nexus/components/ui";
+import { SparksIcon } from "@core-nexus/components/icons/navIcons";
 import { sparksQueryOptions } from "@core-nexus/data/queries";
+import { ListRow, Panel, Tag } from "@core-nexus/ds";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { statusVariant } from "./variants";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { sparkTag } from "./-variants";
 
 export const Route = createFileRoute("/sparks/")({
   loader: ({ context: { queryClient } }) => queryClient.ensureQueryData(sparksQueryOptions()),
@@ -11,23 +12,24 @@ export const Route = createFileRoute("/sparks/")({
 
 function SparksIndex() {
   const { data: sparks } = useSuspenseQuery(sparksQueryOptions());
-  const navigate = useNavigate();
 
   return (
-    <Panel title="SPARKS">
-      {sparks.length === 0 ? (
-        <EmptyState label="Aucune Spark pour le moment." icon={<SparksIcon />} />
-      ) : (
-        sparks.map((spark) => (
-          <ListRow
-            key={spark.id}
-            label={spark.name}
-            sub={spark.description}
-            aside={<Badge variant={statusVariant[spark.status]}>{spark.status}</Badge>}
-            onClick={() => navigate({ to: "/sparks/$sparkId", params: { sparkId: spark.id } })}
-          />
-        ))
-      )}
+    <Panel
+      title="Sparks"
+      flush
+      empty={sparks.length === 0 ? { label: "No Spark yet.", icon: <SparksIcon /> } : undefined}
+    >
+      {sparks.map((spark) => (
+        <ListRow
+          key={spark.id}
+          label={spark.name}
+          sub={spark.description}
+          aside={<Tag {...sparkTag[spark.status]}>{spark.status}</Tag>}
+          asChild
+        >
+          <Link to="/sparks/$sparkId" params={{ sparkId: spark.id }} />
+        </ListRow>
+      ))}
     </Panel>
   );
 }

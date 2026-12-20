@@ -1,8 +1,9 @@
-import { Badge, EmptyState, Panel, SparksIcon, Tag } from "@core-nexus/components/ui";
+import { SparksIcon } from "@core-nexus/components/icons/navIcons";
 import { sparkQueryOptions } from "@core-nexus/data/queries";
+import { EmptyState, Panel, Tag } from "@core-nexus/ds";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { statusVariant } from "./variants";
+import { sparkTag } from "./-variants";
 
 export const Route = createFileRoute("/sparks/$sparkId")({
   loader: ({ context: { queryClient }, params: { sparkId } }) =>
@@ -15,18 +16,18 @@ function SparkDetail() {
   const { data: spark } = useSuspenseQuery(sparkQueryOptions(sparkId));
 
   if (!spark) {
-    return <EmptyState label="Spark introuvable." icon={<SparksIcon />} />;
+    return <EmptyState label="Spark not found." icon={<SparksIcon />} />;
   }
 
   return (
     <Panel title={spark.name}>
-      <div className="flex flex-col gap-[0.6rem]">
-        <div className="flex items-center gap-[0.5rem] flex-wrap">
-          <Badge variant={statusVariant[spark.status]}>{spark.status}</Badge>
+      <div className="flex flex-col gap-3 text-[18px] leading-snug">
+        <div className="flex items-center gap-2 flex-wrap">
+          <Tag {...sparkTag[spark.status]}>{spark.status}</Tag>
         </div>
-        <p className="text-text-dim leading-normal">{spark.description}</p>
+        <p>{spark.description}</p>
         {spark.tags.length > 0 && (
-          <div className="flex gap-[0.4rem] flex-wrap">
+          <div className="flex gap-2 flex-wrap">
             {spark.tags.map((tag) => (
               <Tag key={tag}>{tag}</Tag>
             ))}

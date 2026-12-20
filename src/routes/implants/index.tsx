@@ -1,8 +1,9 @@
-import { EmptyState, ImplantsIcon, ListRow, Panel } from "@core-nexus/components/ui";
-import { HexIcon } from "@core-nexus/components/ui/icons/HexIcon";
+import { ImplantIcon } from "@core-nexus/components/ImplantIcon";
+import { ImplantsIcon } from "@core-nexus/components/icons/navIcons";
 import { implantsQueryOptions } from "@core-nexus/data/queries";
+import { ListRow, Panel } from "@core-nexus/ds";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/implants/")({
   loader: ({ context: { queryClient } }) => queryClient.ensureQueryData(implantsQueryOptions()),
@@ -11,25 +12,26 @@ export const Route = createFileRoute("/implants/")({
 
 function ImplantsIndex() {
   const { data: implants } = useSuspenseQuery(implantsQueryOptions());
-  const navigate = useNavigate();
 
   return (
-    <Panel title="IMPLANTS">
-      {implants.length === 0 ? (
-        <EmptyState label="Aucun Implant pour le moment." icon={<ImplantsIcon />} />
-      ) : (
-        implants.map((implant) => (
-          <ListRow
-            key={implant.id}
-            label={implant.name}
-            sub={implant.description}
-            icon={implant.icon ? <HexIcon def={implant.icon} className="w-8 h-8" /> : undefined}
-            onClick={() =>
-              navigate({ to: "/implants/$implantId", params: { implantId: implant.id } })
-            }
-          />
-        ))
-      )}
+    <Panel
+      title="Implants"
+      flush
+      empty={
+        implants.length === 0 ? { label: "No Implant yet.", icon: <ImplantsIcon /> } : undefined
+      }
+    >
+      {implants.map((implant) => (
+        <ListRow
+          key={implant.id}
+          label={implant.name}
+          sub={implant.description}
+          icon={<ImplantIcon icon={implant.icon} box={32} />}
+          asChild
+        >
+          <Link to="/implants/$implantId" params={{ implantId: implant.id }} />
+        </ListRow>
+      ))}
     </Panel>
   );
 }

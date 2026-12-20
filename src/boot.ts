@@ -1,4 +1,6 @@
 const BUILD_ID_KEY = "#core-nexus/build-id";
+// Preferences that survive a new build (the rest of localStorage is cleared).
+const KEPT_KEYS = ["#core-nexus/phosphor"];
 
 async function clearAllCaches(): Promise<void> {
   if (!("caches" in window)) return;
@@ -18,7 +20,9 @@ export async function checkBuildVersion(): Promise<void> {
 
   await clearAllCaches();
   await unregisterServiceWorkers();
+  const kept = KEPT_KEYS.map((key) => [key, localStorage.getItem(key)] as const);
   localStorage.clear();
+  for (const [key, value] of kept) if (value !== null) localStorage.setItem(key, value);
   sessionStorage.clear();
   localStorage.setItem(BUILD_ID_KEY, __BUILD_ID__);
   window.location.reload();

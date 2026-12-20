@@ -1,0 +1,254 @@
+/* `[data-phosphor]`: a part of the page in another phosphor (pixel.ts,
+   applyPixelStyle on an element). The tokens are declared again there, so
+   the dithers and every token made of --ink and --paper are computed from
+   that element's colours, not the root's. */
+:root,
+[data-phosphor] {
+  /* ── Two colors ───────────────────────────────────────────────────────
+     The pixel style knows no other. No gray, no partial transparency, no
+     glow: grays only exist as dithering (below). The values here are the
+     white phosphor; PixelStyle `phosphor` sets others (pixel.ts, PHOSPHORS). */
+  --ink: #000;
+  --paper: #fff;
+
+  /* ── Grid ──────────────────────────────────────────────────────────────
+     One pixel unit. Every dimension of the style is a multiple of it,
+     corners and hatches included. */
+  --px: 4px;
+
+  /* ── Stepped corners ───────────────────────────────────────────────────
+     --r = number of steps per corner (0 = right angle). src/styles/pixel.ts
+     computes --clip-out (silhouette) and --clip-in (inside, offset by one
+     --px) from --r and sets them on the root at startup. The values
+     below are only used before that computation: right angle. */
+  --r: 2;
+  --clip-out: none;
+  --clip-in: inset(var(--px));
+
+  /* ── Hatch — what is locked or disabled ───────────────────────
+     One --paper line of --hatch-w pixels every --hatch-n pixels, on
+     --ink. pixel.ts draws it as a square SVG tile, pixel by pixel, that
+     joins itself exactly (no seam, still or scrolling), according to the
+     type (diagonal, cross, dashes…). The gradient below is only the
+     fallback before that computation.
+     Use in `background`, never in `background-image`. */
+  --hatch-n: 6;
+  --hatch-w: 1;
+  --hatch: repeating-linear-gradient(
+    45deg,
+    var(--paper) 0 calc(var(--px) * var(--hatch-w)),
+    var(--ink) calc(var(--px) * var(--hatch-w)) calc(var(--px) * var(--hatch-n))
+  );
+
+  /* ── Dithers — the only grays ─────────────────────────────────────────────
+     Hard edges (conic-gradient on grid points): no anti-aliasing.
+     Use in `background`.
+     Quadrants of a conic-gradient "from 90deg": 0-25% bottom-right,
+     25-50% bottom-left, 50-75% top-left, 75-100% top-right. */
+  /* 50%: one --px checkerboard. */
+  --dither-50:
+    repeating-conic-gradient(var(--paper) 0 25%, var(--ink) 0 50%) 0 0 / calc(var(--px) * 2)
+    calc(var(--px) * 2);
+  /* Disabled ("not now"): a dotted stroke, one --px lit, one --px off,
+     along the stepped silhouette, each corner and half side phased from its
+     own corner (pixel.ts, dotsStroke: set with --clip-*, on the root and on
+     every frame with a local radius), on a solid ink fill. The checker below
+     is only the fallback before that computation; the label and glyphs in a 50 % screen-pixel dither, a
+     1-bit grey. The hatch is kept for what is locked (a right, a condition). */
+  --dots-stroke:
+    repeating-conic-gradient(var(--paper) 0 25%, transparent 0 50%) 0 0 / calc(var(--px) * 2)
+    calc(var(--px) * 2);
+  --dither-mask: repeating-conic-gradient(#000 0 25%, transparent 0 50%) 0 0 / 2px 2px;
+  /* 25%: one --px lit out of four. */
+  --dither-25:
+    conic-gradient(
+      from 90deg at var(--px) var(--px),
+      var(--ink) 50%,
+      var(--paper) 0 75%,
+      var(--ink) 0
+    )
+    0 0 / calc(var(--px) * 2) calc(var(--px) * 2);
+  /* 75%: three --px lit out of four (the 25% inverted). */
+  --dither-75:
+    conic-gradient(
+      from 90deg at var(--px) var(--px),
+      var(--paper) 50%,
+      var(--ink) 0 75%,
+      var(--paper) 0
+    )
+    0 0 / calc(var(--px) * 2) calc(var(--px) * 2);
+  /* Scanlines, the backdrop of Dialog and Drawer: bricks of dashes in the
+     ground colour, one --px row in three (4 on, 2 off, the next line
+     shifted by 3): they turn off a share of the page's lit pixels, the page
+     steps back. The exact tile is drawn by pixel.ts (scanlines()); this
+     fallback, plain lines one --px in three, only shows before the style
+     is applied. */
+  --scanlines:
+    linear-gradient(to bottom, var(--ink) 0 var(--px), transparent var(--px)) 0 0 / 100%
+    calc(var(--px) * 3) repeat;
+  /* Page background: one screen pixel every four --px, like the mockup. */
+  --dither-page:
+    conic-gradient(from 90deg at 1px 1px, var(--ink) 50%, var(--paper) 0 75%, var(--ink) 0) 0 0 /
+    calc(var(--px) * 4) calc(var(--px) * 4);
+
+  /* ── Motion ─────────────────────────────────────────────────────────────
+     Time is counted in ticks, as space is counted in --px.
+     - 1 tick = 50 ms. Every duration is a whole number of ticks
+       (src/styles/motion.ts holds the same value, TICK_MS, for scripts).
+     - Every animation advances in steps(): no easing, no in-between frame.
+     - Every movement is a whole number of --px.
+     - Opacity is 0 or 1 only: intermediate levels go through the dithers
+       25 / 50 / 75 above.
+     - No blur, no smooth scale.
+     - prefers-reduced-motion: changes are instant. The feedback of an
+       action stays, as a plain inversion flash instead of the hatch wave. */
+  --tick: 50ms;
+  /* Dither fade between pages: total length, out then in. */
+  --fade-ticks: 8;
+  /* Scrolling hatch ("busy"): ticks per one --px step (3 = 150 ms), and
+     direction (1 or -1). The tile size and the step direction come from
+     the hatch type (pixel.ts: --hatch-tile, --hatch-step-x/y). */
+  --hatch-ticks: 3;
+  /* Blinks: a full period in ticks, half on, half off, all or nothing.
+     - blink: the caret and the prompt (20 = 0.5 s on, 0.5 s off);
+     - slow: status indicators, "online" (40 = 1 s on, 1 s off);
+     - fast: an alarm, "error" (8 = 0.2 s on, 0.2 s off). */
+  --blink-ticks: 20;
+  --blink-slow-ticks: 40;
+  --blink-fast-ticks: 8;
+  --hatch-dir: 1;
+  --hatch-tile: 6;
+  --hatch-step-x: 1;
+  --hatch-step-y: 0;
+
+  /* ── Text on a pattern ─────────────────────────────────────────────────
+     THE RULE: a text never sits on a pattern (hatch, still or scrolling,
+     dither, cat-*, a palette fill, the page dither). It sits on a solid band
+     of the surface colour: `pband` (or --label-bg on a button), always with
+     this padding, one --px above and below, two on the sides. */
+  --plabel-pad: var(--px) calc(var(--px) * 2);
+
+  /* ── Input prompt ───────────────────────────────────────────────────
+     Space between the prompt (">" by default, see <Input prompt />) and
+     the text, in --px. */
+  --prompt-gap: 2;
+
+  /* ── Rule ───────────────────────────────────────────────────────────────
+     <Rule />: its defaults (variant, thickness, gap, dash) live in the
+     theme (PixelStyleProvider `rule`, pixelStyle.tsx), its props override
+     them. Running line (animate): ticks per one --px step. */
+  --rule-ticks: 3;
+
+  /* ── Cursors ────────────────────────────────────────────────────────────
+     Pixel art, 16 x 16, drawn as text grids in src/assets/cursors/
+     (node src/assets/cursors/generate.mjs writes the 1x and 2x SVG files).
+     Each token: the pixel image (the browser picks 1x or 2x), its hotspot,
+     then the system cursor as fallback. A one-pixel paper outline keeps
+     the dark cursors readable on ink. */
+  --cursor-default:
+    image-set(url("../assets/cursors/default.svg") 1x, url("../assets/cursors/default@2x.svg") 2x) 0
+    0,
+    default;
+  --cursor-pointer:
+    image-set(url("../assets/cursors/pointer.svg") 1x, url("../assets/cursors/pointer@2x.svg") 2x) 5
+    1,
+    pointer;
+  --cursor-text:
+    image-set(url("../assets/cursors/text.svg") 1x, url("../assets/cursors/text@2x.svg") 2x) 7 8,
+    text;
+  --cursor-not-allowed:
+    image-set(
+      url("../assets/cursors/not-allowed.svg") 1x,
+      url("../assets/cursors/not-allowed@2x.svg") 2x
+    )
+    7 7,
+    not-allowed;
+  --cursor-progress:
+    image-set(url("../assets/cursors/progress.svg") 1x, url("../assets/cursors/progress@2x.svg") 2x)
+    0 0,
+    progress;
+  --cursor-grab:
+    image-set(url("../assets/cursors/grab.svg") 1x, url("../assets/cursors/grab@2x.svg") 2x) 7 7,
+    grab;
+  --cursor-grabbing:
+    image-set(url("../assets/cursors/grabbing.svg") 1x, url("../assets/cursors/grabbing@2x.svg") 2x)
+    7 7,
+    grabbing;
+  --cursor-crosshair:
+    image-set(
+      url("../assets/cursors/crosshair.svg") 1x,
+      url("../assets/cursors/crosshair@2x.svg") 2x
+    )
+    7 7,
+    crosshair;
+
+  /* ── Categorical families ──────────────────────────────────────────────
+     Eight patterns to tell entities apart (series, categories).
+     --cat-1 to --cat-7 are the seven hatch types, set by pixel.ts in
+     this order: diagonal, anti-diagonal, horizontal, vertical, cross,
+     grid, dashes. --cat-8 is the 50% dither.
+     THE ORDER IS THE MECHANISM: slots are assigned from 1 to 8 and never
+     recycled. Use in `background`. */
+  --cat-1: var(--hatch);
+  --cat-2: var(--hatch);
+  --cat-3: var(--hatch);
+  --cat-4: var(--hatch);
+  --cat-5: var(--hatch);
+  --cat-6: var(--hatch);
+  --cat-7: var(--hatch);
+  --cat-8: var(--dither-50);
+
+  /* ── Sigil rarity ───────────────────────────────────────────────────
+     Increasing density: outline only, 25% dither, 50% dither, solid. */
+  --rarity-common: var(--ink);
+  --rarity-rare: var(--dither-25);
+  --rarity-epic: var(--dither-50);
+  --rarity-legendary: var(--paper);
+
+  /* ── Layout ───────────────────────────────────────────────────────────── */
+  /* Top bar: the duck (46 px, one cell per pixel) and two --px of margin
+     on each side. */
+  --topbar-h: 64px;
+  --sidebar-w: 216px;
+  --footer-h: 40px;
+  --content-p: 24px;
+
+  /* ── Easing ───────────────────────────────────────────────────────────── */
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ── TRANSITION — old tokens ─────────────────────────────────────────
+     Mapped onto the two colors so that screens not yet migrated already
+     render in black and white. To be removed at level 10, once no
+     component reads them anymore. */
+  --bg: var(--ink);
+  --surface: var(--ink);
+  --surface-2: var(--ink);
+  --surface-3: var(--ink);
+  --border: var(--paper);
+  --border-hi: var(--paper);
+  --text: var(--paper);
+  --text-dim: var(--paper);
+  --text-faint: var(--paper);
+  --accent: var(--paper);
+  --accent-2: var(--paper);
+  --accent-glow: transparent;
+  --lime: var(--paper);
+  --lime-2: var(--paper);
+  --lime-dark: var(--paper);
+  --lime-dim: transparent;
+  --lime-glow: transparent;
+  --connected: var(--paper);
+  --con-dim: transparent;
+  --connected-glow: transparent;
+  --error: var(--paper);
+  --err-dim: transparent;
+  --warn: var(--paper);
+  --warn-dim: transparent;
+  --purple: var(--paper);
+  --purple-dim: transparent;
+  --grad: linear-gradient(var(--paper), var(--paper));
+
+  /* --font-mono and --font-display are defined in the @theme block of
+     global.css, which exposes them both as Tailwind utilities and as CSS
+     variables. */
+}

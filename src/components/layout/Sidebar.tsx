@@ -1,6 +1,3 @@
-import { asciiFold } from "@core-nexus/utils/asciiFold";
-import { Link } from "@tanstack/react-router";
-import type { ComponentType, ReactElement, SVGProps } from "react";
 import {
   ArchitectesIcon,
   DashboardIcon,
@@ -8,7 +5,9 @@ import {
   ImplantsIcon,
   SigilsIcon,
   SparksIcon,
-} from "../ui/icons";
+} from "@core-nexus/components/icons/navIcons";
+import { Link } from "@tanstack/react-router";
+import type { ComponentType, ReactElement, SVGProps } from "react";
 
 const NAV: {
   section: string;
@@ -23,28 +22,27 @@ const NAV: {
     section: "Navigation",
     items: [
       { to: "/", icon: DashboardIcon, label: "Dashboard", exact: true },
-      { to: "/architects", icon: ArchitectesIcon, label: "Architectes", exact: false },
+      { to: "/architects", icon: ArchitectesIcon, label: "Architects", exact: false },
       { to: "/sparks", icon: SparksIcon, label: "Sparks", exact: false },
       { to: "/implants", icon: ImplantsIcon, label: "Implants", exact: false },
       { to: "/sigils", icon: SigilsIcon, label: "Sigils", exact: false },
-      { to: "/missions", icon: DirectivesIcon, label: "Directives", exact: false },
+      { to: "/directives", icon: DirectivesIcon, label: "Directives", exact: false },
     ],
   },
 ];
 
-/* Les classes border-l-* (longhand) évitent le conflit avec border-* (shorthand) */
+/* Hover, focus and the current page invert the entry (pinv-interactive,
+   on aria-current); the current page also carries the `>` prompt. */
 const navBase =
-  "flex items-center gap-[0.55rem] px-[0.9rem] py-[0.45rem] text-base tracking-wide uppercase text-text-dim no-underline transition-all duration-[0.12s] border-l-[3px] border-l-transparent hover:text-text hover:bg-[rgba(110,180,255,0.04)] hover:border-l-border-hi";
-
-const navActive = `${navBase} text-lime bg-[linear-gradient(90deg,var(--lime-dim),transparent_70%)] border-l-lime hover:text-lime hover:border-l-lime`;
+  "pinv-interactive group flex items-center gap-3 px-4 py-2 text-[18px] leading-none tracking-wide uppercase no-underline text-paper outline-none";
 
 export function Sidebar(): ReactElement {
   return (
-    <nav className="[grid-column:1] [grid-row:2/4] bg-surface border-r border-border overflow-y-auto flex flex-col py-[0.75rem]">
+    <nav className="[grid-column:1] [grid-row:2/4] bg-ink pscroll flex flex-col py-4">
       {NAV.map((group) => (
-        <div key={group.section} className="mb-[0.5rem]">
-          <div className="px-[0.9rem] py-[0.4rem] pb-[0.25rem] font-display text-3xs tracking-ultra uppercase text-text-faint">
-            {asciiFold(group.section)}
+        <div key={group.section} className="mb-2">
+          <div className="px-4 pt-1 pb-3 font-display text-[10px] leading-none tracking-ultra uppercase">
+            {group.section}
           </div>
           {group.items.map((item) => {
             const Icon = item.icon;
@@ -53,10 +51,16 @@ export function Sidebar(): ReactElement {
                 key={item.to}
                 to={item.to}
                 className={navBase}
-                activeProps={{ className: navActive }}
+                activeProps={{ "aria-current": "page" }}
                 activeOptions={{ exact: item.exact }}
               >
-                <Icon className="w-[0.85rem] h-[0.85rem] shrink-0 block" />
+                <span
+                  aria-hidden="true"
+                  className="w-[1ch] hidden group-aria-[current=page]:inline"
+                >
+                  &gt;
+                </span>
+                <Icon className="size-4 shrink-0 block" />
                 {item.label}
               </Link>
             );

@@ -1,0 +1,2 @@
+/* Design system CSS: tokens, primitives, components. Imported once by the app. */
+@import "./styles/global.css";

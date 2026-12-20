@@ -1,0 +1,1279 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+/* ── Tailwind theme ──────────────────────────────────────────────────────── */
+
+@theme {
+  /* Colors — the only two of the pixel style. */
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+
+  /* TRANSITION — aliases of the old tokens, mapped onto ink / paper in
+     tokens.css. To be removed at level 10 along with them. */
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-border: var(--border);
+  --color-border-hi: var(--border-hi);
+  --color-text: var(--text);
+  --color-text-dim: var(--text-dim);
+  --color-text-faint: var(--text-faint);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-accent-glow: var(--accent-glow);
+  --color-lime: var(--lime);
+  --color-lime-2: var(--lime-2);
+  --color-lime-dim: var(--lime-dim);
+  --color-lime-glow: var(--lime-glow);
+  --color-connected: var(--connected);
+  --color-connected-glow: var(--connected-glow);
+  --color-con-dim: var(--con-dim);
+  --color-error: var(--error);
+  --color-err-dim: var(--err-dim);
+  --color-warn: var(--warn);
+  --color-warn-dim: var(--warn-dim);
+  --color-purple: var(--purple);
+  --color-purple-dim: var(--purple-dim);
+
+  /* Spacing — Tailwind multiplies --spacing: `p-3` equals 3 --px, and
+     follows --px when it changes. */
+  --spacing: var(--px);
+
+  /* Typography — single source of truth. The matching @font-face rules,
+     with their `size-adjust`, are declared in tokens.css. */
+  --font-mono: "Nexus Body", monospace;
+  --font-display: "Nexus Display", monospace;
+
+  /* ── Size scale ───────────────────────────────────────────────────
+     These names replace Tailwind's default scale, which no component used.
+     The steps are deliberately short: the root is 20px, so --text-xs is
+     10px. */
+  --text-3xs: 0.4rem;
+  --text-2xs: 0.45rem;
+  --text-xs: 0.5rem;
+  --text-sm: 0.55rem;
+  --text-base: 0.6rem;
+  --text-lg: 0.75rem;
+  --text-xl: 0.9rem;
+  --text-2xl: 1.1rem;
+  --text-3xl: 1.3rem;
+
+  /* ── Letter-spacing scale ─────────────────────────────────────────────
+     Bitmap font capitals need room to breathe; the tightest step already
+     equals Tailwind's `widest`. */
+  --tracking-wide: 0.05em;
+  --tracking-wider: 0.1em;
+  --tracking-widest: 0.15em;
+  --tracking-ultra: 0.2em;
+  --tracking-max: 0.25em;
+
+  /* ── Line-height scale ──────────────────────────────────────────── */
+  --leading-tight: 1.3;
+  --leading-snug: 1.4;
+  --leading-normal: 1.55;
+
+  /* Animations */
+  /* Blinks, in ticks (tokens.css): hidden, not faded, so the element keeps
+     its place. Stopped under reduced motion (one rule, end of file). */
+  --animate-blink: blink calc(var(--tick) * var(--blink-ticks)) steps(1) infinite;
+  --animate-blink-slow: blink calc(var(--tick) * var(--blink-slow-ticks)) steps(1) infinite;
+  --animate-blink-fast: blink calc(var(--tick) * var(--blink-fast-ticks)) steps(1) infinite;
+}
+
+/* ── Content height utility ─────────────────────────────────────────────── */
+
+@utility h-content {
+  height: calc(100dvh - var(--topbar-h) - var(--footer-h) - 2 * var(--content-p));
+}
+
+/* ── Pixel frame — level 1 of the pyramid ──────────────────────────────────
+   Stepped corners, one --px stroke, no anti-aliasing. The frame is painted
+   by the element (--stroke) then covered by a ::before inset by one
+   --px (--fill): the stroke is the difference of the two silhouettes, which
+   pixel.ts computes from --r. All other components compose it.
+
+   --stroke  stroke color                 (default --paper)
+   --fill    fill, color or pattern       (default --ink); written into
+             `background`, so it accepts --hatch, --dither-50, …
+   Inverting a state = swapping --fill and the text color (pframe-inv). */
+
+@utility pframe {
+  position: relative;
+  isolation: isolate;
+  background: var(--stroke, var(--paper));
+  clip-path: var(--clip-out);
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--fill, var(--ink));
+    clip-path: var(--clip-in);
+  }
+}
+
+/* The one inversion of flat elements (rows, nav entries, labels): paper
+   background, ink text and icons (currentColor). `pinv` always;
+   `pinv-interactive` on hover, keyboard focus and the selected states
+   (aria-current, aria-selected, aria-pressed). Attribute selectors weigh
+   (0,2,0): they win over a `text-paper` set on the same element, whatever
+   the order of the classes (a router adds its active classes after). */
+@utility pinv {
+  background-color: var(--paper);
+  color: var(--ink);
+}
+
+@utility pinv-interactive {
+  &:hover,
+  &:focus-visible,
+  &:is([aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-pressed="true"]) {
+    background-color: var(--paper);
+    color: var(--ink);
+  }
+}
+
+/* A label on a solid ink band, legible over a hatch or a dither. Padding
+   stays with the caller. Wraps band by band. */
+/* A solid band under a text on a pattern: THE RULE of tokens.css (--plabel-pad). */
+@utility pband {
+  background-color: var(--ink);
+  color: var(--paper);
+  padding: var(--plabel-pad);
+  box-decoration-break: clone;
+}
+
+/* Labels: the display font, uppercase, wide tracking. One size per role. */
+@utility plabel-xs {
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
+}
+
+@utility plabel-sm {
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
+}
+
+@utility plabel {
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
+}
+
+@utility plabel-lg {
+  font-family: var(--font-display);
+  font-size: 14px;
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
+}
+
+/* Inverted state: paper inside, ink on top. */
+@utility pframe-inv {
+  --fill: var(--paper);
+  color: var(--ink);
+}
+
+/* Silhouette only, no stroke: for a flat fill that must follow the corners. */
+@utility pclip {
+  clip-path: var(--clip-out);
+}
+
+/* ── Button — level 2, composed with `pframe` ───────────────────────────────
+   No order of importance: the shape alone (outline, the default, or bare)
+   and a state. A one --px bottom "lip" that the click presses down.
+   - rest: ink inside, one --px paper stroke and lip;
+   - fill (pbtn-filled, --btn-fill): a palette pattern inside, the label on
+     an ink band (--label-bg) to stay legible;
+   - hover and keyboard focus: solid paper, label inverted;
+   - selected (aria-pressed="true"): solid paper, label inverted, like the
+     selected rows and tabs; it wins over the fill;
+   - disabled ("not now"): dotted stroke, the fill kept (ink, the pattern or
+     the paper of a selected button), label in a 50 % dither;
+   - locked (pbtn-locked, "blocked by a right or a condition"): the hatch,
+     label on ink; it wins over everything but busy;
+   - busy (.pbusy, unlayered, so it wins over these layered rules): the
+     scrolling hatch.
+   The rules are ordered by specificity, each state over the previous ones.
+   The label is always wrapped in a <span> (see Button.tsx). */
+
+@utility pbtn {
+  --fill: var(--ink);
+  --lip: var(--paper);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--px) * 2);
+  min-height: calc(var(--px) * 14);
+  padding: 0 calc(var(--px) * 7) calc(var(--px) * 2);
+  border: 0;
+  color: var(--paper);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: var(--cursor-pointer);
+
+  &::before {
+    box-shadow:
+      inset 0 calc(var(--px) * -1) 0 0 var(--fill),
+      inset 0 calc(var(--px) * -2) 0 0 var(--lip);
+  }
+
+  /* (0,2,0) A palette pattern inside. */
+  &.pbtn-filled {
+    --fill: var(--btn-fill);
+    --label-bg: var(--ink);
+  }
+
+  /* (0,3,0) Hover and keyboard focus: solid paper. */
+  &:is(:hover:not(:disabled), :focus-visible) {
+    --fill: var(--paper);
+    --lip: var(--ink);
+    --label-bg: transparent;
+    color: var(--ink);
+  }
+
+  /* (0,3,0) Selected: solid paper, whatever the fill. */
+  &.pbtn[aria-pressed="true"] {
+    --fill: var(--paper);
+    --lip: var(--ink);
+    --label-bg: transparent;
+    color: var(--ink);
+  }
+
+  &:focus-visible {
+    outline: 0;
+    text-decoration: underline dashed;
+    text-underline-offset: var(--px);
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(var(--px));
+  }
+
+  &:active:not(:disabled)::before {
+    box-shadow: none;
+  }
+
+  /* Flat fill under the label, to set it apart from a pattern (--label-bg). */
+  & > span:not(.pbusy-layer) {
+    background: var(--label-bg, transparent);
+    padding: var(--plabel-pad);
+  }
+
+  /* (0,3,0) Disabled: dotted stroke, no lip, label dithered. */
+  &.pbtn:is(:disabled, [aria-disabled="true"]) {
+    --stroke: var(--dots-stroke);
+    --fill: var(--ink);
+    --lip: transparent;
+    --label-bg: transparent;
+    color: var(--paper);
+    cursor: var(--cursor-not-allowed);
+  }
+
+  /* (0,4,0) Disabled keeps the fill… */
+  &.pbtn.pbtn-filled:is(:disabled, [aria-disabled="true"]) {
+    --fill: var(--btn-fill);
+    --label-bg: var(--ink);
+  }
+
+  /* (0,5,0) …and the selection. */
+  &.pbtn.pbtn[aria-pressed="true"]:is(:disabled, [aria-disabled="true"]) {
+    --fill: var(--paper);
+    --label-bg: transparent;
+    color: var(--ink);
+  }
+
+  &.pbtn:is(:disabled, [aria-disabled="true"])::before {
+    box-shadow: none;
+  }
+
+  &.pbtn:is(:disabled, [aria-disabled="true"]) > span > span {
+    mask: var(--dither-mask);
+  }
+
+  /* (0,5,0), last: locked, the hatch, label on a solid ink band. */
+  &.pbtn.pbtn.pbtn-locked:is(:disabled, [aria-disabled="true"]) {
+    --stroke: var(--paper);
+    --fill: var(--hatch);
+    --label-bg: var(--ink);
+    color: var(--paper);
+  }
+
+  &.pbtn.pbtn-locked:is(:disabled, [aria-disabled="true"]) > span > span {
+    mask: none;
+  }
+}
+
+/* Bare: no visible stroke or lip at rest. For the secondary actions of a
+   row (close, clear). Stroke and lip are the ground colour (--ink), not
+   transparent: over a pattern (the page dither) the button keeps a solid
+   ground on its whole clickable area, cut by the same silhouette as the
+   outline. Hover, focus and selected: solid paper, lip included. */
+@utility pbtn-bare {
+  &.pbtn {
+    --stroke: var(--ink);
+    --lip: var(--ink);
+  }
+
+  &.pbtn:is(:hover:not(:disabled), :focus-visible, [aria-pressed="true"]) {
+    --lip: var(--paper);
+  }
+
+  /* Disabled, still bare: no dotted stroke. */
+  &.pbtn.pbtn:is(:disabled, [aria-disabled="true"]) {
+    --stroke: var(--ink);
+  }
+}
+
+/* Compact — level 2b. */
+@utility pbtn-mini {
+  &.pbtn {
+    min-height: calc(var(--px) * 8);
+    padding: 0 calc(var(--px) * 3) calc(var(--px) * 2);
+  }
+}
+
+/* ── Input — level 3, composed with `pframe` ────────────────────────────────
+   `>` prompt, block caret (useBlockCaret) that inverts the covered letter.
+   Focus inverts the whole input; an error shakes it. */
+
+@utility pinput {
+  /* Text colour of the field, as a token: the autofill rules repaint with it. */
+  --input-text: var(--paper);
+  display: flex;
+  align-items: center;
+  /* Space after the prompt; the caret and suffix keep it too. */
+  gap: calc(var(--px) * var(--prompt-gap));
+  min-height: calc(var(--px) * 14);
+  padding: 0 calc(var(--px) * 4);
+  font-family: var(--font-mono);
+  font-size: 19px;
+
+  &:focus-within {
+    --fill: var(--paper);
+    --caret-ink: var(--ink);
+    --input-text: var(--ink);
+    color: var(--ink);
+  }
+
+  /* The block caret only lives on a focused input. placeCaret() hides it on
+     blur too; this rule does not wait for the event. */
+  &:not(:focus-within) .pcaret {
+    display: none;
+  }
+
+  /* The input and its placeholder overlay share one grid cell. Not
+     positioned: the block caret measures against the frame. */
+  & .pfield {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    align-items: center;
+  }
+
+  & input {
+    width: 100%;
+    min-width: 0;
+    background: transparent;
+    border: 0;
+    outline: 0;
+    color: inherit;
+    font: inherit;
+    caret-color: transparent;
+  }
+
+  & input::placeholder {
+    color: inherit;
+    opacity: 0.45;
+  }
+
+  /* The overlay draws the placeholder (pph): the native one stays for
+     assistive tech, transparent. */
+  & .pfield:has(.pph) input::placeholder {
+    color: transparent;
+  }
+
+  &.pinput-error {
+    animation: shake 0.3s steps(3) 1;
+  }
+
+  /* Disabled: dotted stroke, text, placeholder and prompt in a 50 % dither,
+     no block caret (useBlockCaret). */
+  &:has(input:disabled) {
+    --stroke: var(--dots-stroke);
+    --fill: var(--ink);
+    color: var(--paper);
+  }
+
+  &:has(input:disabled) > :not(.pcaret) {
+    mask: var(--dither-mask);
+  }
+
+  &:has(input:disabled) input::placeholder {
+    opacity: 1;
+  }
+}
+
+/* The select (Select.tsx): the Input's frame, the native control made bare,
+   a chevron after it. The open list is the platform's, in phosphor colours. */
+@utility pselect {
+  & select {
+    flex: 1;
+    min-width: 0;
+    appearance: none;
+    background: transparent;
+    border: 0;
+    outline: 0;
+    color: inherit;
+    font: inherit;
+    cursor: var(--cursor-pointer);
+  }
+
+  & option {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  &:has(select:disabled) {
+    --stroke: var(--dots-stroke);
+    --fill: var(--ink);
+    color: var(--paper);
+  }
+
+  &:has(select:disabled) > * {
+    mask: var(--dither-mask);
+  }
+}
+
+/* Browser autofill (Chrome/Edge :-webkit-autofill, Firefox :autofill) paints
+   the input pale yellow or blue: an imposed background that no `background`
+   overrides. It is covered by a solid inset shadow in the frame's fill, the
+   text and caret are set back to the token, and the long transition is a
+   safety net for the background itself. The input then melts into the frame.
+   Kept as separate rules: a selector list with an unknown pseudo-class would
+   be dropped whole. The `autofill-start` animation only exists so that
+   useBlockCaret hears `animationstart` and re-measures: the browser fills
+   the field without an `input` event. */
+.pinput input:-webkit-autofill,
+.pinput input:-webkit-autofill:hover,
+.pinput input:-webkit-autofill:focus,
+.pinput input:-webkit-autofill:active,
+.ptextarea textarea:-webkit-autofill,
+.ptextarea textarea:-webkit-autofill:hover,
+.ptextarea textarea:-webkit-autofill:focus,
+.ptextarea textarea:-webkit-autofill:active {
+  -webkit-text-fill-color: var(--input-text);
+  caret-color: transparent;
+  box-shadow: inset 0 0 0 100vmax var(--fill, var(--ink));
+  transition: background-color 600000s 0s;
+  animation: autofill-start 1ms;
+}
+
+.pinput input:autofill,
+.ptextarea textarea:autofill {
+  -webkit-text-fill-color: var(--input-text);
+  caret-color: transparent;
+  box-shadow: inset 0 0 0 100vmax var(--fill, var(--ink));
+  transition: background-color 600000s 0s;
+  animation: autofill-start 1ms;
+}
+
+@keyframes autofill-start {
+  from {
+    outline-color: transparent;
+  }
+  to {
+    outline-color: transparent;
+  }
+}
+
+/* A discreet 1-bit mark that the browser filled the field: a dotted line
+   along the bottom, inside the stroke. No colour, no background. */
+.pinput:has(input:-webkit-autofill)::after {
+  content: "";
+  position: absolute;
+  inset: auto calc(var(--px) * 3) calc(var(--px) * 2);
+  height: var(--px);
+  background: repeating-linear-gradient(
+    90deg,
+    var(--input-text) 0 var(--px),
+    transparent 0 calc(var(--px) * 2)
+  );
+  pointer-events: none;
+}
+
+.pinput:has(input:autofill)::after {
+  content: "";
+  position: absolute;
+  inset: auto calc(var(--px) * 3) calc(var(--px) * 2);
+  height: var(--px);
+  background: repeating-linear-gradient(
+    90deg,
+    var(--input-text) 0 var(--px),
+    transparent 0 calc(var(--px) * 2)
+  );
+  pointer-events: none;
+}
+
+/* Multi-line field (<Textarea>): the Input frame, the same focus
+   inversion, disabled and read-only states. The native caret is kept, in
+   the token colour: the block caret measures one line only. */
+@utility ptextarea {
+  --input-text: var(--paper);
+  display: grid;
+  padding: calc(var(--px) * 3) calc(var(--px) * 4);
+  font-family: var(--font-mono);
+  font-size: 19px;
+  line-height: 1.15;
+
+  &:focus-within:not(:has(textarea:read-only)) {
+    --fill: var(--paper);
+    --input-text: var(--ink);
+    color: var(--ink);
+  }
+
+  & .pfield {
+    display: grid;
+    align-items: start;
+  }
+
+  & textarea {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    outline: 0;
+    color: inherit;
+    font: inherit;
+    line-height: inherit;
+    caret-color: currentColor;
+    resize: none;
+  }
+
+  & textarea::placeholder {
+    color: transparent;
+  }
+
+  /* resize="vertical": the grip drawn in 1-bit (Chromium; Firefox keeps
+     its own). */
+  &.ptextarea-resize textarea {
+    resize: vertical;
+  }
+
+  & textarea::-webkit-resizer {
+    background:
+      linear-gradient(135deg, transparent 50%, currentColor 50%) no-repeat 100% 100% /
+      calc(var(--px) * 2) calc(var(--px) * 2);
+  }
+
+  /* mono: code and JSON, no wrapping, two-space tabs. */
+  &.ptextarea-mono textarea {
+    white-space: pre;
+    overflow-wrap: normal;
+    overflow-x: auto;
+    tab-size: 2;
+  }
+
+  &.pinput-error {
+    animation: shake 0.3s steps(3) 1;
+  }
+
+  &:has(textarea:disabled) {
+    --stroke: var(--dots-stroke);
+    --fill: var(--ink);
+    color: var(--paper);
+    cursor: not-allowed;
+  }
+
+  &:has(textarea:disabled) > * {
+    mask: var(--dither-mask);
+  }
+
+  /* Read-only: solid frame, no inversion; the text can be selected. */
+  &:has(textarea:read-only:not(:disabled)) {
+    --stroke: var(--paper);
+  }
+}
+
+/* Placeholder overlay (Input, Textarea): the placeholder text, in the 50 %
+   dither (the DS grey, which ::placeholder cannot take), optionally typed
+   or glitched (placeholderEffect). It shares the field's grid cell, takes
+   no click, and goes as soon as the field holds a value: typed, set by
+   React or autofilled (:placeholder-shown, :autofill). On focus the
+   animation gives way to the plain text, so the block caret of Input
+   inverts its real first letter. */
+.pph {
+  pointer-events: none;
+  white-space: pre-wrap;
+  mask: var(--dither-mask);
+  overflow: hidden;
+}
+
+.pfield > * {
+  grid-area: 1 / 1;
+}
+
+.pfield > :not(:placeholder-shown) ~ .pph {
+  display: none;
+}
+
+.pfield > :-webkit-autofill ~ .pph {
+  display: none;
+}
+
+.pfield > :autofill ~ .pph {
+  display: none;
+}
+
+.pph-still {
+  display: none;
+}
+
+.pph:not(:has(.pph-live)) .pph-still,
+.pfield > :focus ~ .pph .pph-still {
+  display: inline;
+}
+
+.pfield > :focus ~ .pph .pph-live {
+  display: none;
+}
+
+/* Square ghost icon button (<IconButton>): inherits its colour and fill, a
+   one --px frame in currentColor on hover and keyboard focus. */
+@utility piconbtn {
+  /* No --fill of its own: it inherits the one of its container (an Input
+     turns paper on focus), so only the stroke shows on hover. At rest the
+     stroke is that same fill, not transparent: over a pattern (the page
+     dither) the button keeps a solid ground up to its edge. */
+  --stroke: var(--fill, var(--ink));
+  /* Not inherited from a busy or locked container. */
+  --label-bg: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: calc(var(--px) * 8);
+  height: calc(var(--px) * 8);
+  color: inherit;
+  cursor: pointer;
+
+  /* The icon on its band (--label-bg): ink over a fill pattern. */
+  & > * {
+    background: var(--label-bg, transparent);
+  }
+
+  /* Always stroked (variant outline). */
+  &.piconbtn-outline {
+    --stroke: currentColor;
+  }
+
+  /* A palette pattern inside; the icon on an ink square, to stay legible. */
+  &.piconbtn-filled {
+    --fill: var(--btn-fill);
+    --label-bg: var(--ink);
+    --stroke: currentColor;
+  }
+
+  &:is(:hover:not(:disabled), :focus-visible) {
+    --stroke: currentColor;
+    outline: none;
+  }
+
+  /* Selected: solid paper, icon inverted, as on Button. */
+  &.piconbtn[aria-pressed="true"] {
+    --fill: var(--paper);
+    --stroke: var(--paper);
+    --label-bg: transparent;
+    color: var(--ink);
+  }
+
+  &:disabled > * {
+    mask: var(--dither-mask);
+  }
+}
+
+/* Blinking prompt (<Input promptBlink />): the caret's blink. Kept lit
+   under reduced motion. */
+.prompt-blink {
+  animation: var(--animate-blink);
+}
+
+/* Block caret: absolutely positioned by placeCaret(). */
+@utility pcaret {
+  position: absolute;
+  top: 0;
+  left: 0;
+  min-width: var(--px);
+  background: var(--caret-ink);
+  color: var(--fill, var(--ink));
+  font: inherit;
+  white-space: pre;
+  text-align: center;
+  pointer-events: none;
+  /* A marker, not an animation: it keeps blinking under reduced motion. */
+  animation: var(--animate-blink);
+}
+
+@keyframes blink {
+  50% {
+    visibility: hidden;
+  }
+}
+
+@keyframes shake {
+  0% {
+    transform: translateX(calc(var(--px) * -2));
+  }
+  50% {
+    transform: translateX(calc(var(--px) * 2));
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* TRANSITION — the old bevels now follow the staircase. To be removed
+   at level 10, once no component uses them anymore. */
+/* ── Reset & base ────────────────────────────────────────────────────────── */
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    color: var(--paper);
+    font-family: var(--font-mono);
+    font-size: 20px;
+    line-height: 1.5;
+  }
+
+  /* Dithered background: the only allowed "gray" is a dither. */
+  html {
+    background: var(--dither-page);
+    background-color: var(--ink);
+    background-attachment: fixed;
+  }
+
+  /* Both fonts are bitmaps: smoothing blurs the grid. */
+  body {
+    -webkit-font-smoothing: none;
+  }
+
+  img,
+  svg {
+    image-rendering: pixelated;
+  }
+
+  ::selection {
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  a:hover {
+    color: var(--accent-2);
+  }
+
+  button {
+    font-family: var(--font-mono);
+    cursor: var(--cursor-pointer);
+  }
+
+  input,
+  textarea {
+    font-family: var(--font-mono);
+  }
+}
+
+/* ── Scrollbars ────────────────────────────────────────────────────────────
+   Pixel scrollbar: 2 --px wide, the track in the page dither, a solid paper
+   thumb with square corners (scrollbar pseudo-elements take no clip-path).
+   Chromium and WebKit only: there, setting scrollbar-color would disable
+   these rules, so the standard properties are the Firefox fallback only.
+   Under forced colors the system scrollbar comes back. Scrolling containers
+   take `pscroll`: a stable gutter and a gap, so the bar never touches nor
+   cuts a frame. */
+@media not (forced-colors: active) {
+  ::-webkit-scrollbar {
+    width: calc(var(--px) * 2);
+    height: calc(var(--px) * 2);
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--dither-page);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--paper);
+    border-radius: 0;
+  }
+
+  ::-webkit-scrollbar-corner {
+    background: var(--ink);
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--paper) var(--ink);
+    }
+  }
+}
+
+@utility pscroll {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding-right: calc(var(--px) * 2);
+}
+
+/* ── Collections (DataGrid, DataList) ──────────────────────────────────────
+   pzebra: every other row on the page dither (fixed, its dots line up with
+   the page); a row the pointer inverts drops it. pcolsep: a dotted column
+   separator on the left edge of a cell, one --px lit out of two, in the
+   text colour so it follows an inverted row. */
+@utility pzebra {
+  background: var(--dither-page) fixed;
+
+  &.pinv-interactive:hover {
+    background: var(--paper);
+  }
+}
+
+@utility pcolsep {
+  background:
+    repeating-linear-gradient(180deg, currentColor 0 var(--px), transparent 0 calc(var(--px) * 2)) 0
+    0 / var(--px) 100% no-repeat;
+}
+
+/* Dither fade-in of a panel that opens (Tabs.Panel): the dither-in steps,
+   one tick per level. Off under reduced motion. */
+.pdither-in {
+  animation: dither-in calc(var(--tick) * var(--fade-ticks) / 2) step-end both;
+}
+
+/* Dither fade-out, the mirror (Dialog, Drawer, Toast closing). */
+.pdither-out {
+  animation: dither-out calc(var(--tick) * var(--fade-ticks) / 2) step-end both;
+}
+
+/* Modal <dialog> (Dialog, Drawer): the element is the whole viewport, in the
+   top layer, transparent; its first child is the backdrop (the 50 % dither,
+   drawn here rather than on ::backdrop, which does not inherit the tokens
+   in every browser), the panel sits on top. */
+.pmodal {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--paper);
+  overflow: hidden;
+
+  &::backdrop {
+    background: transparent;
+  }
+}
+
+/* ── Motion ────────────────────────────────────────────────────────────────
+   Rules in tokens.css: ticks, steps, whole --px, opacity 0 or 1. */
+
+/* 1. Dither fade between pages (View Transitions API, started by the
+   router). The page content carries view-transition-name: main (a name Biome
+   accepts in these selectors). The
+   leaving page is masked by ever sparser dithers (75 → 50 → 25 → 0 % of
+   its pixels), then the new one by ever denser ones: the page background
+   shows through, one tick per level. A luminance mask reads the white
+   pixels of the dithers as visible, the black ones as hidden: the masks
+   are drawn in black and white (--fade-mask-*), not in the phosphor,
+   whose "paper" is dark on a light ground and would invert the fade.
+   `ditherTransition(update, { whole: true })` sets data-fade="whole" on
+   the root for the time of the fade: the whole page fades (a change of
+   phosphor), not only the content named main. */
+:root {
+  --fade-mask-50:
+    repeating-conic-gradient(#fff 0 25%, #000 0 50%) 0 0 / calc(var(--px) * 2) calc(var(--px) * 2);
+  --fade-mask-25:
+    conic-gradient(from 90deg at var(--px) var(--px), #000 50%, #fff 0 75%, #000 0) 0 0 /
+    calc(var(--px) * 2) calc(var(--px) * 2);
+  --fade-mask-75:
+    conic-gradient(from 90deg at var(--px) var(--px), #fff 50%, #000 0 75%, #fff 0) 0 0 /
+    calc(var(--px) * 2) calc(var(--px) * 2);
+}
+
+:root[data-fade="whole"]::view-transition-old(root) {
+  animation: dither-out calc(var(--tick) * var(--fade-ticks) / 2) step-end both;
+}
+
+:root[data-fade="whole"]::view-transition-new(root) {
+  animation: dither-in calc(var(--tick) * var(--fade-ticks) / 2) step-end
+    calc(var(--tick) * var(--fade-ticks) / 2) both;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(main) {
+  animation-duration: calc(var(--tick) * var(--fade-ticks));
+}
+
+::view-transition-old(main) {
+  animation: dither-out calc(var(--tick) * var(--fade-ticks) / 2) step-end both;
+}
+
+::view-transition-new(main) {
+  animation: dither-in calc(var(--tick) * var(--fade-ticks) / 2) step-end
+    calc(var(--tick) * var(--fade-ticks) / 2) both;
+}
+
+@keyframes dither-out {
+  0% {
+    mask: var(--fade-mask-75) luminance;
+  }
+  25% {
+    mask: var(--fade-mask-50) luminance;
+  }
+  50% {
+    mask: var(--fade-mask-25) luminance;
+  }
+  75%,
+  100% {
+    mask: linear-gradient(#000, #000) luminance;
+  }
+}
+
+@keyframes dither-in {
+  0% {
+    mask: linear-gradient(#000, #000) luminance;
+  }
+  25% {
+    mask: var(--fade-mask-25) luminance;
+  }
+  50% {
+    mask: var(--fade-mask-50) luminance;
+  }
+  75% {
+    mask: var(--fade-mask-75) luminance;
+  }
+  100% {
+    mask: none;
+  }
+}
+
+/* 4. Scrolling hatch: the "in progress" state of a frame. Same spacing and
+   thickness as the still hatch (--hatch-busy). Its tile is a square of --hatch-tile
+   pixels that joins itself exactly; it moves by
+   one --px per step (a step every --hatch-ticks ticks), along the step that
+   moves every line of its type, and loops after exactly one tile: no seam,
+   no half pixel. All its layers share one origin (top-left of the frame). */
+/* `pbusy` is not a stand-alone class: it is set by Frame (and Button,
+   through Frame) with `busy`, which also renders the running layer
+   (.pbusy-layer) that draws the hatch. On its own it only gives the solid
+   fill, the band and the colours: use <Frame busy>, never class="pbusy". */
+.pbusy {
+  /* The hatch is drawn by the running layer (.pbusy-layer) over this solid
+     fill: a still hatch under it would show through its gaps. */
+  --fill: var(--ink);
+  --label-bg: var(--ink);
+  color: var(--paper);
+}
+
+/* A busy button is aria-disabled, but not "not now": a solid stroke and a
+   plain label on its band, not the dotted stroke and the dithered label. */
+.pbtn.pbusy {
+  --stroke: var(--paper);
+}
+
+.pbtn.pbusy > span > span {
+  mask: none;
+}
+
+/* ── Running patterns: composited, not repainted ─────────────────────────
+   A running pattern (busy hatch, <Rule animate />) is painted once, on a
+   ::before larger than its box by one period on every side, and moved by
+   translate() in steps of one --px, a step every --run-ticks ticks. After
+   one period it is back on the same pixels: no seam, no half pixel. The
+   box clips it (overflow, and its clip-path where it has one) and contains
+   its paint. A transform does not repaint: the compositor moves the layer.
+   The pattern's origin stays on the box's top-left, the layer starting a
+   whole number of periods before it.
+   Variables: --run-bg (the pattern), --run-len (the period), --run-x and
+   --run-y (direction, -1, 0 or 1), --run-ticks. */
+.hatch-run,
+.pbusy-strip,
+.pbusy-layer,
+.rule-run-x,
+.rule-run-y {
+  overflow: hidden;
+  contain: paint;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: calc(var(--run-len) * -1);
+    background: var(--run-bg);
+    animation: run-shift calc(var(--tick) * var(--run-ticks) * var(--run-steps))
+      steps(var(--run-steps)) infinite;
+  }
+}
+
+.hatch-run,
+.rule-run-x,
+.rule-run-y {
+  position: relative;
+}
+
+/* The busy hatch: same spacing and thickness as the still hatch
+   (--hatch-busy), a square tile of --hatch-tile --px that joins itself,
+   moving along the step that moves every line of its type. */
+.hatch-run,
+.pbusy-strip,
+.pbusy-layer {
+  --run-bg: var(--hatch-busy, var(--hatch));
+  --run-len: calc(var(--hatch-tile) * var(--px));
+  --run-steps: var(--hatch-tile);
+  --run-ticks: var(--hatch-ticks);
+  --run-x: calc(var(--hatch-dir) * var(--hatch-step-x));
+  --run-y: calc(var(--hatch-dir) * var(--hatch-step-y));
+}
+
+/* Busy frame (Frame busy, Button busy): the layer inside the stroke. */
+.pbusy-layer {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: var(--clip-in);
+  pointer-events: none;
+}
+
+/* Hatched strip under a panel header, inside the stroke. */
+.pbusy-strip {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  clip-path: var(--clip-in);
+}
+
+/* Running rule (<Rule animate />): the dots or dashes move by one --px per
+   step, a step every --rule-ticks ticks, and loop after one period
+   (--rule-period, in --px, set by Rule with --run-bg). */
+.rule-run-x,
+.rule-run-y {
+  --run-len: calc(var(--rule-period) * var(--px));
+  --run-steps: var(--rule-period);
+  --run-ticks: var(--rule-ticks);
+}
+
+.rule-run-x {
+  --run-x: 1;
+  --run-y: 0;
+}
+
+.rule-run-y {
+  --run-x: 0;
+  --run-y: 1;
+}
+
+@keyframes run-shift {
+  to {
+    transform: translate(calc(var(--run-x) * var(--run-len)), calc(var(--run-y) * var(--run-len)));
+  }
+}
+
+/* Ring film strips (RingStrip: CountdownRing, the default Loader): the
+   strip moves up one frame per step; a transform, run by the compositor.
+   --strip-frames comes inline. */
+
+/* Loader: n frames, one per tick, round and round. */
+.pring-loop {
+  animation-name: pring-loop;
+  animation-timing-function: steps(var(--strip-frames));
+  animation-iteration-count: infinite;
+}
+
+@keyframes pring-loop {
+  to {
+    transform: translateY(-100%);
+  }
+}
+
+/* Countdown: n + 1 frames over the count, held on the last one. */
+.pring-count {
+  animation-name: pring-count;
+  animation-timing-function: steps(calc(var(--strip-frames) - 1), jump-end);
+  animation-fill-mode: forwards;
+}
+
+@keyframes pring-count {
+  to {
+    transform: translateY(calc(-100% + 100% / var(--strip-frames)));
+  }
+}
+
+.pring-paused {
+  animation-play-state: paused;
+}
+
+/* The one reduced-motion rule of the design system: every decorative
+   animation stops on its resting frame (a blinking indicator stays lit).
+   The block caret keeps blinking: it is a marker. Scripts ask
+   reducedMotion() (motion.ts). */
+@media (prefers-reduced-motion: reduce) {
+  .prompt-blink,
+  .animate-blink,
+  .animate-blink-slow,
+  .animate-blink-fast,
+  .rule-run-x::before,
+  .rule-run-y::before,
+  .hatch-run::before,
+  .pbusy-strip::before,
+  .pbusy-layer::before,
+  .pring-loop,
+  .pdither-in,
+  .pdither-out,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    /* biome-ignore lint/complexity/noImportantStyles: neutralizing animations
+       declared elsewhere requires !important under prefers-reduced-motion. */
+    animation: none !important;
+  }
+
+  /* The count still runs (it fires onDone), on a still ring: full. */
+  .pring-count {
+    animation-name: pring-still;
+  }
+
+  .pring-count.pring-fill {
+    animation-name: pring-full;
+  }
+}
+
+@keyframes pring-still {
+  from,
+  to {
+    transform: none;
+  }
+}
+
+@keyframes pring-full {
+  from,
+  to {
+    transform: translateY(calc(-100% + 100% / var(--strip-frames)));
+  }
+}
+
+/* ── Cursors ───────────────────────────────────────────────────────────────
+   Tokens in tokens.css. Unlayered, so they win over the cursor-* utilities. */
+html,
+.cursor-default {
+  cursor: var(--cursor-default);
+}
+
+a[href],
+button,
+summary,
+[role="button"],
+label[for],
+.cursor-pointer {
+  cursor: var(--cursor-pointer);
+}
+
+input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"]),
+textarea,
+[contenteditable="true"],
+.cursor-text {
+  cursor: var(--cursor-text);
+}
+
+.cursor-grab {
+  cursor: var(--cursor-grab);
+}
+
+.cursor-grabbing,
+.cursor-grab:active {
+  cursor: var(--cursor-grabbing);
+}
+
+/* Drawing on a grid (the Pixel Forge pencil). */
+.cursor-crosshair {
+  cursor: var(--cursor-crosshair);
+}
+
+/* Busy: the scrolling hatch. */
+[aria-busy="true"],
+.pbusy {
+  cursor: var(--cursor-progress);
+}
+
+/* Disabled and locked: the hatch. Also on everything inside (a button's
+   label, the prompt and padding of a disabled input, the buttons of a
+   disabled fieldset), and above a link or a text input: the :is() takes the
+   specificity of its strongest selector (0,2,0), which beats `a[href]` and
+   `input:not(…)`. No disabled control uses pointer-events: none, or the
+   cursor would not show: `disabled` alone blocks the interaction. */
+:is(
+  :disabled,
+  :disabled *,
+  [aria-disabled="true"],
+  [aria-disabled="true"] *,
+  .pinput:has(input:disabled),
+  .pinput:has(input:disabled) *,
+  .cursor-not-allowed
+) {
+  cursor: var(--cursor-not-allowed);
+}
+
+/* System cursors: Storybook's "Cursor: system" switch, and forced colors,
+   where the system knows best what is readable. */
+:root.cursor-system {
+  --cursor-default: default;
+  --cursor-pointer: pointer;
+  --cursor-text: text;
+  --cursor-not-allowed: not-allowed;
+  --cursor-progress: progress;
+  --cursor-grab: grab;
+  --cursor-grabbing: grabbing;
+  --cursor-crosshair: crosshair;
+}
+
+@media (forced-colors: active) {
+  :root {
+    --cursor-default: default;
+    --cursor-pointer: pointer;
+    --cursor-text: text;
+    --cursor-not-allowed: not-allowed;
+    --cursor-progress: progress;
+    --cursor-grab: grab;
+    --cursor-grabbing: grabbing;
+    --cursor-crosshair: crosshair;
+  }
+}

@@ -12,11 +12,16 @@ export interface UserEntry {
   wrappedMasterKey: string;
 }
 
-export async function getVaultFromEntry(entry: UserEntry, password: string): Promise<AESVault> {
+/** The user's RSA pair, its private key unlocked by the password. */
+export async function unlockKeyPair(entry: UserEntry, password: string): Promise<RSAKeyPair> {
   const pair = await RSAKeyPair.fromPublicKey(entry.publicKey);
   await pair.unlockPrivateKey(
     { salt: entry.salt, iv: entry.iv, wrappedKey: entry.encryptedPrivateKey },
     password,
   );
-  return pair.unwrapKey(entry.wrappedMasterKey);
+  return pair;
+}
+
+export async function getVaultFromEntry(entry: UserEntry, password: string): Promise<AESVault> {
+  return (await unlockKeyPair(entry, password)).unwrapKey(entry.wrappedMasterKey);
 }

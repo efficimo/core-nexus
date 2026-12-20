@@ -1,0 +1,348 @@
+/**
+ * The shared engine of Dialog and Drawer: a native <dialog> opened with
+ * showModal() (top layer, the rest of the page inert, focus kept inside,
+ * Escape), its open state controlled or not, the backdrop, the closing fade
+ * and the parts (Title, Body, Actions, Close) with their ids wired to
+ * aria-labelledby and aria-describedby. Internal: the DS exports Dialog and
+ * Drawer.
+ */
+import {
+  createContext,
+  type ReactElement,
+  type ReactNode,
+  type RefObject,
+  type SyntheticEvent,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { reducedMotion } from "../../styles/motion";
+import { cx } from "../../utils/cx";
+import { Button } from "../Button";
+import { IconButton } from "../IconButton";
+import { ICONS } from "../icons/icons";
+import { PixelIcon } from "../icons/PixelIcon";
+import { Rule } from "../Rule";
+import { ToneMark, toneInverted } from "../tone";
+
+export const MODAL_ROLES = ["dialog", "alertdialog"] as const;
+export type ModalRole = (typeof MODAL_ROLES)[number];
+export const MODAL_TONES = ["default", "info", "warning", "error", "danger"] as const;
+export type ModalTone = (typeof MODAL_TONES)[number];
+
+/** The open state, controlled (`open`) or not (`defaultOpen`). */
+export type OpenStateProps = {
+  /** Controlled: shown or not. */
+  open?: boolean;
+  /** Uncontrolled: shown at first. */
+  defaultOpen?: boolean;
+  /** Every request to open or close: Escape, backdrop, a Close part. */
+  onOpenChange?: (open: boolean) => void;
+};
+
+export type ModalProps = OpenStateProps & {
+  /** "alertdialog" for a confirmation that interrupts; implied by tone "danger". */
+  role?: ModalRole;
+  /**
+   * Escape and a click on the backdrop close it (default). `false`: only an
+   * explicit action does (a Close part, or `open` set to false).
+   */
+  dismissible?: boolean;
+  /**
+   * The gravity (tone.tsx): "warning", the sign in outline and "!" before the
+   * title; "error" and "danger", the sign filled, "!!", the title inverted.
+   * "danger" is a destructive confirmation: alertdialog, focus on cancel.
+   */
+  tone?: ModalTone;
+  /** Title, Body, Actions. */
+  children: ReactNode;
+};
+
+export function useOpenState({ open, defaultOpen = false, onOpenChange }: OpenStateProps) {
+  const [inner, setInner] = useState(defaultOpen);
+  const controlled = open !== undefined;
+  const value = controlled ? open : inner;
+  const set = useCallback(
+    (next: boolean) => {
+      if (!controlled) setInner(next);
+      onOpenChange?.(next);
+    },
+    [controlled, onOpenChange],
+  );
+  return [value, set] as const;
+}
+
+type ModalContextValue = {
+  titleId: string;
+  bodyId: string;
+  tone: ModalTone;
+  close: () => void;
+  /** The Close part marked as the cancel action: the first focus of a danger modal. */
+  cancelRef: RefObject<HTMLButtonElement | null>;
+};
+
+const ModalContext = createContext<ModalContextValue | null>(null);
+
+function useModal(part: string): ModalContextValue {
+  const ctx = useContext(ModalContext);
+  if (!ctx) throw new Error(`${part} must be inside a Dialog or a Drawer`);
+  return ctx;
+}
+
+/** Phases of the shell: shown, closing (the fade plays), closed. */
+type Phase = "open" | "closing" | "closed";
+
+type ShellProps = Omit<ModalProps, keyof OpenStateProps> & {
+  isOpen: boolean;
+  setOpen: (open: boolean) => void;
+  /**
+   * The panel: the parts are inside. `onEntered` must be called once its
+   * entrance is over (focus is set then); `leaving` is true during the exit.
+   */
+  panel: (args: { onEntered: () => void; leaving: boolean; children: ReactNode }) => ReactNode;
+  /**
+   * The exit of the panel; resolves when it is over. Default: the dither
+   * fade of the whole dialog.
+   */
+  exit?: (dialog: HTMLDialogElement) => Promise<void>;
+};
+
+/** The dither fade-out of an element, as a promise; at once under reduced motion. */
+export function ditherOut(el: HTMLElement): Promise<void> {
+  if (reducedMotion()) return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = (e: AnimationEvent) => {
+      if (e.target !== el) return;
+      el.removeEventListener("animationend", done);
+      el.classList.remove("pdither-out");
+      resolve();
+    };
+    el.addEventListener("animationend", done);
+    el.classList.add("pdither-out");
+  });
+}
+
+export function ModalShell({
+  isOpen,
+  setOpen,
+  role,
+  dismissible = true,
+  tone = "default",
+  panel,
+  exit,
+  children,
+}: ShellProps): ReactElement {
+  const ref = useRef<HTMLDialogElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const trigger = useRef<Element | null>(null);
+  const [phase, setPhase] = useState<Phase>("closed");
+  const id = useId();
+  const titleId = `${id}-title`;
+  const bodyId = `${id}-body`;
+
+  // Opening: into the top layer at once; the panel plays its entrance and
+  // calls onEntered. Closing: the exit plays, then the dialog leaves the top
+  // layer and the focus goes back to what opened it.
+  // The exit runs to its end once started: a ref, not the effect's cleanup
+  // (the phase change re-runs the effect).
+  const leaving = useRef(false);
+  const exitRef = useRef(exit);
+  exitRef.current = exit;
+  const openRef = useRef(isOpen);
+  openRef.current = isOpen;
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (isOpen && !dialog.open) {
+      trigger.current = document.activeElement;
+      dialog.showModal();
+      setPhase("open");
+      return;
+    }
+    if (!isOpen && dialog.open && !leaving.current) {
+      leaving.current = true;
+      setPhase("closing");
+      (exitRef.current ?? ditherOut)(dialog).then(() => {
+        leaving.current = false;
+        // Opened again during the exit: it stays (the entrance is not replayed).
+        if (openRef.current) {
+          setPhase("open");
+          return;
+        }
+        if (dialog.open) dialog.close();
+        setPhase("closed");
+        const back = trigger.current;
+        if (back instanceof HTMLElement && back.isConnected) back.focus();
+      });
+    }
+  }, [isOpen]);
+
+  // Unmounted while open: leave the top layer.
+  useEffect(
+    () => () => {
+      if (ref.current?.open) ref.current.close();
+    },
+    [],
+  );
+
+  const close = useCallback(() => setOpen(false), [setOpen]);
+
+  // Once the panel is in: the cancel action for a danger modal, else the
+  // first field or button of the body, else the panel itself.
+  const onEntered = useCallback(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (tone === "danger" && cancelRef.current) {
+      cancelRef.current.focus();
+      return;
+    }
+    const first = dialog.querySelector<HTMLElement>(
+      "[autofocus], input, select, textarea, button:not([disabled]), [href], [tabindex]:not([tabindex='-1'])",
+    );
+    (first ?? dialog).focus();
+  }, [tone]);
+
+  const onCancel = (e: SyntheticEvent<HTMLDialogElement>) => {
+    // Escape: the shell closes with its exit, or not at all.
+    e.preventDefault();
+    if (dismissible) close();
+  };
+
+  // Closed by the browser on its own (a second Escape that the platform does
+  // not let us cancel): keep the state in step.
+  const onClose = () => {
+    if (isOpen) setOpen(false);
+    setPhase("closed");
+  };
+
+  const alert = role === "alertdialog" || tone === "danger";
+  return (
+    <ModalContext.Provider value={{ titleId, bodyId, tone, close, cancelRef }}>
+      <dialog
+        ref={ref}
+        className="pmodal"
+        role={alert ? "alertdialog" : undefined}
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={bodyId}
+        onCancel={onCancel}
+        onClose={onClose}
+      >
+        {phase !== "closed" && (
+          <>
+            {/* The backdrop: scanlines over the page, fading in through the
+                dither; a click closes. */}
+            <div
+              aria-hidden="true"
+              className="pdither-in absolute inset-0"
+              style={{ background: "var(--scanlines)" }}
+              onClick={dismissible ? close : undefined}
+            />
+            {panel({
+              onEntered,
+              leaving: phase === "closing",
+              children,
+            })}
+          </>
+        )}
+      </dialog>
+    </ModalContext.Provider>
+  );
+}
+
+/* ── Parts ─────────────────────────────────────────────────────────────── */
+
+/**
+ * The title: after the ">" prompt. A gravity puts its mark before it (the
+ * sign, "!" or "!!", the hidden label); error and danger invert the row
+ * (paper), merging into the frame's stroke.
+ */
+export function ModalTitle({
+  children,
+  closable = false,
+}: {
+  children: ReactNode;
+  /**
+   * A cross at the right of the title closes the window: for a window
+   * without a cancel action, where a "Close" button would read as an
+   * action on what it shows (closing an issue…).
+   */
+  closable?: boolean;
+}): ReactElement {
+  const { titleId, tone, close } = useModal("Title");
+  const gravity = tone === "default" ? undefined : tone;
+  return (
+    <div className="shrink-0">
+      <div className={cx("flex items-center gap-3 px-5 py-4", toneInverted(gravity) && "pinv")}>
+        <span aria-hidden="true">&gt;</span>
+        <h2
+          id={titleId}
+          className="flex min-w-0 flex-1 items-center gap-3 text-[20px] leading-tight"
+        >
+          {gravity && <ToneMark tone={gravity} />}
+          <span className="min-w-0">{children}</span>
+        </h2>
+        {closable && (
+          <IconButton aria-label="Close" onClick={close} className="shrink-0 self-start">
+            <PixelIcon def={ICONS.x} scale={4} />
+          </IconButton>
+        )}
+      </div>
+      <Rule variant="solid" semantic={false} />
+    </div>
+  );
+}
+
+/** The body: what the dialog says (aria-describedby). Scrolls when long. */
+export function ModalBody({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}): ReactElement {
+  const { bodyId } = useModal("Body");
+  return (
+    <div id={bodyId} className={cx("pscroll min-h-0 flex-1 px-5 py-4", className)}>
+      {children}
+    </div>
+  );
+}
+
+/** The actions, aligned right; the main one is a solid Button. */
+export function ModalActions({ children }: { children: ReactNode }): ReactElement {
+  return (
+    <div className="flex shrink-0 flex-wrap items-center justify-end gap-3 px-5 py-4">
+      {children}
+    </div>
+  );
+}
+
+/**
+ * A button that closes: the cancel action (outline). In a danger modal it
+ * takes the first focus. `onClick` runs before the closing.
+ */
+export function ModalClose({
+  children = "Cancel",
+  onClick,
+}: {
+  children?: ReactNode;
+  onClick?: () => void;
+}): ReactElement {
+  const { close, cancelRef } = useModal("Close");
+  return (
+    <Button
+      ref={cancelRef}
+      onClick={() => {
+        onClick?.();
+        close();
+      }}
+    >
+      {children}
+    </Button>
+  );
+}

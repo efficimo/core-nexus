@@ -1,0 +1,1 @@
+export { RarityBadge } from "./RarityBadge";

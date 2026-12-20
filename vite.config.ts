@@ -5,8 +5,45 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import { VitePWA } from "vite-plugin-pwa";
 import path from "path";
 import { copyFileSync } from "fs";
+import { PHOSPHORS, type Phosphor } from "./src/ds/styles/phosphors";
+import { phosphorBootScript } from "./src/store/phosphorBoot";
 
 const base = process.env.VITE_BASE_PATH || "/";
+
+/**
+ * The web app manifest in a phosphor: its colours, its icons (white at the
+ * root, the others under icons/<phosphor>/, scripts/gen-icons.mjs). White
+ * is manifest.webmanifest (vite-plugin-pwa); the others are written next to
+ * it as manifest-<phosphor>.webmanifest, and the page points at the one of
+ * the stored phosphor (phosphorBoot.ts). One `id` for all: switching the
+ * phosphor updates the installed app, it does not make another one.
+ */
+function manifest(phosphor: Phosphor) {
+  const dir = phosphor === "white" ? "" : `icons/${phosphor}/`;
+  const { ink } = PHOSPHORS[phosphor];
+  return {
+    id: base,
+    name: "Core Nexus",
+    short_name: "CoreNexus",
+    description: "Pixel Architect dashboard",
+    theme_color: ink,
+    background_color: ink,
+    display: "standalone" as const,
+    start_url: base,
+    scope: base,
+    icons: [
+      { src: `${dir}pwa-64x64.png`, sizes: "64x64", type: "image/png" },
+      { src: `${dir}pwa-192x192.png`, sizes: "192x192", type: "image/png" },
+      { src: `${dir}pwa-512x512.png`, sizes: "512x512", type: "image/png" },
+      {
+        src: `${dir}maskable-icon-512x512.png`,
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "maskable",
+      },
+    ],
+  };
+}
 
 export default defineConfig({
   base,
@@ -22,28 +59,9 @@ export default defineConfig({
       registerType: "autoUpdate",
       injectRegister: "auto",
       base,
-      manifest: {
-        name: "Core Nexus",
-        short_name: "CoreNexus",
-        description: "Tableau de bord Pixel Architect",
-        theme_color: "#050a11",
-        background_color: "#050a11",
-        display: "standalone",
-        start_url: base,
-        icons: [
-          { src: "pwa-64x64.png", sizes: "64x64", type: "image/png" },
-          { src: "pwa-192x192.png", sizes: "192x192", type: "image/png" },
-          { src: "pwa-512x512.png", sizes: "512x512", type: "image/png" },
-          {
-            src: "maskable-icon-512x512.png",
-            sizes: "512x512",
-            type: "image/png",
-            purpose: "maskable",
-          },
-        ],
-      },
+      manifest: manifest("white"),
       workbox: {
-        globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
+        globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2,webmanifest}"],
         runtimeCaching: [
           {
             urlPattern: /\/data\/.*/i,
@@ -59,6 +77,28 @@ export default defineConfig({
         ],
       },
     }),
+    {
+      // The manifests of the other phosphors, next to manifest.webmanifest.
+      name: "phosphor-manifests",
+      apply: "build",
+      generateBundle() {
+        for (const phosphor of Object.keys(PHOSPHORS) as Phosphor[]) {
+          if (phosphor === "white") continue;
+          this.emitFile({
+            type: "asset",
+            fileName: `manifest-${phosphor}.webmanifest`,
+            source: JSON.stringify(manifest(phosphor)),
+          });
+        }
+      },
+    },
+    {
+      // The stored phosphor on <html> before the first render (no flash).
+      name: "phosphor-boot",
+      transformIndexHtml: () => [
+        { tag: "script", children: phosphorBootScript(), injectTo: "head" },
+      ],
+    },
     {
       name: "copy-404",
       closeBundle() {
