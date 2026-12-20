@@ -17,6 +17,7 @@ import { EyeIcon, EyeOffIcon } from "./icons/EyeIcon";
 import { Frame } from "./primitives/Frame";
 import { Placeholder, type PlaceholderEffectProps } from "./primitives/Placeholder";
 import { placeCaret, useBlockCaret } from "./useBlockCaret";
+import { useShake } from "./useShake";
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "size"> &
   PlaceholderEffectProps & {
@@ -30,11 +31,14 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "size"> &
     promptGap?: number;
     /** The prompt blinks, one tick lit, one off… Off by default. */
     promptBlink?: boolean;
+    /** Invalid: aria-invalid (the Field message says why). */
+    invalid?: boolean;
     /**
-     * Marks the input as errored: it shakes on every change of this
-     * value (pass a counter to replay the shake).
+     * Replays the error shake each time this value changes (a counter of
+     * failed attempts). Independent of `invalid`: a field can be invalid
+     * without shaking.
      */
-    error?: boolean | number;
+    shakeKey?: number | string;
     /** End of the input: unit, action… */
     suffix?: ReactNode;
     /**
@@ -55,7 +59,8 @@ export function Input({
   prompt = true,
   promptGap,
   promptBlink,
-  error,
+  invalid,
+  shakeKey,
   suffix,
   revealable,
   className,
@@ -85,14 +90,7 @@ export function Input({
     if (inputRef.current && caretRef.current) placeCaret(inputRef.current, caretRef.current);
   }, [rest.value, type, rest.disabled, rest.readOnly]);
 
-  // Replays the shake on every new error, without remounting the input.
-  useLayoutEffect(() => {
-    const box = boxRef.current;
-    if (!box || !error) return;
-    box.classList.remove("pinput-error");
-    void box.offsetWidth;
-    box.classList.add("pinput-error");
-  }, [error]);
+  useShake(boxRef, shakeKey);
 
   return (
     <Frame
@@ -123,7 +121,7 @@ export function Input({
           {...a11y}
           id={inputId}
           type={type}
-          aria-invalid={error || a11y["aria-invalid"] ? true : undefined}
+          aria-invalid={invalid || a11y["aria-invalid"] ? true : undefined}
         />
         {rest.placeholder && (
           <Placeholder

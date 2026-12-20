@@ -1,8 +1,8 @@
 import { sparkQueryOptions } from "@core-nexus/data/queries";
-import { Badge, EmptyState, Panel, SparksIcon, Tag } from "@core-nexus/ds";
+import { EmptyState, Panel, SparksIcon, Tag } from "@core-nexus/ds";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { statusVariant } from "./-variants";
+import { sparkTag } from "./-variants";
 
 export const Route = createFileRoute("/sparks/$sparkId")({
   loader: ({ context: { queryClient }, params: { sparkId } }) =>
@@ -22,7 +22,7 @@ function SparkDetail() {
     <Panel title={spark.name}>
       <div className="flex flex-col gap-3 text-[18px] leading-snug">
         <div className="flex items-center gap-2 flex-wrap">
-          <Badge variant={statusVariant[spark.status]}>{spark.status}</Badge>
+          <Tag {...sparkTag[spark.status]}>{spark.status}</Tag>
         </div>
         <p>{spark.description}</p>
         {spark.tags.length > 0 && (

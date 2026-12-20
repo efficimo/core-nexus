@@ -1,6 +1,7 @@
 import type { ReactElement, ReactNode } from "react";
 import { cx } from "../utils/cx";
 import { Frame } from "./primitives/Frame";
+import { PixelGlyph } from "./primitives/PixelGlyph";
 
 type Props = {
   label: string;
@@ -20,7 +21,12 @@ type Props = {
  * The dither is fixed to the viewport like the page's, so its dots line up
  * with the ones around the frame. The hatch stays for locked and error states.
  */
-export function EmptyState({ label, icon = "◈", radius, bare }: Props): ReactElement {
+export function EmptyState({
+  label,
+  icon = <PixelGlyph glyph="diamond" cell={4} />,
+  radius,
+  bare,
+}: Props): ReactElement {
   const content = (
     <>
       <span className="pband p-2 size-12 flex items-center justify-center text-[28px]">{icon}</span>

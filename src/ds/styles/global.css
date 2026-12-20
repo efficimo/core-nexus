@@ -74,81 +74,11 @@
   --leading-normal: 1.55;
 
   /* Animations */
-  --animate-panel-in: panel-in 0.35s var(--ease) both;
-  --animate-dot-pulse: dot-pulse 2s ease-in-out infinite;
-  --animate-dot-blink: dot-blink 0.6s ease-in-out infinite;
   /* Blinks, in ticks (tokens.css): hidden, not faded, so the element keeps
      its place. Stopped under reduced motion (one rule, end of file). */
   --animate-blink: blink calc(var(--tick) * var(--blink-ticks)) steps(1) infinite;
   --animate-blink-slow: blink calc(var(--tick) * var(--blink-slow-ticks)) steps(1) infinite;
   --animate-blink-fast: blink calc(var(--tick) * var(--blink-fast-ticks)) steps(1) infinite;
-  --animate-fade-in: fade-in 0.3s var(--ease) both;
-  --animate-page-enter: page-enter 0.35s var(--ease) both;
-  --animate-page-scan: page-scan 2.5s linear infinite;
-
-  @keyframes panel-in {
-    from {
-      opacity: 0;
-      transform: translateY(8px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  @keyframes dot-pulse {
-    0%,
-    100% {
-      opacity: 1;
-      transform: scale(1);
-    }
-    50% {
-      opacity: 0.6;
-      transform: scale(0.85);
-    }
-  }
-
-  @keyframes dot-blink {
-    0%,
-    100% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.15;
-    }
-  }
-
-  @keyframes fade-in {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-
-  @keyframes page-enter {
-    from {
-      opacity: 0;
-      transform: translateY(6px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  @keyframes page-scan {
-    from {
-      transform: translateY(0);
-      opacity: 0.9;
-    }
-    to {
-      transform: translateY(calc(100vh - var(--topbar-h)));
-      opacity: 0;
-    }
-  }
 
   --animate-drag-float: drag-float 0.7s ease-in-out infinite alternate;
   --animate-drop-pulse: drop-pulse 0.55s ease-in-out infinite alternate;
@@ -181,31 +111,6 @@
     }
     50% {
       stroke-opacity: 0.85;
-    }
-  }
-
-  --animate-shell-enter: shell-enter 1.3s ease both;
-  --animate-shell-scan: shell-scan 1.3s ease both;
-
-  @keyframes shell-enter {
-    from {
-      opacity: 0;
-      transform: translateY(16px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  @keyframes shell-scan {
-    from {
-      transform: translateY(0);
-      opacity: 1;
-    }
-    to {
-      transform: translateY(calc(100vh - var(--topbar-h)));
-      opacity: 0;
     }
   }
 }
@@ -816,18 +721,6 @@
 
 /* TRANSITION — the old bevels now follow the staircase. To be removed
    at level 10, once no component uses them anymore. */
-@utility cut-sm {
-  clip-path: var(--clip-out);
-}
-
-@utility cut {
-  clip-path: var(--clip-out);
-}
-
-@utility cut-lg {
-  clip-path: var(--clip-out);
-}
-
 /* ── Reset & base ────────────────────────────────────────────────────────── */
 
 @layer base {
@@ -930,63 +823,6 @@
   overflow-y: auto;
   scrollbar-gutter: stable;
   padding-right: calc(var(--px) * 2);
-}
-
-/* ── Panel — frame with a gradient border ─────────────────────────────────────────
-   The one-pixel border is obtained with a frame filled with the gradient,
-   over which an inset opaque background is laid: `border-image` does not
-   survive the `clip-path` that draws the beveled corners. */
-
-.hud-frame {
-  padding: 1px;
-  background: var(--grad);
-}
-
-.hud-frame.panel-accent {
-  background: linear-gradient(115deg, var(--accent), var(--accent-2));
-}
-.hud-frame.panel-success {
-  background: linear-gradient(115deg, var(--lime), var(--lime-2));
-}
-.hud-frame.panel-error {
-  background: linear-gradient(115deg, var(--error), #ff7a9c);
-}
-.hud-frame.panel-warn {
-  background: linear-gradient(115deg, var(--warn), #ffd27a);
-}
-.hud-frame.panel-disabled {
-  background: var(--border);
-  opacity: 0.45;
-}
-
-.hud-inner {
-  height: 100%;
-  background: var(--surface);
-}
-
-/* Corner bracket — on the bottom-right corner only: the top-left corner
-   is occupied by the panel header. */
-.hud-bracket::after {
-  content: "";
-  position: absolute;
-  right: 6px;
-  bottom: 6px;
-  width: 14px;
-  height: 14px;
-  border-right: 2px solid var(--lime);
-  border-bottom: 2px solid var(--lime);
-  pointer-events: none;
-}
-
-.panel-body:empty {
-  height: 5rem;
-  background: repeating-linear-gradient(
-    -45deg,
-    transparent,
-    transparent 6px,
-    rgba(110, 180, 255, 0.05) 6px,
-    rgba(110, 180, 255, 0.05) 7px
-  );
 }
 
 /* ── Pixel duck loaders ─────────────────────────────────────────────────
@@ -1128,21 +964,21 @@
    one --px per step (a step every --hatch-ticks ticks), along the step that
    moves every line of its type, and loops after exactly one tile: no seam,
    no half pixel. All its layers share one origin (top-left of the frame). */
-.busy {
+.pbusy {
   --fill: var(--hatch-busy, var(--hatch));
   --label-bg: var(--ink);
   color: var(--paper);
 }
 
-.busy::before,
-.busy-strip,
+.pbusy::before,
+.pbusy-strip,
 .hatch-run {
   animation: hatch-scroll calc(var(--tick) * var(--hatch-ticks) * var(--hatch-tile))
     steps(var(--hatch-tile)) infinite;
 }
 
 /* Hatched strip under a panel header, inside the stroke. */
-.busy-strip {
+.pbusy-strip {
   position: absolute;
   inset: 0 0 auto;
   z-index: -1;
@@ -1204,8 +1040,8 @@
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*),
-  .busy::before,
-  .busy-strip {
+  .pbusy::before,
+  .pbusy-strip {
     /* biome-ignore lint/complexity/noImportantStyles: neutralizing animations
        declared elsewhere requires !important under prefers-reduced-motion. */
     animation: none !important;
@@ -1246,7 +1082,7 @@ textarea,
 
 /* Busy: the scrolling hatch. */
 [aria-busy="true"],
-.busy {
+.pbusy {
   cursor: var(--cursor-progress);
 }
 

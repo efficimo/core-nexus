@@ -1,6 +1,6 @@
 import { RarityBadge } from "@core-nexus/components/domain";
 import { architectQueryOptions, sigilsByArchitectQueryOptions } from "@core-nexus/data/queries";
-import { ArchitectesIcon, Badge, EmptyState, ListRow, Panel, Tag } from "@core-nexus/ds";
+import { ArchitectesIcon, EmptyState, ListRow, Panel, Tag } from "@core-nexus/ds";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 
@@ -24,11 +24,11 @@ function ArchitectDetail() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Panel title={architect.name} variant="accent">
+      <Panel title={architect.name} highlighted>
         <div className="flex flex-col gap-3 text-[18px] leading-snug">
           <div className="flex items-center gap-2 flex-wrap">
-            <Badge variant="accent">{architect.class}</Badge>
-            <Badge>Niveau {architect.level}</Badge>
+            <Tag>{architect.class}</Tag>
+            <Tag variant="outline">Niveau {architect.level}</Tag>
           </div>
           <p className="italic">{architect.title}</p>
           <p>{architect.lore}</p>

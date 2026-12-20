@@ -2,7 +2,8 @@ import { type CSSProperties, type ReactElement, useMemo } from "react";
 import { cx } from "../utils/cx";
 import { DUCK_BRAIN, DUCK_CELLS, DUCK_OUTLINE_PATH } from "./icons/duckPixels";
 
-export type DuckLoaderVariant = "brain" | "glitch";
+export const DUCK_LOADER_VARIANTS = ["brain", "glitch"] as const;
+export type DuckLoaderVariant = (typeof DUCK_LOADER_VARIANTS)[number];
 
 type Props = {
   /**

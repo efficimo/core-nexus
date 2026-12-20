@@ -133,7 +133,7 @@ function MissionsPage() {
   }
 
   return (
-    <div className="grid [grid-template-rows:auto_1fr] [grid-template-columns:240px_1fr_260px] gap-y-[0.75rem] gap-x-4 h-full overflow-hidden">
+    <div className="grid [grid-template-rows:auto_1fr] [grid-template-columns:280px_1fr_320px] gap-y-[0.75rem] gap-x-4 h-full overflow-hidden">
       <div className="[grid-column:1/-1] flex items-end justify-between">
         <div className="flex flex-col gap-[0.15rem]">
           <span className="font-mono text-xs tracking-max text-text-faint">GALACTIC MAP</span>

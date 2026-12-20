@@ -1,5 +1,6 @@
+import { Button, ListRow, Panel, PixelGlyph } from "@core-nexus/ds";
 import type { Epic } from "@core-nexus/types/mission";
-import type { CSSProperties } from "react";
+import type { ReactElement } from "react";
 import { EPICS_PAGE_SIZE } from "./config";
 
 interface Props {
@@ -12,6 +13,9 @@ interface Props {
   onSelect: (epic: Epic | null) => void;
 }
 
+/** Reserves the height of a pager button, so the list does not jump. */
+const PAGER_SPACER = <div aria-hidden="true" className="h-8" />;
+
 export function EpicPanel({
   epics,
   startIndex,
@@ -20,107 +24,83 @@ export function EpicPanel({
   onHover,
   selectedEpicId,
   onSelect,
-}: Props) {
+}: Props): ReactElement {
   const hasPagination = epics.length > EPICS_PAGE_SIZE;
   const displayed = hasPagination ? epics.slice(startIndex, startIndex + EPICS_PAGE_SIZE) : epics;
   const nextCount = Math.max(0, epics.length - startIndex - EPICS_PAGE_SIZE);
 
   return (
-    <div className="relative bg-surface border border-border-hi [clip-path:polygon(0_0,calc(100%-14px)_0,100%_14px,100%_100%,14px_100%,0_calc(100%-14px))] p-[0.8rem_0.9rem] flex flex-col gap-[0.35rem]">
-      <div className="absolute top-0 right-0 w-[26px] h-[26px] bg-border-hi [clip-path:polygon(100%_0,100%_100%,0_0)] pointer-events-none" />
+    <Panel title={`Campaign fronts · ${epics.length}`} flush>
+      {hasPagination && (
+        <div className="px-3 pb-2">
+          {startIndex > 0 ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="w-full"
+              onClick={() => onStartIndexChange(Math.max(0, startIndex - EPICS_PAGE_SIZE))}
+            >
+              <span className="inline-flex items-center gap-2">
+                <PixelGlyph glyph="up" />
+                {startIndex} previous front{startIndex > 1 ? "s" : ""}
+              </span>
+            </Button>
+          ) : (
+            PAGER_SPACER
+          )}
+        </div>
+      )}
 
-      <div className="flex items-center justify-between pb-[0.4rem] border-b border-border mb-[0.05rem]">
-        <span className="font-mono text-2xs tracking-ultra text-text-faint">CAMPAIGN FRONTS</span>
-        <span className="font-display text-lg font-bold text-accent leading-none">
-          {epics.length}
-        </span>
-      </div>
-
-      {hasPagination &&
-        (startIndex > 0 ? (
-          <button
-            type="button"
-            className="group flex items-center gap-[0.4rem] bg-surface-2 border border-border px-[0.5rem] py-[0.28rem] cursor-pointer [clip-path:polygon(0_0,calc(100%-4px)_0,100%_4px,100%_100%,4px_100%,0_calc(100%-4px))] transition-[border-color,background] duration-150 w-full hover:bg-[var(--accent-glow)] hover:border-[rgba(46,155,255,0.45)]"
-            onClick={() => onStartIndexChange(Math.max(0, startIndex - EPICS_PAGE_SIZE))}
-          >
-            <span className="font-mono text-xs text-text-faint leading-none shrink-0 transition-colors duration-150 group-hover:text-accent">
-              ▲
-            </span>
-            <span className="font-mono text-2xs tracking-wider text-text-faint flex-1 text-center whitespace-nowrap">
-              {startIndex} PREVIOUS FRONT{startIndex > 1 ? "S" : ""}
-            </span>
-          </button>
-        ) : (
-          <div className="h-[1.55rem]" />
-        ))}
-
-      <div className="flex flex-col gap-[0.1rem]">
+      <div>
         {displayed.map((epic) => {
           const active = epic.missions.filter((m) => !m.integrated).length;
-          const isActive = hoveredEpicId === epic.id || selectedEpicId === epic.id;
           const isSel = selectedEpicId === epic.id;
+          // Highlighted from the map: inverted like a hover; the selection
+          // also carries the `>` prompt.
+          const isHovered = hoveredEpicId === epic.id;
           return (
-            <button
+            <ListRow
               key={epic.id}
-              type="button"
-              className="flex items-start gap-[0.45rem] px-[0.45rem] py-[0.3rem] bg-transparent border border-transparent cursor-pointer text-left transition-[background,border-color] duration-150 [clip-path:polygon(0_0,calc(100%-5px)_0,100%_5px,100%_100%,5px_100%,0_calc(100%-5px))] w-full"
-              style={
-                {
-                  "--epic-color": epic.color,
-                  ...(isSel
-                    ? {
-                        background: "color-mix(in srgb, var(--epic-color) 16%, transparent)",
-                        borderColor: "color-mix(in srgb, var(--epic-color) 55%, transparent)",
-                      }
-                    : isActive
-                      ? {
-                          background: "color-mix(in srgb, var(--epic-color) 10%, transparent)",
-                          borderColor: "color-mix(in srgb, var(--epic-color) 30%, transparent)",
-                        }
-                      : {}),
-                } as CSSProperties
+              label={epic.title}
+              icon={
+                // The front's current colour attribution, kept until its
+                // pattern is settled.
+                <span
+                  aria-hidden="true"
+                  className="block size-3"
+                  style={{ background: epic.color }}
+                />
               }
+              aside={active > 0 ? <span className="font-display">{active}</span> : undefined}
+              active={isSel}
+              className={isHovered && !isSel ? "pinv" : undefined}
+              onClick={() => onSelect(isSel ? null : epic)}
               onMouseEnter={() => onHover(epic.id)}
               onMouseLeave={() => onHover(null)}
-              onClick={() => onSelect(isSel ? null : epic)}
-            >
-              <span
-                className="w-[6px] h-[6px] rounded-[1px] [transform:rotate(45deg)] shrink-0 mt-[0.2rem]"
-                style={{ background: epic.color }}
-              />
-              <span className="font-display text-sm font-bold tracking-wider text-text leading-snug flex-1 line-clamp-2 text-left">
-                {epic.title}
-              </span>
-              {active > 0 && (
-                <span
-                  className="font-mono text-2xs tracking-wide font-semibold shrink-0 opacity-80 mt-[0.15rem]"
-                  style={{ color: epic.color }}
-                >
-                  {active}
-                </span>
-              )}
-            </button>
+            />
           );
         })}
       </div>
 
-      {hasPagination &&
-        (nextCount > 0 ? (
-          <button
-            type="button"
-            className="group flex items-center gap-[0.4rem] bg-surface-2 border border-border px-[0.5rem] py-[0.28rem] cursor-pointer [clip-path:polygon(0_0,calc(100%-4px)_0,100%_4px,100%_100%,4px_100%,0_calc(100%-4px))] transition-[border-color,background] duration-150 w-full hover:bg-[var(--accent-glow)] hover:border-[rgba(46,155,255,0.45)]"
-            onClick={() => onStartIndexChange(startIndex + EPICS_PAGE_SIZE)}
-          >
-            <span className="font-mono text-2xs tracking-wider text-text-faint flex-1 text-center whitespace-nowrap">
-              {nextCount} NEXT FRONT{nextCount > 1 ? "S" : ""}
-            </span>
-            <span className="font-mono text-xs text-text-faint leading-none shrink-0 transition-colors duration-150 group-hover:text-accent">
-              ▼
-            </span>
-          </button>
-        ) : (
-          <div className="h-[1.55rem]" />
-        ))}
-    </div>
+      {hasPagination && (
+        <div className="px-3 pt-2 pb-3">
+          {nextCount > 0 ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="w-full"
+              onClick={() => onStartIndexChange(startIndex + EPICS_PAGE_SIZE)}
+            >
+              <span className="inline-flex items-center gap-2">
+                {nextCount} next front{nextCount > 1 ? "s" : ""}
+                <PixelGlyph glyph="down" />
+              </span>
+            </Button>
+          ) : (
+            PAGER_SPACER
+          )}
+        </div>
+      )}
+    </Panel>
   );
 }

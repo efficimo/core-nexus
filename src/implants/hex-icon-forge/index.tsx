@@ -4,7 +4,7 @@ import {
   Field,
   Panel,
   type PointId,
-  Slider,
+  Stepper,
   Textarea,
   ToggleGroup,
 } from "@core-nexus/ds";
@@ -195,7 +195,7 @@ export default function HexIconForge(): ReactElement {
   return (
     <div className="grid [grid-template-columns:1fr_300px] gap-4 p-4 h-content overflow-hidden">
       <div className="overflow-hidden min-h-0">
-        <Panel title="Reference grid" fill className="h-full">
+        <Panel title="Reference grid" grow className="h-full">
           <svg
             viewBox="0 0 20 20"
             /* Capped: stretched to the full panel height, a 20-unit grid
@@ -377,7 +377,7 @@ export default function HexIconForge(): ReactElement {
                   <Button
                     key={m}
                     size="sm"
-                    variant={mode === m ? "primary" : "default"}
+                    variant={mode === m ? "solid" : "outline"}
                     onClick={() => changeMode(m)}
                   >
                     {m === "line" ? "Line" : m === "polygon" ? "Polygon" : "Circle"}
@@ -388,7 +388,8 @@ export default function HexIconForge(): ReactElement {
 
             {mode && mode !== "circle" && (
               <Field label="Stroke opacity">
-                <Slider
+                <Stepper
+                  label="Stroke opacity"
                   min={0.1}
                   max={1}
                   step={0.1}
@@ -404,7 +405,14 @@ export default function HexIconForge(): ReactElement {
 
             {mode === "circle" && (
               <Field label="Radius">
-                <Slider min={0.3} max={7} step={0.05} value={circleR} onChange={setCircleR} />
+                <Stepper
+                  label="Radius"
+                  min={0.3}
+                  max={7}
+                  step={0.05}
+                  value={circleR}
+                  onChange={setCircleR}
+                />
               </Field>
             )}
 
@@ -414,7 +422,7 @@ export default function HexIconForge(): ReactElement {
               </Field>
             )}
 
-            <Button variant="primary" disabled={!canCreate} onClick={createShape}>
+            <Button variant="solid" disabled={!canCreate} onClick={createShape}>
               + Add shape
             </Button>
           </div>
@@ -468,7 +476,7 @@ export default function HexIconForge(): ReactElement {
               </div>
             ))}
           </div>
-          <Button variant="primary" disabled={shapes.length === 0} onClick={copyJson}>
+          <Button variant="solid" disabled={shapes.length === 0} onClick={copyJson}>
             {copiedJson ? "✓ Copied!" : "Copy JSON"}
           </Button>
         </Panel>
@@ -478,7 +486,7 @@ export default function HexIconForge(): ReactElement {
             <Field label="Icon JSON" error={jsonError ? "Invalid JSON" : undefined}>
               <Textarea
                 mono
-                error={jsonError}
+                invalid={jsonError}
                 rows={4}
                 resize="vertical"
                 placeholder='{ "shapes": [...] }'

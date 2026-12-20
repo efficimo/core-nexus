@@ -1,7 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Fragment } from "react";
 import { RULE_DEFAULTS } from "../styles/pixelStyle";
-import { RULE_VARIANTS, Rule, type RuleOrientation, type RuleVariant } from "./Rule";
+import {
+  RULE_ORIENTATIONS,
+  RULE_VARIANTS,
+  Rule,
+  type RuleOrientation,
+  type RuleVariant,
+} from "./Rule";
 import { SectionTitle } from "./SectionTitle";
 
 type Args = {
@@ -26,7 +32,7 @@ const meta = {
   },
   argTypes: {
     variant: { control: "inline-radio", options: VARIANTS },
-    orientation: { control: "inline-radio", options: ["horizontal", "vertical"] },
+    orientation: { control: "inline-radio", options: RULE_ORIENTATIONS },
     thickness: { control: { type: "range", min: 1, max: 8, step: 1 }, description: "In --px" },
     gap: { control: { type: "range", min: 1, max: 8, step: 1 }, description: "In --px" },
     dash: { control: { type: "range", min: 1, max: 12, step: 1 }, description: "In --px" },

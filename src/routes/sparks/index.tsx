@@ -1,8 +1,8 @@
 import { sparksQueryOptions } from "@core-nexus/data/queries";
-import { Badge, ListRow, Panel, SparksIcon } from "@core-nexus/ds";
+import { ListRow, Panel, SparksIcon, Tag } from "@core-nexus/ds";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { statusVariant } from "./-variants";
+import { sparkTag } from "./-variants";
 
 export const Route = createFileRoute("/sparks/")({
   loader: ({ context: { queryClient } }) => queryClient.ensureQueryData(sparksQueryOptions()),
@@ -23,7 +23,7 @@ function SparksIndex() {
           key={spark.id}
           label={spark.name}
           sub={spark.description}
-          aside={<Badge variant={statusVariant[spark.status]}>{spark.status}</Badge>}
+          aside={<Tag {...sparkTag[spark.status]}>{spark.status}</Tag>}
           asChild
         >
           <Link to="/sparks/$sparkId" params={{ sparkId: spark.id }} />

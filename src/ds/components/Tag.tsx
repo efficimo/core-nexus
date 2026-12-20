@@ -3,13 +3,17 @@ import { px } from "../styles/pixel";
 import { useFrameVars } from "../styles/pixelStyle";
 import { cx } from "../utils/cx";
 import { Frame } from "./primitives/Frame";
+import { type Status, StatusGlyph } from "./status";
 
-export type TagTone = "solid" | "outline";
+export const TAG_VARIANTS = ["solid", "outline"] as const;
+export type TagVariant = (typeof TAG_VARIANTS)[number];
 
 type Props = {
   children: ReactNode;
   /** `solid`: solid paper (default); `outline`: one --px frame. */
-  tone?: TagTone;
+  variant?: TagVariant;
+  /** State sign before the label (✓ ! ✕ as pixel glyphs); the label says the rest. */
+  status?: Status;
   /**
    * Status dot before the label: `true` fixed, `"blink"` a live state
    * ("online") that blinks slowly (--blink-slow-ticks). Only the dot blinks;
@@ -18,7 +22,7 @@ type Props = {
   dot?: boolean | "blink";
   /**
    * Local corner radius, in pixels. Undefined: the global radius.
-   * Capped by the tag height (2 for both tones), so the stairs never meet
+   * Capped by the tag height (2 for both variants), so the stairs never meet
    * nor eat the label.
    */
   radius?: number;
@@ -30,11 +34,18 @@ type Props = {
  * A tag is at least as wide as it is tall: a one-letter tag stays a square
  * with its four corners apart.
  */
-const HEIGHT: Record<TagTone, number> = { solid: 5, outline: 7 };
+const HEIGHT: Record<TagVariant, number> = { solid: 5, outline: 7 };
 
 /** Tag: the smallest unit of the style, built from tokens only. */
-export function Tag({ children, tone = "solid", dot, radius, className }: Props): ReactElement {
-  const h = HEIGHT[tone];
+export function Tag({
+  children,
+  variant = "solid",
+  status,
+  dot,
+  radius,
+  className,
+}: Props): ReactElement {
+  const h = HEIGHT[variant];
   // Solid: a flat silhouette, no stroke, capped by its own height.
   const solidClip = useFrameVars(radius, h, 0);
   const classes = cx(
@@ -42,17 +53,22 @@ export function Tag({ children, tone = "solid", dot, radius, className }: Props)
     className,
   );
   const size = { height: px(h), minWidth: px(h) };
-  const label = dot ? (
+  const label = (
     <>
-      <span aria-hidden="true" className={cx(dot === "blink" && "animate-blink-slow")}>
-        ●
-      </span>
+      {dot && (
+        <span
+          aria-hidden="true"
+          className={cx(
+            "inline-block size-1.5 bg-current",
+            dot === "blink" && "animate-blink-slow",
+          )}
+        />
+      )}
+      {status && <StatusGlyph status={status} cell={1} />}
       {children}
     </>
-  ) : (
-    children
   );
-  if (tone === "outline") {
+  if (variant === "outline") {
     // A frame with a stroke: its inner silhouette must fit as well (Frame caps it).
     return (
       <Frame as="span" radius={radius} height={h} className={cx("px-3", classes)} style={size}>

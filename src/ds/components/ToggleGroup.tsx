@@ -40,7 +40,7 @@ export function ToggleGroup<T extends string>({
         <Button
           key={opt.value}
           size="sm"
-          variant="primary"
+          variant="solid"
           title={opt.title}
           disabled={opt.disabled}
           aria-pressed={value === opt.value}

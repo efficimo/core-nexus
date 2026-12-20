@@ -8,7 +8,6 @@ import {
   Log,
   type LogLine,
   PixelDuck,
-  ProgressBar,
   SectionTitle,
   StatusDot,
   Tag,
@@ -58,17 +57,6 @@ function useClock(): string {
     return () => clearTimeout(id);
   }, []);
   return time;
-}
-
-function calcStrength(val: string): number {
-  if (!val) return 0;
-  return Math.min(
-    (val.length > 6 ? 1 : 0) +
-      (val.length > 10 ? 1 : 0) +
-      (/[A-Z]/.test(val) ? 1 : 0) +
-      (/[0-9!@#$%^&*]/.test(val) ? 1 : 0),
-    4,
-  );
 }
 
 const BOOT: LogLine[] = [
@@ -147,11 +135,9 @@ function Login() {
     }
   };
 
-  const strength = calcStrength(password);
-
   const loginRight = (
     <div className="flex items-center gap-4">
-      <StatusDot status="connected" />
+      <StatusDot status="ok" />
       <span className="font-display text-[12px] tabular-nums">{clock}</span>
     </div>
   );
@@ -161,7 +147,7 @@ function Login() {
       <TopBar tags={LOGIN_TAGS} right={loginRight} />
 
       <main className="pscroll px-6 py-10">
-        <div className="mx-auto max-w-[720px] flex flex-col gap-8">
+        <div className="mx-auto max-w-[720px] min-[960px]:max-w-[1120px] flex flex-col gap-8">
           <div className="flex items-center gap-8">
             {/* The duck assembles itself during verification: the loader's
                 "boot" variant. */}
@@ -179,63 +165,69 @@ function Login() {
               <p className="text-[20px] leading-tight">Distributed command system</p>
               <div className="flex gap-2 flex-wrap">
                 <Tag>Clearance: Architect</Tag>
-                <Tag tone="outline">AES-256-GCM</Tag>
+                <Tag variant="outline">AES-256-GCM</Tag>
               </div>
             </div>
           </div>
 
           <SectionTitle>Access terminal</SectionTitle>
 
-          <Frame as="form" className="p-8 flex flex-col gap-7" onSubmit={handleSubmit}>
-            <div>
-              <h2 className="font-display font-bold text-[18px] uppercase">Identification</h2>
-              <p className="mt-2 text-[18px] opacity-80">
-                Enter your Architect credentials to compile the session.
-              </p>
-            </div>
-
-            <Field label="Architect email" htmlFor="field-email">
-              <Input
-                id="field-email"
-                type="email"
-                placeholder="architect@nexus-prime.net"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
-                error={errors}
-                required
-              />
-            </Field>
-
-            <Field label="Password" htmlFor="field-pw">
-              <Input
-                id="field-pw"
-                type="password"
-                revealable
-                placeholder="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="current-password"
-                error={errors}
-                required
-              />
-              <div className="flex items-center gap-2 text-[16px]">
-                <span>Strength</span>
-                <ProgressBar value={strength / 4} steps={4} label="Password strength" />
+          {/* Wide: the form and the log side by side, one row. The form sets the
+              row height; the log fills its column and scrolls inside it, so
+              its lines never move the form. Narrow: stacked, the log at a
+              fixed height. Reading and tab order: the form, then the log. */}
+          <div className="grid gap-8 min-[960px]:grid-cols-2">
+            <Frame as="form" className="p-8 flex flex-col gap-7" onSubmit={handleSubmit}>
+              <div>
+                <h2 className="font-display font-bold text-[18px] uppercase">Identification</h2>
+                <p className="mt-2 text-[18px] opacity-80">
+                  Enter your Architect credentials to compile the session.
+                </p>
               </div>
-            </Field>
 
-            <div className="flex items-center justify-between gap-4 flex-wrap">
-              <Button variant="primary" type="submit" disabled={scanning || success}>
-                {scanning ? "Verifying…" : "Authenticate"}
-              </Button>
-              <Button variant="ghost" onClick={() => alert("Contact: on-duty Master Patternist")}>
-                Lost key?
-              </Button>
+              <Field label="Architect email" htmlFor="field-email">
+                <Input
+                  id="field-email"
+                  type="email"
+                  placeholder="architect@nexus-prime.net"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="email"
+                  invalid={errors > 0}
+                  shakeKey={errors}
+                  required
+                />
+              </Field>
+
+              <Field label="Password" htmlFor="field-pw">
+                <Input
+                  id="field-pw"
+                  type="password"
+                  revealable
+                  placeholder="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="current-password"
+                  invalid={errors > 0}
+                  shakeKey={errors}
+                  required
+                />
+              </Field>
+
+              <div className="flex items-center justify-between gap-4 flex-wrap">
+                <Button variant="solid" type="submit" busy={scanning} disabled={success}>
+                  {scanning ? "Verifying…" : "Authenticate"}
+                </Button>
+                <Button variant="ghost" onClick={() => alert("Contact: on-duty Master Patternist")}>
+                  Lost key?
+                </Button>
+              </div>
+            </Frame>
+
+            <div className="relative h-60 min-[960px]:h-auto">
+              <Log lines={log} className="absolute inset-0 min-h-0" />
             </div>
-          </Frame>
-
-          <Log lines={log} />
+          </div>
 
           <p className="font-display text-[10px] tracking-ultra uppercase text-center">
             Core Nexus — Adeptus Architectus Digitalis — Node ∞

@@ -1,49 +1,51 @@
-export function MissionLegend() {
+import { Frame, Rule } from "@core-nexus/ds";
+import type { ReactElement } from "react";
+
+/**
+ * Edge-to-centre progression, without opacity: four marks from the sparsest
+ * dither to solid paper (greys exist only as dithers).
+ */
+const PROGRESSION = ["var(--dither-25)", "var(--dither-50)", "var(--dither-75)", "var(--paper)"];
+
+export function MissionLegend(): ReactElement {
   return (
-    <div className="flex items-start gap-[1.2rem] flex-wrap px-[0.8rem] py-[0.6rem] bg-surface border border-border [clip-path:polygon(0_0,calc(100%-10px)_0,100%_10px,100%_100%,10px_100%,0_calc(100%-10px))] mt-auto w-full max-w-[820px]">
-      <div className="flex flex-col gap-[0.4rem]">
-        <span className="font-display text-2xs font-bold tracking-ultra text-text-faint uppercase">
-          FRONT PROGRESSION
-        </span>
-        <div className="flex items-center gap-[0.5rem]">
-          <span className="font-mono text-xs text-text-faint tracking-wide whitespace-nowrap">
-            edge
-          </span>
-          <div className="flex gap-[3px] items-center">
-            {[0.2, 0.4, 0.6, 0.8].map((o) => (
-              <span
-                key={o}
-                className="block w-[6px] h-[6px] bg-accent [transform:rotate(45deg)]"
-                style={{ opacity: o }}
-              />
+    <Frame as="aside" aria-label="Legend" className="flex flex-col gap-3 px-4 pt-3 pb-4 w-full">
+      <div className="flex flex-col gap-2">
+        <span className="plabel-xs">Front progression</span>
+        <div className="flex items-center gap-2">
+          <span className="plabel-xs">Edge</span>
+          <div className="flex gap-1 items-center" aria-hidden="true">
+            {PROGRESSION.map((bg) => (
+              <span key={bg} className="block size-2" style={{ background: bg }} />
             ))}
           </div>
-          <span className="font-mono text-xs text-text-faint tracking-wide whitespace-nowrap">
-            center
-          </span>
+          <span className="plabel-xs">Center</span>
         </div>
-        <p className="font-mono text-xs text-text-faint m-0 leading-snug max-w-[160px]">
-          Directives progress from the edge toward the Core Nexus.
-        </p>
+        <p className="m-0 leading-snug">Directives progress from the edge toward the Core Nexus.</p>
       </div>
 
-      <div className="w-px self-stretch bg-border" />
+      <Rule />
 
-      <div className="flex flex-col gap-[0.4rem]">
-        <span className="font-display text-2xs font-bold tracking-ultra text-text-faint uppercase">
-          FINAL STATE
-        </span>
-        <div className="flex items-center gap-[0.3rem]">
-          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
-            <circle cx="10" cy="10" r="9" fill="var(--lime)" fillOpacity="0.15" />
-            <polygon points="10,4 16,10 10,16 4,10" fill="var(--lime)" />
-            <circle cx="10" cy="10" r="2" fill="white" fillOpacity="0.9" />
+      <div className="flex flex-col gap-2">
+        <span className="plabel-xs">Final state</span>
+        <div className="flex items-center gap-2">
+          {/* The map's integrated pin: a solid pixel diamond with a hole. */}
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 5 5"
+            shapeRendering="crispEdges"
+            aria-hidden="true"
+          >
+            <path
+              fill="var(--paper)"
+              fillRule="evenodd"
+              d="M2 0h1v1h1v1h1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h1v-1h1z M2 2v1h1v-1z"
+            />
           </svg>
-          <span className="font-mono text-sm tracking-wide" style={{ color: "var(--connected)" }}>
-            Integrated into the Core
-          </span>
+          <span>Integrated into the Core</span>
         </div>
       </div>
-    </div>
+    </Frame>
   );
 }

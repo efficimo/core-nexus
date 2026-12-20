@@ -3,20 +3,29 @@ import { EmptyState } from "./EmptyState";
 import { SparksIcon } from "./icons";
 import { Panel } from "./Panel";
 import { SectionTitle } from "./SectionTitle";
+import { STATUSES } from "./status";
 
 const meta = {
   title: "7 Panel",
   component: Panel,
-  args: { title: "Identification", variant: "default", children: "Panel content." },
+  args: {
+    title: "Identification",
+    children: "Panel content.",
+    highlighted: false,
+    disabled: false,
+    locked: false,
+    busy: false,
+    grow: false,
+    flush: false,
+  },
   argTypes: {
     radius: {
       control: { type: "range", min: 0, max: 6, step: 1 },
       description: "Unset: follows the toolbar radius",
     },
-    variant: {
-      control: "inline-radio",
-      options: ["default", "accent", "success", "error", "warn", "disabled", "locked"],
-    },
+    status: { control: "inline-radio", options: [undefined, ...STATUSES] },
+    busy: { description: "Scrolling hatch; aria-busy + aria-disabled" },
+    grow: { description: "Stretches as a column, the body takes the height" },
   },
 } satisfies Meta<typeof Panel>;
 
@@ -28,13 +37,21 @@ export const Sandbox: Story = {};
 export const Variants: Story = {
   render: () => (
     <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-8">
-      {(["default", "accent", "success", "error", "warn", "disabled", "locked"] as const).map(
-        (v) => (
-          <Panel key={v} variant={v} title={`Panel ${v}`}>
-            <p className="text-[18px]">The World is Code. The Warp is Debug.</p>
-          </Panel>
-        ),
-      )}
+      {(
+        [
+          ["Default", {}],
+          ["Highlighted", { highlighted: true }],
+          ...STATUSES.map((status) => [`Status ${status}`, { status }] as const),
+          ["Disabled", { disabled: true }],
+          ["Locked", { locked: true }],
+          ["Error and locked", { status: "error", locked: true }],
+          ["Busy", { busy: true }],
+        ] as const
+      ).map(([name, props]) => (
+        <Panel key={name} title={name} {...props}>
+          <p className="text-[18px]">The World is Code. The Warp is Debug.</p>
+        </Panel>
+      ))}
     </div>
   ),
 };

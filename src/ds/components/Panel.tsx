@@ -1,16 +1,32 @@
 import type { CSSProperties, ReactElement, ReactNode } from "react";
 import { cx } from "../utils/cx";
-import { Crt } from "./Crt";
 import { EmptyState } from "./EmptyState";
 import { Frame } from "./primitives/Frame";
+import { STATUS_LABEL, type Status, StatusGlyph } from "./status";
 import { type GlitchOptions, type TextEffect, TypeText } from "./TypeText";
 
-type PanelVariant = "default" | "accent" | "success" | "error" | "warn" | "disabled" | "locked";
-
-type Props = {
+export type PanelProps = {
   children?: ReactNode;
-  variant?: PanelVariant;
   title?: string;
+  /**
+   * Semantic state, read from the header: a sign and a word (✓ OK,
+   * ! Warning, ✕ Error); an error also hatches the header.
+   */
+  status?: Status;
+  /** Highlighted: the header is inverted (paper), merging into the stroke. */
+  highlighted?: boolean;
+  /** "Not now": a dotted stroke and the content in a 50 % dither. */
+  disabled?: boolean;
+  /**
+   * "Blocked by a right or a condition": a solid stroke lined with a band of
+   * hatch. Independent of `status`: a panel can be in error and locked.
+   */
+  locked?: boolean;
+  /**
+   * "In progress": the header hatch scrolls, labels on ink bands. The panel
+   * is aria-busy and aria-disabled.
+   */
+  busy?: boolean;
   /**
    * Empty section: the whole panel is a window onto the page dither (one
    * frame, no nested EmptyState frame), its icon and label centred on ink
@@ -19,22 +35,14 @@ type Props = {
   empty?: { label: string; icon?: ReactNode };
   /** Corner radius in --px; unset: the global radius (toolbar, PixelStyleProvider). */
   radius?: number;
-  fill?: boolean;
+  /** Stretches as a column: the body takes the remaining height. */
+  grow?: boolean;
   /**
    * Body without any margin: for a list of `ListRow`, which carries its own.
    * The first and last rows touch the header and the stroke: a gap would show
    * as an ink band under an inverted (selected or hovered) row.
    */
   flush?: boolean;
-  /** "In progress": the header hatch scrolls, labels on ink bands. */
-  busy?: boolean;
-  /**
-   * Opening and closing with the cathode-ray switch-on. Omitted: the panel
-   * is simply there. `false` plays the closing, then removes the panel.
-   */
-  open?: boolean;
-  /** Called once the closing is over. */
-  onClosed?: () => void;
   /** Effect of the title (`typewriter`, `glitch`). */
   effect?: TextEffect;
   /** Settings of the `glitch` effect. */
@@ -43,84 +51,74 @@ type Props = {
   style?: CSSProperties;
 };
 
-/**
- * Without color, a panel's state is read from its header: a sign and a word
- * for states, an inverted header for highlighting, a hatched header
- * for errors (labels on solid ink bands, to stay readable). Disabled ("not
- * now"): a dotted stroke and the content in a 50 % dither. Locked ("blocked
- * by a right or a condition"): a solid stroke lined with a band of hatch.
- */
-const STATE: Partial<Record<PanelVariant, string>> = {
-  success: "✓ OK",
-  error: "✕ Error",
-  warn: "! Warning",
-};
-
 /** Inner edge of the locked band: the stroke plus two --px of hatch. */
 const LOCK_BAND = "calc(var(--px) * 3)";
 
 /** Height of the hatched header of the error panel. */
 const HATCH_HEAD = "48px";
 
+/**
+ * Framed section with a header. Without color, its state is read from the
+ * header: a sign and a word for `status`, an inverted header when
+ * `highlighted`, a hatched header for errors (labels on solid ink bands, to
+ * stay readable). Opening with the cathode-ray switch-on is composed by the
+ * caller: `<Crt open><Panel/></Crt>`.
+ */
 export function Panel({
   children,
-  variant = "default",
   title,
+  status,
+  highlighted,
+  disabled,
+  locked,
+  busy,
   empty,
   radius,
-  fill,
+  grow,
   flush,
-  busy,
-  open,
-  onClosed,
   effect,
   glitch,
   className,
   style,
-}: Props): ReactElement {
-  const state = STATE[variant];
-  const inverted = variant === "accent" && !busy;
-  const hatched = variant === "error" || busy;
+}: PanelProps): ReactElement {
+  const inverted = highlighted && !busy;
+  const hatched = status === "error" || busy;
   // On the hatch, each label sits on a solid ink band.
   const band = hatched || empty ? "pband px-1 py-0.5" : undefined;
   // The hatch is painted in the frame fill (clipped inside the stroke), over
   // the header height only: painted on the header, it would cover the stroke.
   // Locked: a solid stroke lined inside with a two --px band of hatch, like
   // a sealed frame. (A one --px hatched stroke would read as the dotted
-  // stroke of disabled.)
-  const lockedFill =
-    variant === "locked"
-      ? ({
-          "--fill": `linear-gradient(var(--ink), var(--ink)) ${LOCK_BAND} ${LOCK_BAND} / calc(100% - 2 * ${LOCK_BAND}) calc(100% - 2 * ${LOCK_BAND}) no-repeat, var(--hatch)`,
-        } as CSSProperties)
-      : undefined;
-  const fillStyle =
-    variant === "error" && !busy
-      ? ({
-          "--fill": `linear-gradient(var(--ink), var(--ink)) 0 ${HATCH_HEAD} / 100% 100% no-repeat, var(--hatch)`,
-        } as CSSProperties)
-      : undefined;
-  // With a CRT opening, the wrapper is the element in the layout: it takes
-  // the className and the style (flex-basis…), the section takes neither.
-  const outer = open === undefined;
-  const panel = (
+  // stroke of disabled.) Error and locked combine: the band goes round, the
+  // header keeps its hatch.
+  // One ink layer over the hatch, cut to leave the hatch where it shows:
+  // the lock band on the sides, the header on top for an error.
+  const errorHead = status === "error" && !busy;
+  const top = errorHead ? HATCH_HEAD : locked ? LOCK_BAND : undefined;
+  const side = locked ? LOCK_BAND : "0px";
+  const bottom = locked ? LOCK_BAND : "0px";
+  const fillStyle = top
+    ? ({
+        "--fill": `linear-gradient(var(--ink), var(--ink)) ${side} ${top} / calc(100% - 2 * ${side}) calc(100% - ${top} - ${bottom}) no-repeat, var(--hatch)`,
+      } as CSSProperties)
+    : undefined;
+  return (
     <Frame
       as="section"
       radius={radius}
       fill={empty ? "dither-page" : undefined}
       className={cx(
-        variant === "disabled" && "[--stroke:var(--dots-stroke)] [&>*]:[mask:var(--dither-mask)]",
-
-        fill && "flex flex-col",
-        outer && className,
+        disabled && "[--stroke:var(--dots-stroke)] [&>*]:[mask:var(--dither-mask)]",
+        grow && "flex flex-col",
+        className,
       )}
-      style={{ ...fillStyle, ...lockedFill, ...(outer ? style : undefined) }}
-      aria-disabled={variant === "disabled" || variant === "locked" || undefined}
+      style={{ ...fillStyle, ...style }}
+      aria-disabled={disabled || locked || busy || undefined}
       aria-busy={busy || undefined}
     >
       {/* Busy: a scrolling hatch strip under the header, inside the stroke. */}
-      {busy && <div aria-hidden="true" className="busy-strip" style={{ height: HATCH_HEAD }} />}
-      {(title || state) && (
+      {busy && <div aria-hidden="true" className="pbusy-strip" style={{ height: HATCH_HEAD }} />}
+      {(title || status) && (
         <header
           className={cx(
             "plabel flex items-center gap-3 px-5 pt-4 pb-3 leading-none",
@@ -128,7 +126,7 @@ export function Panel({
             // panel silhouette cuts its corners.
             inverted && "pinv pt-5",
             hatched && "h-12 pt-4 pb-0",
-            fill && "shrink-0",
+            grow && "shrink-0",
           )}
         >
           {title && (
@@ -138,30 +136,29 @@ export function Panel({
               </span>
             </h3>
           )}
-          {state && <span className={cx("ml-auto", band)}>{state}</span>}
+          {status && (
+            <span className={cx("ml-auto inline-flex items-center gap-2", band)}>
+              <StatusGlyph status={status} />
+              {STATUS_LABEL[status]}
+            </span>
+          )}
         </header>
       )}
       {empty ? (
-        <div className={cx(fill && "flex-1 min-h-0")}>
+        <div className={cx(grow && "flex-1 min-h-0")}>
           <EmptyState bare label={empty.label} icon={empty.icon} />
         </div>
       ) : (
         <div
           className={cx(
             !flush && "px-5 pb-5",
-            !flush && (title || state ? "pt-2" : "pt-5"),
-            fill && "flex-1 min-h-0",
+            !flush && (title || status ? "pt-2" : "pt-5"),
+            grow && "flex-1 min-h-0",
           )}
         >
           {children}
         </div>
       )}
     </Frame>
-  );
-  if (open === undefined) return panel;
-  return (
-    <Crt open={open} onClosed={onClosed} radius={radius} className={className} style={style}>
-      {panel}
-    </Crt>
   );
 }

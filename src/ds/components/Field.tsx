@@ -8,6 +8,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { StatusGlyph } from "./status";
 
 type FieldContextValue = {
   /** Id for the control: the label points to it. */
@@ -91,8 +92,13 @@ export function Field({ label, htmlFor, action, error, children }: Props): React
           children
         )}
         {error && (
-          <span id={errorId} role="alert" className="text-[16px] leading-none">
-            ✕ {error}
+          <span
+            id={errorId}
+            role="alert"
+            className="inline-flex items-center gap-2 text-[16px] leading-none"
+          >
+            <StatusGlyph status="error" />
+            {error}
           </span>
         )}
       </div>

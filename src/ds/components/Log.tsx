@@ -1,4 +1,4 @@
-import { type ReactElement, type ReactNode, useEffect, useRef } from "react";
+import { type ReactElement, type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
 import { playWave, type Wave } from "../styles/motion";
 import { cx } from "../utils/cx";
 import { Frame } from "./primitives/Frame";
@@ -31,17 +31,31 @@ const TONE: Record<LogTone, string> = {
   inv: "pinv inline-block px-1",
 };
 
-/** Output log: a panel of terminal lines, announced to screen readers. */
+/**
+ * Output log: a panel of terminal lines, announced to screen readers. Given
+ * a height (className), the lines scroll inside the frame (pscroll, the bar
+ * kept off the stroke) and follow the last line, like a terminal.
+ */
 export function Log({ lines, radius, className }: Props): ReactElement {
+  const scroller = useRef<HTMLDivElement>(null);
+  // Follows the last line on each new one. The vertical padding sits on the
+  // frame: scrolled lines are cut at the padding edge, not under the stroke.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs on each new line on purpose.
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [lines.length]);
   return (
-    <Frame
-      radius={radius}
-      className={cx("px-5 py-4 min-h-40 text-[16px] leading-tight", className)}
-      aria-live="polite"
-    >
-      {lines.map((l) => (
-        <Line key={l.id} line={l} />
-      ))}
+    <Frame radius={radius} className={cx("flex flex-col py-4 min-h-40", className)}>
+      <div
+        ref={scroller}
+        className="flex-1 min-h-0 pscroll pl-5 pr-3 text-[16px] leading-tight"
+        aria-live="polite"
+      >
+        {lines.map((l) => (
+          <Line key={l.id} line={l} />
+        ))}
+      </div>
     </Frame>
   );
 }

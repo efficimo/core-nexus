@@ -9,7 +9,8 @@ import {
 import { cx } from "../utils/cx";
 
 export { RULE_VARIANTS, type RuleVariant };
-export type RuleOrientation = "horizontal" | "vertical";
+export const RULE_ORIENTATIONS = ["horizontal", "vertical"] as const;
+export type RuleOrientation = (typeof RULE_ORIENTATIONS)[number];
 
 type Props = {
   /** Undefined: the theme default (PixelStyleProvider `rule`, dots). */

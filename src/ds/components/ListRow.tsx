@@ -19,6 +19,12 @@ type Props = {
   children?: ReactElement;
   /** Action: the row is a real button (Enter and Space). Ignored with `asChild`. */
   onClick?: () => void;
+  /**
+   * Pointer over an interactive row (`onClick`, `asChild`): lets the app
+   * cross-highlight (a map, a chart). A plain row takes no handler.
+   */
+  onMouseEnter?: () => void;
+  onMouseLeave?: () => void;
   className?: string;
 };
 
@@ -38,6 +44,8 @@ export function ListRow({
   asChild,
   children,
   onClick,
+  onMouseEnter,
+  onMouseLeave,
   className,
 }: Props): ReactElement {
   const interactive = Boolean(asChild || onClick);
@@ -67,14 +75,27 @@ export function ListRow({
   const current = active ? ("page" as const) : undefined;
   if (asChild && children) {
     return (
-      <Slot className={classes} aria-current={current} content={content}>
+      <Slot
+        className={classes}
+        aria-current={current}
+        content={content}
+        onMouseEnter={onMouseEnter}
+        onMouseLeave={onMouseLeave}
+      >
         {children}
       </Slot>
     );
   }
   if (onClick) {
     return (
-      <button type="button" className={classes} aria-current={current} onClick={onClick}>
+      <button
+        type="button"
+        className={classes}
+        aria-current={current}
+        onClick={onClick}
+        onMouseEnter={onMouseEnter}
+        onMouseLeave={onMouseLeave}
+      >
         {content}
       </button>
     );

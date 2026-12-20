@@ -17,7 +17,7 @@ const LABEL: Record<Rarity, string> = {
  */
 export function RarityBadge({ rarity }: { rarity: Rarity }): ReactElement {
   return (
-    <Tag tone="outline">
+    <Tag variant="outline">
       <Frame
         as="span"
         aria-hidden="true"

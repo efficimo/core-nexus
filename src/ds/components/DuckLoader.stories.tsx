@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { DuckLoader } from "./DuckLoader";
+import { DUCK_LOADER_VARIANTS, DuckLoader } from "./DuckLoader";
 
 const meta = {
   title: "8b Duck loader",
   component: DuckLoader,
   args: { variant: "brain", scale: 2, speed: 1, activity: 0.6, label: "Loading…" },
   argTypes: {
-    variant: { control: "inline-radio", options: ["brain", "glitch"] },
+    variant: { control: "inline-radio", options: DUCK_LOADER_VARIANTS },
     scale: {
       control: { type: "range", min: 1, max: 6, step: 1 },
       description: "Integer factor: the duck is 46 x scale pixels",

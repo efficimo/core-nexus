@@ -19,9 +19,11 @@ type SlotProps = {
 export function Slot({ children, content, className, ...props }: SlotProps): ReactElement | null {
   const child = Children.only(children);
   if (!isValidElement<{ className?: string }>(child)) return null;
+  // Unset props are left out: an undefined handler would wipe the child's own.
+  const set = Object.fromEntries(Object.entries(props).filter(([, v]) => v !== undefined));
   return cloneElement(
     child,
-    { ...props, className: cx(className, child.props.className) } as Record<string, unknown>,
+    { ...set, className: cx(className, child.props.className) } as Record<string, unknown>,
     content,
   );
 }

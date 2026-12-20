@@ -5,6 +5,7 @@ import { Field } from "./Field";
 import { IconButton } from "./IconButton";
 import { Input } from "./Input";
 import { EyeIcon, EyeOffIcon } from "./icons/EyeIcon";
+import { TEXT_EFFECTS } from "./TypeText";
 
 const meta = {
   title: "3 Input",
@@ -22,7 +23,7 @@ const meta = {
   argTypes: {
     placeholderEffect: {
       control: "inline-radio",
-      options: ["none", "typewriter", "glitch"],
+      options: TEXT_EFFECTS,
       description: "Effect of the placeholder while empty; plain text on focus",
     },
     placeholderGlitch: {
@@ -77,7 +78,7 @@ function LabeledDemo() {
         htmlFor="who"
         error={shake ? "Username required" : undefined}
         action={
-          <Button variant="primary" type="submit">
+          <Button variant="solid" type="submit">
             Compile
           </Button>
         }
@@ -87,7 +88,8 @@ function LabeledDemo() {
           value={who}
           onChange={(e) => setWho(e.target.value)}
           placeholder="architect handle"
-          error={shake}
+          invalid={shake > 0}
+          shakeKey={shake}
           maxLength={32}
         />
       </Field>

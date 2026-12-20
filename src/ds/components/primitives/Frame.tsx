@@ -82,7 +82,7 @@ export function Frame<E extends ElementType = "div">({
   const clip = useFrameVars(radius, height, 1);
   return (
     <Tag
-      className={cx("pframe", inverted && "pframe-inv", busy && "busy", className)}
+      className={cx("pframe", inverted && "pframe-inv", busy && "pbusy", className)}
       aria-busy={busy || undefined}
       style={
         {

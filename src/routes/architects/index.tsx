@@ -1,5 +1,5 @@
 import { architectsQueryOptions } from "@core-nexus/data/queries";
-import { ArchitectesIcon, Badge, ListRow, Panel } from "@core-nexus/ds";
+import { ArchitectesIcon, ListRow, Panel, Tag } from "@core-nexus/ds";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
@@ -26,7 +26,7 @@ function ArchitectsIndex() {
           key={architect.id}
           label={architect.name}
           sub={architect.title}
-          aside={<Badge variant="accent">{architect.class}</Badge>}
+          aside={<Tag>{architect.class}</Tag>}
           asChild
         >
           <Link to="/architects/$architectId" params={{ architectId: architect.id }} />

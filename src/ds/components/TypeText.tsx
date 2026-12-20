@@ -9,7 +9,8 @@ import { type ReactElement, useEffect, useRef, useState } from "react";
 import { reducedMotion, TICK_MS } from "../styles/motion";
 import { cx } from "../utils/cx";
 
-export type TextEffect = "none" | "typewriter" | "glitch";
+export const TEXT_EFFECTS = ["none", "typewriter", "glitch"] as const;
+export type TextEffect = (typeof TEXT_EFFECTS)[number];
 export type GlitchEncode = Extract<
   EncodePresetName,
   "clean" | "subtle" | "glitch" | "scrambled" | "corrupted"

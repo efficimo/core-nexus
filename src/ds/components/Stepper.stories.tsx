@@ -112,3 +112,37 @@ export const SegmentedControl: Story = {
   parameters: { controls: { disable: true } },
   render: () => <SegDemo />,
 };
+
+/**
+ * Optional setting (was Slider): unset shows "—"; once set, a pixel cross
+ * clears it. Disabled locks the three buttons.
+ */
+export const Clearable: Story = {
+  parameters: { controls: { disable: true } },
+  render: () => {
+    const [v, setV] = useState<number | undefined>(undefined);
+    return (
+      <div className="flex flex-col gap-6">
+        <Stepper
+          label="Stroke opacity"
+          min={0.1}
+          max={1}
+          step={0.1}
+          value={v ?? 1}
+          onChange={setV}
+          onClear={v !== undefined ? () => setV(undefined) : undefined}
+          display={v === undefined ? "—" : v.toFixed(1)}
+        />
+        <Stepper
+          label="Locked"
+          min={0}
+          max={4}
+          value={2}
+          onChange={() => {}}
+          onClear={() => {}}
+          disabled
+        />
+      </div>
+    );
+  },
+};

@@ -26,11 +26,11 @@ export function RouteError({ error, reset }: ErrorComponentProps): ReactElement 
   return (
     <div className={WRAP}>
       <DuckLoader variant="glitch" label="Error" />
-      <Tag>✕ Read failed</Tag>
+      <Tag status="error">Read failed</Tag>
       {/* The raw message helps with diagnosis: the errors expected here are
           decryption or schema failures, not sensitive data. */}
       <span className="max-w-[32rem] text-center text-[16px]">{error.message}</span>
-      <Button variant="primary" onClick={reset}>
+      <Button variant="solid" onClick={reset}>
         Retry
       </Button>
     </div>

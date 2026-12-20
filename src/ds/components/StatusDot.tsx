@@ -1,7 +1,8 @@
 import type { ReactElement } from "react";
 import { cx } from "../utils/cx";
+import type { Status } from "./status";
 
-type DotStatus = "connected" | "error" | "warn" | "disconnected";
+export type DotStatus = Status | "off";
 
 type Props = {
   status: DotStatus;
@@ -10,14 +11,14 @@ type Props = {
 
 /**
  * Three --px square. Without color, the state is read from fill and
- * rhythm: solid that pulses (connected), solid that blinks fast (error),
- * dither (warning), outline (disconnected).
+ * rhythm: solid that blinks slowly (ok, a live link), solid that blinks
+ * fast (error), dither (warning), outline (off).
  */
 const DOT: Record<DotStatus, string> = {
-  connected: "bg-paper animate-blink-slow",
+  ok: "bg-paper animate-blink-slow",
   error: "bg-paper animate-blink-fast",
   warn: "[background:var(--dither-50)]",
-  disconnected: "shadow-[inset_0_0_0_var(--px)_var(--paper)]",
+  off: "shadow-[inset_0_0_0_var(--px)_var(--paper)]",
 };
 
 export function StatusDot({ status, label }: Props): ReactElement {

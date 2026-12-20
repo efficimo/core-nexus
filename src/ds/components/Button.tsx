@@ -5,18 +5,24 @@ import { Frame } from "./primitives/Frame";
 
 /**
  * Without color, the variant is read from its shape:
- * - `primary` / `go`: solid (main action) ;
- * - `default`: outline;
+ * - `solid`: solid paper (main action);
+ * - `outline`: one --px stroke (default);
  * - `danger`: outline on 25% dither;
  * - `ghost`: bare, no stroke or lip at rest (close, clear).
  */
-type ButtonVariant = "default" | "primary" | "go" | "danger" | "ghost";
-type ButtonSize = "sm" | "md";
+export const BUTTON_VARIANTS = ["solid", "outline", "danger", "ghost"] as const;
+export type ButtonVariant = (typeof BUTTON_VARIANTS)[number];
+export const BUTTON_SIZES = ["md", "sm"] as const;
+export type ButtonSize = (typeof BUTTON_SIZES)[number];
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;
   size?: ButtonSize;
-  /** "In progress": the hatch scrolls under the label, the button is busy. */
+  /**
+   * "In progress": the hatch scrolls under the label. A busy button is
+   * aria-busy and aria-disabled, ignores clicks and plays no wave; it keeps
+   * the focus (unlike `disabled`), so the keyboard does not lose its place.
+   */
   busy?: boolean;
   /**
    * Action wave on click: `true` (default) the wave, a number its length in
@@ -38,15 +44,14 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
 const HEIGHT = { md: 14, sm: 8 } as const;
 
 const VARIANT: Record<ButtonVariant, string> = {
-  default: "pbtn-outline",
-  primary: "",
-  go: "",
+  outline: "pbtn-outline",
+  solid: "",
   danger: "pbtn-danger",
   ghost: "pbtn-bare",
 };
 
 export function Button({
-  variant = "default",
+  variant = "outline",
   size = "md",
   busy,
   wave,
@@ -72,15 +77,20 @@ export function Button({
         "pbtn",
         VARIANT[variant],
         compact && "pbtn-mini",
-        busy && "busy",
+        busy && "pbusy",
         locked && "pbtn-locked",
         className,
       )}
       aria-busy={busy || undefined}
+      aria-disabled={busy || undefined}
       disabled={disabled || locked}
       style={style}
       {...rest}
       onClick={(e) => {
+        if (busy) {
+          e.preventDefault();
+          return;
+        }
         // Feedback of the action: the wave sweeps the button.
         playWave(e.currentTarget, wave);
         onClick?.(e);

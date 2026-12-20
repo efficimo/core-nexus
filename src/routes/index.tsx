@@ -15,13 +15,13 @@ function Dashboard() {
     <div style={grid}>
       <Panel title="Overview" style={wide} />
       <Panel title="Recent activity" style={cell} />
-      <Panel title="Active Sparks" variant="accent" style={cell} />
-      <Panel title="Sync complete" variant="success" style={cell} />
+      <Panel title="Active Sparks" highlighted style={cell} />
+      <Panel title="Sync complete" status="ok" style={cell} />
       <Panel title="Deployed Implants" style={cell} />
-      <Panel title="Verified Sigils" variant="success" style={cell} />
-      <Panel title="Connection error" variant="error" style={cell} />
-      <Panel title="Module unavailable" variant="disabled" style={cell} />
-      <Panel title="System warnings" variant="warn" style={wide} />
+      <Panel title="Verified Sigils" status="ok" style={cell} />
+      <Panel title="Connection error" status="error" style={cell} />
+      <Panel title="Module unavailable" disabled style={cell} />
+      <Panel title="System warnings" status="warn" style={wide} />
     </div>
   );
 }

@@ -1,5 +1,7 @@
 import type { ReactElement, ReactNode } from "react";
 import { Button } from "./Button";
+import { IconButton } from "./IconButton";
+import { PixelGlyph } from "./primitives/PixelGlyph";
 
 type Props = {
   value: number;
@@ -7,15 +9,24 @@ type Props = {
   max: number;
   step?: number;
   onChange: (value: number) => void;
-  /** Displayed value, if it differs from `value` (unit, rounding…). */
+  /** Displayed value, if it differs from `value` (unit, rounding, "—"…). */
   display?: ReactNode;
   /** Name of the quantity, for the buttons' accessible labels. */
   label: string;
-  /** Locks both buttons. */
+  /** Locks every button. */
   disabled?: boolean;
+  /**
+   * Reset: a pixel cross after the value, labelled "Clear: <label>". Omitted:
+   * no cross (pass it only while there is something to clear).
+   */
+  onClear?: () => void;
 };
 
-/** Stepper: two compact buttons framing the value. Reaching a bound locks its button. */
+/**
+ * Numeric setting: two compact buttons framing the value, the native slider
+ * (`input[type=range]`) being impossible to draw in pixels. Reaching a bound
+ * locks its button; `onClear` adds a reset.
+ */
 export function Stepper({
   value,
   min,
@@ -25,6 +36,7 @@ export function Stepper({
   display,
   label,
   disabled,
+  onClear,
 }: Props): ReactElement {
   // Rounded to the step: avoids the 0.30000000000000004 of decimal steps.
   const snap = (v: number) => Math.min(max, Math.max(min, Math.round(v / step) * step));
@@ -32,25 +44,30 @@ export function Stepper({
     <div className="flex items-center gap-2">
       <Button
         size="sm"
-        variant="primary"
+        variant="solid"
         aria-label={`Decrease: ${label}`}
         disabled={disabled || value <= min}
         onClick={() => onChange(snap(value - step))}
       >
-        −
+        <PixelGlyph glyph="minus" />
       </Button>
       <output className="font-display text-[14px] min-w-[3ch] text-center" aria-live="polite">
         {display ?? value}
       </output>
       <Button
         size="sm"
-        variant="primary"
+        variant="solid"
         aria-label={`Increase: ${label}`}
         disabled={disabled || value >= max}
         onClick={() => onChange(snap(value + step))}
       >
-        +
+        <PixelGlyph glyph="plus" />
       </Button>
+      {onClear && (
+        <IconButton aria-label={`Clear: ${label}`} disabled={disabled} onClick={onClear}>
+          <PixelGlyph glyph="cross" />
+        </IconButton>
+      )}
     </div>
   );
 }

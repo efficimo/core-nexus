@@ -10,6 +10,7 @@ import {
   type GlitchEncode,
   type GlitchOptions,
   type GlitchTiming,
+  TEXT_EFFECTS,
   type TextEffect,
   TypeText,
 } from "../components/TypeText";
@@ -50,7 +51,7 @@ function FadeDemo({ ticks }: FadeArgs) {
   const page = PAGES[i % PAGES.length] ?? PAGES[0];
   return (
     <div className="flex flex-col gap-6 items-start">
-      <Button variant="primary" onClick={() => ditherTransition(() => setI((n) => n + 1))}>
+      <Button variant="solid" onClick={() => ditherTransition(() => setI((n) => n + 1))}>
         Next page
       </Button>
       {/* The faded part carries the same transition name as the app content. */}
@@ -84,7 +85,7 @@ function CrtDemo({ ticks, steps }: CrtArgs) {
   const [open, setOpen] = useState(true);
   return (
     <div className="flex flex-col gap-6 items-start">
-      <Button variant="primary" onClick={() => setOpen((o) => !o)}>
+      <Button variant="solid" onClick={() => setOpen((o) => !o)}>
         {open ? "Close" : "Open"}
       </Button>
       <div className="w-[520px] h-56">
@@ -97,7 +98,7 @@ function CrtDemo({ ticks, steps }: CrtArgs) {
 function CrtPanel({ open, ticks, steps }: CrtArgs & { open: boolean }) {
   return (
     <Crt open={open} ticks={ticks} steps={steps}>
-      <Panel title="Identification" variant="accent">
+      <Panel title="Identification" highlighted>
         <p className="text-[18px]">The World is Code. The Warp is Debug.</p>
       </Panel>
     </Crt>
@@ -127,9 +128,9 @@ function FlashDemo({ ticks }: FlashArgs) {
   return (
     <div className="flex flex-col gap-6 items-start">
       <div className="flex gap-4">
-        <Button variant="primary">Compile</Button>
+        <Button variant="solid">Compile</Button>
         <Button>Secondary</Button>
-        <Button variant="go" onClick={() => flash(ref.current, ticks)}>
+        <Button variant="solid" onClick={() => flash(ref.current, ticks)}>
           Validate
         </Button>
       </div>
@@ -185,11 +186,11 @@ export const ScrollingHatch: StoryObj<BusyArgs> = {
       }
     >
       <div className="flex gap-8 items-start">
-        <div className={`pframe w-[520px] h-24 ${busy ? "busy" : ""}`} />
-        <div className={`pframe w-24 h-64 ${busy ? "busy" : ""}`} />
+        <div className={`pframe w-[520px] h-24 ${busy ? "pbusy" : ""}`} />
+        <div className={`pframe w-24 h-64 ${busy ? "pbusy" : ""}`} />
       </div>
       <div className="flex gap-4">
-        <Button variant="primary" busy={busy}>
+        <Button variant="solid" busy={busy}>
           Compiling
         </Button>
         <Button busy={busy}>Syncing</Button>
@@ -230,7 +231,7 @@ function TypeDemo(args: TypeArgs) {
       <SectionTitle effect={effect} glitch={glitch}>
         {text}
       </SectionTitle>
-      <Panel title={text} effect={effect} glitch={glitch} variant="accent">
+      <Panel title={text} effect={effect} glitch={glitch} highlighted>
         <p className="text-[18px]">Accent header: the caret inverts on paper too.</p>
       </Panel>
       <p className="text-[24px]">
@@ -258,7 +259,7 @@ export const Typography: StoryObj<TypeArgs> = {
     loop: false,
   },
   argTypes: {
-    effect: { control: "inline-radio", options: ["none", "typewriter", "glitch"] },
+    effect: { control: "inline-radio", options: TEXT_EFFECTS },
     speed: {
       control: { type: "range", min: 1, max: 6, step: 1 },
       description: "Typewriter: characters per tick",

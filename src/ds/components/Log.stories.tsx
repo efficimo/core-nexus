@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Fragment, useEffect, useState } from "react";
-import { Badge } from "./Badge";
 import { EmptyState } from "./EmptyState";
 import { ListRow } from "./ListRow";
 import { Log, type LogLine } from "./Log";
 import { ProgressBar } from "./ProgressBar";
+import { Tag } from "./Tag";
 
 type SandboxArgs = { value: number; steps: number; radius?: number; label: string };
 
@@ -106,7 +106,7 @@ export const List: Story = {
         label="Vulkan"
         sub="Algorithm III"
         onClick={() => {}}
-        aside={<Badge variant="connected">active</Badge>}
+        aside={<Tag dot>active</Tag>}
       />
       <ListRow label="Corax" sub="Algorithm VII" onClick={() => {}} />
     </div>

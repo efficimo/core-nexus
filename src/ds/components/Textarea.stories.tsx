@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { Field } from "./Field";
-import { Textarea } from "./Textarea";
+import { TEXTAREA_RESIZES, Textarea } from "./Textarea";
+import { TEXT_EFFECTS } from "./TypeText";
 
 const meta = {
   title: "3b Textarea",
@@ -22,10 +23,10 @@ const meta = {
       description: "Unset: follows the toolbar radius",
     },
     rows: { control: { type: "range", min: 1, max: 12, step: 1 } },
-    resize: { control: "inline-radio", options: ["none", "vertical"] },
+    resize: { control: "inline-radio", options: TEXTAREA_RESIZES },
     placeholderEffect: {
       control: "inline-radio",
-      options: ["none", "typewriter", "glitch"],
+      options: TEXT_EFFECTS,
       description: "Effect of the placeholder while empty; plain text on focus",
     },
     placeholderGlitch: {
@@ -78,7 +79,8 @@ function StatesDemo() {
           mono
           defaultValue={'{ "shapes": [ }'}
           rows={2}
-          error={shake}
+          invalid
+          shakeKey={shake}
           onFocus={() => setShake((n) => n + 1)}
         />
       </Field>

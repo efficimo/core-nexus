@@ -218,9 +218,6 @@
   --purple: var(--paper);
   --purple-dim: transparent;
   --grad: linear-gradient(var(--paper), var(--paper));
-  --cut: 8px;
-  --cut-sm: 4px;
-  --cut-lg: 16px;
 
   /* --font-mono and --font-display are defined in the @theme block of
      global.css, which exposes them both as Tailwind utilities and as CSS

@@ -1,15 +1,21 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Fragment } from "react";
-import { Badge } from "./Badge";
+import { Fragment, useState } from "react";
 import { StatusDot } from "./StatusDot";
-import { Tag } from "./Tag";
+import { STATUS_LABEL, STATUSES } from "./status";
+import { TAG_VARIANTS, Tag } from "./Tag";
+import { TagEditor } from "./TagEditor";
 
 const meta = {
   title: "5 Tag",
   component: Tag,
-  args: { children: "v1.0", tone: "solid", dot: false },
+  args: { children: "v1.0", variant: "solid", dot: false },
   argTypes: {
-    tone: { control: "inline-radio", options: ["solid", "outline"] },
+    variant: { control: "inline-radio", options: TAG_VARIANTS },
+    status: {
+      control: "inline-radio",
+      options: [undefined, ...STATUSES],
+      description: "State sign before the label (pixel glyph)",
+    },
     dot: {
       control: "inline-radio",
       options: [false, true, "blink"],
@@ -32,7 +38,7 @@ export const Tags: Story = {
     <div className="flex gap-4 items-center">
       <Tag>v1.0</Tag>
       <Tag dot="blink">Online</Tag>
-      <Tag tone="outline">Draft</Tag>
+      <Tag variant="outline">Draft</Tag>
     </div>
   ),
 };
@@ -49,10 +55,10 @@ export const Radii: Story = {
           </span>
           <Tag radius={r}>v1.0</Tag>
           <Tag radius={r}>A</Tag>
-          <Tag tone="outline" radius={r}>
+          <Tag variant="outline" radius={r}>
             Draft
           </Tag>
-          <Tag tone="outline" radius={r}>
+          <Tag variant="outline" radius={r}>
             A
           </Tag>
         </Fragment>
@@ -61,25 +67,44 @@ export const Radii: Story = {
   ),
 };
 
-export const Badges: Story = {
+/** States: the sign is the meaning, the variant only the weight. */
+export const Statuses: Story = {
+  parameters: { controls: { disable: true } },
   render: () => (
-    <div className="flex gap-4 items-center flex-wrap">
-      {(["default", "accent", "connected", "error", "warn", "purple"] as const).map((v) => (
-        <Badge key={v} variant={v}>
-          {v}
-        </Badge>
+    <div className="flex flex-col gap-6">
+      {TAG_VARIANTS.map((variant) => (
+        <div key={variant} className="flex gap-4 items-center flex-wrap">
+          {STATUSES.map((status) => (
+            <Tag key={status} variant={variant} status={status}>
+              {STATUS_LABEL[status]}
+            </Tag>
+          ))}
+          <Tag variant={variant} dot>
+            Active
+          </Tag>
+        </div>
       ))}
+      <div className="flex flex-col gap-4">
+        {(["ok", "error", "warn", "off"] as const).map((s) => (
+          <StatusDot key={s} status={s} label={s === "off" ? "Offline" : STATUS_LABEL[s]} />
+        ))}
+      </div>
     </div>
   ),
 };
 
-export const Statuses: Story = {
-  render: () => (
-    <div className="flex flex-col gap-4">
-      <StatusDot status="connected" label="System active" />
-      <StatusDot status="error" label="Breach detected" />
-      <StatusDot status="warn" label="Latency" />
-      <StatusDot status="disconnected" label="Offline" />
-    </div>
-  ),
+/** Editable tags: cross to remove, plus or Enter to add; a duplicate shakes. */
+export const Editor: Story = {
+  render: () => {
+    const [tags, setTags] = useState(["oauth", "security"]);
+    return (
+      <div className="max-w-80">
+        <TagEditor
+          tags={tags}
+          onAdd={(t) => setTags((l) => [...l, t])}
+          onRemove={(t) => setTags((l) => l.filter((x) => x !== t))}
+        />
+      </div>
+    );
+  },
 };
