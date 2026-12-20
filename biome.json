@@ -1,7 +1,7 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.5.13/schema.json",
   "files": {
-    "includes": ["src/**/*", "!src/routeTree.gen.ts", "!!**/.claude"],
+    "includes": ["src/**/*", "!src/routeTree.gen.ts", "!!.claude"],
     "ignoreUnknown": true
   },
   "formatter": {
