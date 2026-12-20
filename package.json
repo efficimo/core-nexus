@@ -22,7 +22,9 @@
     "install-hooks": "bash scripts/install-hooks.sh",
     "generate-pwa-assets": "pwa-assets-generator",
     "storybook": "storybook dev -p 6006 --no-open",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "test": "tsx --test 'src/**/*.test.ts'",
+    "forge:parity": "tsx scripts/pixel-forge-parity.ts"
   },
   "dependencies": {
     "@efficimo/cipher": "^0.1.0",

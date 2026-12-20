@@ -1,5 +1,6 @@
+import { ImplantIcon } from "@core-nexus/components/ImplantIcon";
 import { implantsQueryOptions } from "@core-nexus/data/queries";
-import { HexIcon, ImplantsIcon, ListRow, Panel } from "@core-nexus/ds";
+import { ImplantsIcon, ListRow, Panel } from "@core-nexus/ds";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
@@ -24,7 +25,7 @@ function ImplantsIndex() {
           key={implant.id}
           label={implant.name}
           sub={implant.description}
-          icon={implant.icon ? <HexIcon def={implant.icon} className="size-8" /> : undefined}
+          icon={<ImplantIcon icon={implant.icon} box={32} />}
           asChild
         >
           <Link to="/implants/$implantId" params={{ implantId: implant.id }} />

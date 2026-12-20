@@ -1,12 +1,12 @@
 import { z } from "zod";
-import { HexIconDefSchema } from "./hexIcon";
+import { PixelIconSchema } from "./pixelIcon";
 
 export const implantDataSchema = z.object({
   name: z.string(),
   description: z.string(),
   tags: z.array(z.string()),
   authors: z.array(z.string()),
-  icon: HexIconDefSchema.optional(),
+  icon: PixelIconSchema.optional(),
 });
 
 export const implantSchema = implantDataSchema.extend({

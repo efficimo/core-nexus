@@ -32,6 +32,7 @@ const USES: Record<string, string> = {
   progress: "Busy (scrolling hatch)",
   grab: "Draggable",
   grabbing: "Dragging",
+  crosshair: "Drawing on a grid",
 };
 
 const ORDER = Object.keys(USES);
