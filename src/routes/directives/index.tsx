@@ -1,0 +1,175 @@
+import { ConnectDialog } from "@core-nexus/components/directives/ConnectDialog";
+import {
+  type DirectivesState,
+  DirectivesView,
+} from "@core-nexus/components/directives/DirectivesView";
+import { DisconnectDialog } from "@core-nexus/components/directives/DisconnectDialog";
+import type { IssueState } from "@core-nexus/components/directives/IssueDialog";
+import { useSignOut } from "@core-nexus/components/layout/useSignOut";
+import {
+  boardQueryOptions,
+  boardsQueryOptions,
+  type Card,
+  connectYouTrack,
+  disconnectYouTrack,
+  type InstanceConfig,
+  issueQueryOptions,
+  readCardFields,
+  reconnectYouTrack,
+  useBoardLive,
+  useYouTrack,
+  writeCardFields,
+} from "@core-nexus/integrations/youtrack";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+
+export const Route = createFileRoute("/directives/")({
+  // The board shown: ?board=<agile id>, so a board can be bookmarked; default, the first star.
+  validateSearch: (search: Record<string, unknown>): { board?: string } =>
+    typeof search.board === "string" ? { board: search.board } : {},
+  component: Directives,
+});
+
+/** A fetch that never got an answer is a TypeError: network, or CORS. */
+function describe(e: unknown): string {
+  if (e instanceof TypeError) {
+    return "YouTrack cannot be reached: network, or this origin is missing from YouTrack's Resource Sharing.";
+  }
+  return e instanceof Error ? e.message : String(e);
+}
+
+function Directives() {
+  const yt = useYouTrack();
+  const queryClient = useQueryClient();
+  const [dialog, setDialog] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  /** Reconnect: the dropped connection's configuration, in memory for the dialog only. */
+  const [draft, setDraft] = useState<InstanceConfig | null>(null);
+  const signOut = useSignOut();
+  const boards = useQuery({ ...boardsQueryOptions(), enabled: yt.status === "connected" });
+  const favorites = boards.data?.filter((b) => b.favorite) ?? [];
+  const { board: wanted } = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
+  const selectedId = favorites.some((b) => b.id === wanted) ? wanted : favorites[0]?.id;
+  const board = useQuery({
+    ...boardQueryOptions(selectedId ?? ""),
+    enabled: yt.status === "connected" && !!selectedId,
+  });
+  const [opened, setOpened] = useState<Card | null>(null);
+  const issue = useQuery({
+    ...issueQueryOptions(opened?.idReadable ?? ""),
+    enabled: yt.status === "connected" && !!opened,
+  });
+  const issueState: IssueState | undefined = !opened
+    ? undefined
+    : issue.data
+      ? { status: "ready", issue: issue.data }
+      : issue.isError
+        ? {
+            status: "error",
+            idReadable: opened.idReadable,
+            summary: opened.summary,
+            message: describe(issue.error),
+          }
+        : { status: "loading", idReadable: opened.idReadable, summary: opened.summary };
+  const live = useBoardLive(selectedId, yt.status === "connected" && board.isSuccess, () => {
+    void board.refetch();
+    // The open detail follows the board.
+    if (opened) void issue.refetch();
+  });
+  const [cardFields, setCardFields] = useState<string[]>([]);
+  useEffect(() => {
+    if (selectedId) setCardFields(readCardFields(selectedId));
+  }, [selectedId]);
+  const changeCardFields = (fields: string[]) => {
+    if (!selectedId) return;
+    writeCardFields(selectedId, fields);
+    setCardFields(fields);
+  };
+
+  const openDialog = () => {
+    setSubmitError(null);
+    setDialog(true);
+  };
+  const forget = () => queryClient.removeQueries({ queryKey: ["youtrack"] });
+  const reconnect = () => {
+    setDraft(reconnectYouTrack() ?? yt.instance);
+    forget();
+    openDialog();
+  };
+  const submit = (config: InstanceConfig) => {
+    setBusy(true);
+    setSubmitError(null);
+    // On success the page leaves for Hub; only a failure comes back here.
+    connectYouTrack(config).catch((e: unknown) => {
+      setBusy(false);
+      setSubmitError(describe(e));
+    });
+  };
+  const disconnect = () => {
+    setConfirming(false);
+    disconnectYouTrack();
+    forget();
+  };
+
+  const state: DirectivesState = (() => {
+    switch (yt.status) {
+      case "loading":
+        return { kind: "loading" };
+      case "locked":
+        return { kind: "locked" };
+      case "disconnected":
+        return { kind: "disconnected", error: yt.error };
+      case "connected":
+        if (boards.isError) return { kind: "error", message: describe(boards.error) };
+        if (!boards.data) return { kind: "loading", label: "Loading boards" };
+        return {
+          kind: "connected",
+          favorites,
+          selectedId,
+          instance: yt.instance,
+          board: board.isError
+            ? { status: "error", message: describe(board.error) }
+            : board.data
+              ? { status: "ready", board: board.data }
+              : { status: "loading" },
+        };
+    }
+  })();
+
+  return (
+    <>
+      <DirectivesView
+        state={state}
+        onConnect={openDialog}
+        onReconnect={reconnect}
+        onDisconnect={() => setConfirming(true)}
+        onSignInAgain={signOut}
+        onSelectBoard={(id) => navigate({ search: { board: id } })}
+        cardFields={cardFields}
+        onCardFieldsChange={changeCardFields}
+        live={live}
+        onOpenIssue={setOpened}
+        issue={issueState}
+        onCloseIssue={() => setOpened(null)}
+      />
+      <DisconnectDialog open={confirming} onOpenChange={setConfirming} onConfirm={disconnect} />
+      <ConnectDialog
+        open={dialog}
+        onOpenChange={(o) => {
+          if (busy) return;
+          setDialog(o);
+          // Cancelled: the draft goes; the user stays disconnected.
+          if (!o) setDraft(null);
+        }}
+        initial={draft ?? yt.instance}
+        busy={busy}
+        error={submitError}
+        onSubmit={submit}
+      />
+    </>
+  );
+}

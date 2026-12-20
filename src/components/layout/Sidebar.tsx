@@ -1,6 +1,7 @@
 import {
   ArchitectesIcon,
   DashboardIcon,
+  DirectivesIcon,
   ImplantsIcon,
   SigilsIcon,
   SparksIcon,
@@ -25,6 +26,7 @@ const NAV: {
       { to: "/sparks", icon: SparksIcon, label: "Sparks", exact: false },
       { to: "/implants", icon: ImplantsIcon, label: "Implants", exact: false },
       { to: "/sigils", icon: SigilsIcon, label: "Sigils", exact: false },
+      { to: "/directives", icon: DirectivesIcon, label: "Directives", exact: false },
     ],
   },
 ];

@@ -16,8 +16,8 @@ const GRIDS = readdirSync(DIR)
   .filter((f) => f.endsWith(".txt"))
   .map((f) => [f, pixelIconText(readFileSync(join(DIR, f), "utf8"))] as [string, PixelIconDef]);
 
-test("eight navigation grids, 16 x 16, valid", () => {
-  assert.equal(GRIDS.length, 8);
+test("nine navigation grids, 16 x 16, valid", () => {
+  assert.equal(GRIDS.length, 9);
   for (const [name, def] of GRIDS) {
     assert.deepEqual(pixelIconIssues(def), [], name);
     assert.equal(def.w, 16, name);

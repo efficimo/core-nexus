@@ -1,0 +1,281 @@
+import { DirectivesIcon } from "@core-nexus/components/icons/navIcons";
+import { Button, EmptyState, Loader, Panel, Select, Tag } from "@core-nexus/ds";
+import {
+  type Agile,
+  type Board,
+  boardFieldNames,
+  type Card,
+  DEFAULT_CARD_FIELDS,
+  exportConfig,
+  type InstanceConfig,
+  type LiveStatus,
+} from "@core-nexus/integrations/youtrack";
+import { type ReactElement, useState } from "react";
+import { BoardView } from "./BoardView";
+import { CardFieldsDialog } from "./CardFieldsDialog";
+import { IssueDialog, type IssueState } from "./IssueDialog";
+
+/** What the Directives page shows: one state of the YouTrack connection. */
+/** The board shown under the selector: loading, failed or ready. */
+export type BoardState =
+  | { status: "loading" }
+  | { status: "error"; message: string }
+  | { status: "ready"; board: Board };
+
+/** What the Directives page shows: one state of the YouTrack connection. */
+export type DirectivesState =
+  | { kind: "loading"; label?: string }
+  | { kind: "locked" }
+  | { kind: "disconnected"; error?: string | null }
+  | { kind: "error"; message: string }
+  | {
+      kind: "connected";
+      /** The starred boards, by name: the selector's options. */
+      favorites: Agile[];
+      selectedId?: string;
+      board?: BoardState;
+      instance?: InstanceConfig | null;
+    };
+
+type Props = {
+  state: DirectivesState;
+  /** Opens the connection dialog. */
+  onConnect?: () => void;
+  /** Drops the current connection and opens the dialog, prefilled. */
+  onReconnect?: () => void;
+  /** Asks to confirm the disconnection. */
+  onDisconnect?: () => void;
+  /** Signs out of Core Nexus (locked: the YouTrack key needs the password). */
+  onSignInAgain?: () => void;
+  /** Another starred board picked in the selector. */
+  onSelectBoard?: (agileId: string) => void;
+  /** The fields shown on the cards of the selected board. */
+  cardFields?: readonly string[];
+  onCardFieldsChange?: (fields: string[]) => void;
+  /** The board's live events: live, reconnecting, or off. */
+  live?: LiveStatus;
+  /** A click on a card. */
+  onOpenIssue?: (card: Card) => void;
+  /** The issue whose detail is open, if any. */
+  issue?: IssueState;
+  onCloseIssue?: () => void;
+};
+
+const FILE = "core-nexus-youtrack.json";
+
+/** The connection's configuration, to keep in a password vault and paste elsewhere. No secret in it. */
+function ExportButtons({ instance }: { instance: InstanceConfig }): ReactElement {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    await navigator.clipboard.writeText(exportConfig(instance));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+  const download = () => {
+    const href = URL.createObjectURL(
+      new Blob([exportConfig(instance)], { type: "application/json" }),
+    );
+    const a = Object.assign(document.createElement("a"), { href, download: FILE });
+    a.click();
+    URL.revokeObjectURL(href);
+  };
+  return (
+    <>
+      <Button size="sm" variant="ghost" onClick={copy}>
+        {copied ? "Copied" : "Copy configuration"}
+      </Button>
+      <Button size="sm" variant="ghost" onClick={download}>
+        Download
+      </Button>
+    </>
+  );
+}
+
+/**
+ * The Directives page, without its data: a selector of the starred YouTrack
+ * boards (top left), the chosen board as YouTrack shows it (its query, its
+ * columns, its swimlanes), and the connection's actions (top right); or the
+ * state of the connection when there is no board to show. The route
+ * (routes/directives) feeds it; the stories show each state.
+ */
+export function DirectivesView({
+  state,
+  onConnect,
+  onReconnect,
+  onDisconnect,
+  onSignInAgain,
+  onSelectBoard,
+  cardFields = DEFAULT_CARD_FIELDS,
+  onCardFieldsChange,
+  live = "off",
+  onOpenIssue,
+  issue,
+  onCloseIssue,
+}: Props): ReactElement {
+  const [fieldsOpen, setFieldsOpen] = useState(false);
+  const ready =
+    state.kind === "connected" && state.board?.status === "ready" ? state.board.board : null;
+  const reconnect = (
+    <Button size="sm" onClick={onReconnect}>
+      Reconnect
+    </Button>
+  );
+  const actions =
+    state.kind === "connected" ? (
+      <>
+        {state.instance && <ExportButtons instance={state.instance} />}
+        {reconnect}
+        <Button size="sm" danger onClick={onDisconnect}>
+          Disconnect YouTrack
+        </Button>
+      </>
+    ) : state.kind === "error" ? (
+      reconnect
+    ) : null;
+  const selector = state.kind === "connected" && state.favorites.length > 0 && (
+    <div className="flex items-center gap-3">
+      <div className="w-[320px] max-w-full">
+        <Select
+          aria-label="Board"
+          value={state.selectedId}
+          onChange={(e) => onSelectBoard?.(e.target.value)}
+          options={state.favorites.map((b) => ({ value: b.id, label: b.name }))}
+        />
+      </div>
+      {ready && (
+        <Button size="sm" variant="ghost" onClick={() => setFieldsOpen(true)}>
+          Card fields
+        </Button>
+      )}
+      {ready && live === "live" && (
+        <span title="Updated as soon as YouTrack changes">
+          <Tag dot="blink">Live</Tag>
+        </span>
+      )}
+      {ready && live === "connecting" && (
+        <span title="Live events reconnecting; the board still refreshes every minute">
+          <Tag variant="outline">Reconnecting</Tag>
+        </span>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="flex flex-col gap-4">
+      {(selector || actions) && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>{selector}</div>
+          <div className="flex flex-wrap justify-end gap-3">{actions}</div>
+        </div>
+      )}
+      <Body
+        state={state}
+        onConnect={onConnect}
+        onSignInAgain={onSignInAgain}
+        cardFields={cardFields}
+        onOpenIssue={onOpenIssue}
+      />
+      <IssueDialog
+        state={issue}
+        onClose={() => onCloseIssue?.()}
+        youtrackUrl={state.kind === "connected" ? state.instance?.youtrackUrl : undefined}
+      />
+      {ready && (
+        <CardFieldsDialog
+          open={fieldsOpen}
+          onOpenChange={setFieldsOpen}
+          available={boardFieldNames(ready)}
+          value={cardFields}
+          onChange={(f) => onCardFieldsChange?.(f)}
+        />
+      )}
+    </div>
+  );
+}
+
+function Body({
+  state,
+  onConnect,
+  onSignInAgain,
+  cardFields,
+  onOpenIssue,
+}: Pick<Props, "state" | "onConnect" | "onSignInAgain" | "onOpenIssue"> & {
+  cardFields: readonly string[];
+}): ReactElement {
+  switch (state.kind) {
+    case "loading":
+      return <Loading label={state.label ?? "Loading YouTrack"} />;
+    case "locked":
+      return (
+        <Panel title="Directives">
+          <div className="flex flex-col items-center gap-4 p-6 text-[16px]">
+            <EmptyState label="YouTrack is locked" icon={<DirectivesIcon />} />
+            <p className="max-w-[60ch] text-center">
+              This session was opened without the key that guards the YouTrack connection: it is
+              unlocked by your password. Sign in again to connect YouTrack.
+            </p>
+            <Button onClick={onSignInAgain}>Sign in again</Button>
+          </div>
+        </Panel>
+      );
+    case "disconnected":
+      return (
+        <Panel title="Directives" status={state.error ? "error" : undefined}>
+          <div className="flex flex-col items-center gap-4 p-6">
+            <EmptyState label="YouTrack is not connected" icon={<DirectivesIcon />} />
+            {state.error && <p className="text-[16px]">{state.error}</p>}
+            <Button onClick={onConnect}>Connect YouTrack</Button>
+          </div>
+        </Panel>
+      );
+    case "error":
+      return (
+        <Panel title="Directives" status="error">
+          <p className="p-4 text-[16px]">{state.message}</p>
+        </Panel>
+      );
+    case "connected":
+      if (state.favorites.length === 0) {
+        return (
+          <Panel title="Directives">
+            <div className="flex flex-col items-center gap-4 p-6 text-[16px]">
+              <EmptyState label="No starred board" icon={<DirectivesIcon />} />
+              <p className="max-w-[60ch] text-center">
+                Star a board in YouTrack (Agile Boards, the star next to its name): only starred
+                boards are offered here.
+              </p>
+            </div>
+          </Panel>
+        );
+      }
+      if (!state.board || state.board.status === "loading")
+        return <Loading label="Loading board" />;
+      if (state.board.status === "error") {
+        return (
+          <Panel title="Directives" status="error">
+            <p className="p-4 text-[16px]">{state.board.message}</p>
+          </Panel>
+        );
+      }
+      return (
+        <BoardView
+          // Another board starts afresh: no diff against the previous one.
+          key={state.selectedId}
+          board={state.board.board}
+          youtrackUrl={state.instance?.youtrackUrl}
+          cardFields={cardFields}
+          onOpenIssue={onOpenIssue}
+        />
+      );
+  }
+}
+
+function Loading({ label }: { label: string }): ReactElement {
+  return (
+    <Panel title="Directives">
+      <div className="flex justify-center py-10">
+        <Loader label={label} showLabel />
+      </div>
+    </Panel>
+  );
+}

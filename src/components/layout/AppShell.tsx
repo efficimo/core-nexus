@@ -1,6 +1,7 @@
 import {
   ArchitectesIcon,
   DashboardIcon,
+  DirectivesIcon,
   ImplantsIcon,
   SigilsIcon,
   SparksIcon,
@@ -22,6 +23,7 @@ const ROUTE_TAGS: Record<string, TopBarTag[]> = {
   "/sparks": [{ label: "Sparks", icon: SparksIcon }],
   "/implants": [{ label: "Implants", icon: ImplantsIcon }],
   "/sigils": [{ label: "Sigils", icon: SigilsIcon }],
+  "/directives": [{ label: "Directives", icon: DirectivesIcon }],
 };
 
 const NON_ROOT_KEYS = Object.keys(ROUTE_TAGS).filter((k) => k !== "/");

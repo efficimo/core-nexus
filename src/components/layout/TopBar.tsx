@@ -1,9 +1,8 @@
 import { PixelDuck } from "@core-nexus/components/brand/PixelDuck";
 import { SettingsButton } from "@core-nexus/components/layout/Settings";
+import { useSignOut } from "@core-nexus/components/layout/useSignOut";
 import { Button, Tag } from "@core-nexus/ds";
-import { LocalStorage, SessionStorage } from "@efficimo/storage";
-import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { LocalStorage } from "@efficimo/storage";
 import type { ComponentType, ReactElement, ReactNode, SVGProps } from "react";
 
 export type TopBarTag = {
@@ -19,17 +18,8 @@ type Props = {
 };
 
 function AppRight(): ReactElement {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const email = LocalStorage.get("#core-nexus/user-email") ?? "";
-
-  const handleLogout = () => {
-    queryClient.clear();
-    SessionStorage.clear();
-    LocalStorage.remove("#core-nexus/data-key");
-    LocalStorage.remove("#core-nexus/user-email");
-    navigate({ to: "/login" });
-  };
+  const handleLogout = useSignOut();
 
   return (
     <>

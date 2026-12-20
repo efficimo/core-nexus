@@ -12,7 +12,8 @@ import {
   StatusDot,
   Tag,
 } from "@core-nexus/ds";
-import { getVaultFromEntry, type UserEntry } from "@core-nexus/user-vault";
+import { unlockYouTrack } from "@core-nexus/integrations/youtrack";
+import { type UserEntry, unlockKeyPair } from "@core-nexus/user-vault";
 import { LocalStorage } from "@efficimo/storage";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useState } from "react";
@@ -114,7 +115,11 @@ function Login() {
         return;
       }
 
-      const vault = await getVaultFromEntry(userEntry as UserEntry, password);
+      const pair = await unlockKeyPair(userEntry as UserEntry, password);
+      const vault = await pair.unwrapKey(userEntry.wrappedMasterKey);
+      // The YouTrack connection's key, opened by the same RSA key; a failure
+      // there never blocks the sign-in (the Directives page offers to reconnect).
+      await unlockYouTrack(userEntry.kid, pair).catch(() => undefined);
       LocalStorage.set("#core-nexus/user-email", email);
       LocalStorage.set("#core-nexus/data-key", await vault.export());
 

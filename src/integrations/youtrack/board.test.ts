@@ -1,0 +1,136 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { boardFieldNames, toBoard } from "./board";
+import { readCardFields, writeCardFields } from "./cardFields";
+import { sprintBoardSchema } from "./schemas";
+
+const issue = (id: string, fields: { name: string; value: unknown }[]) => ({
+  id: `2-${id}`,
+  idReadable: `o-${id}`,
+  summary: `Issue ${id}`,
+  customFields: fields,
+});
+
+const RAW = sprintBoardSchema.parse({
+  columns: [
+    { id: "c2", collapsed: true, agileColumn: { id: "c2", presentation: "Done", ordinal: 2 } },
+    { id: "c1", agileColumn: { id: "c1", presentation: "Open", ordinal: 0 } },
+  ],
+  orphanRow: { cells: [{ column: { id: "c1" }, issuesCount: 0, issues: [] }] },
+  trimmedSwimlanes: [
+    {
+      $type: "IssueBasedSwimlane",
+      id: "s1",
+      issue: { idReadable: "o-1", summary: "🧭 [ISOCHRONES] Story" },
+      cells: [
+        {
+          column: { id: "c1" },
+          issuesCount: 3,
+          issues: [
+            issue("10", [
+              { name: "Type", value: { name: "Dev Unit" } },
+              { name: "Assignee", value: { login: "x", fullName: "Ada" } },
+              { name: "Equipes", value: [{ name: "👾 PA" }, { name: "🏗️ Infra" }] },
+              { name: "Notation", value: null },
+            ]),
+          ],
+        },
+      ],
+    },
+    { $type: "AttributeBasedSwimlane", id: "s2", values: [{ name: "Epic" }], cells: [] },
+  ],
+});
+
+test("board: the agile's column order, lanes from stories and values, empty orphan row dropped", () => {
+  const b = toBoard(RAW);
+  assert.deepEqual(
+    b.columns.map((c) => [c.title, c.collapsed]),
+    [
+      ["Open", false],
+      ["Done", true],
+    ],
+  );
+  assert.deepEqual(
+    b.lanes.map((l) => [l.issueId, l.title]),
+    [
+      ["o-1", "🧭 [ISOCHRONES] Story"],
+      [undefined, "Epic"],
+    ],
+  );
+  assert.equal(b.lanes[0]?.cells.c1?.count, 3);
+});
+
+test("cards: every field with a value, as text; the names offered for the cards", () => {
+  const card = toBoard(RAW).lanes[0]?.cells.c1?.cards[0];
+  assert.deepEqual(card?.fields, { Type: "Dev Unit", Assignee: "Ada", Equipes: "👾 PA, 🏗️ Infra" });
+  assert.deepEqual(boardFieldNames(toBoard(RAW)), ["Assignee", "Equipes", "Type"]);
+});
+
+test("card fields: Type and Assignee by default, kept per board", () => {
+  const m = new Map<string, string>();
+  const storage = {
+    getItem: (k: string) => m.get(k) ?? null,
+    setItem: (k: string, v: string) => void m.set(k, v),
+  };
+  assert.deepEqual(readCardFields("102-37", storage), ["Type", "Assignee"]);
+  writeCardFields("102-37", ["Priority"], storage);
+  assert.deepEqual(readCardFields("102-37", storage), ["Priority"]);
+  assert.deepEqual(readCardFields("102-38", storage), ["Type", "Assignee"]);
+  m.set("#core-nexus/youtrack/card-fields/102-39", "{broken");
+  assert.deepEqual(readCardFields("102-39", storage), ["Type", "Assignee"]);
+});
+
+import type { Board, Card } from "./board";
+import { diffBoards } from "./board";
+
+const c = (id: string, summary = id, fields: Record<string, string> = {}): Card => ({
+  id,
+  idReadable: id,
+  summary,
+  fields,
+});
+const boardOf = (cells: Record<string, Record<string, Card[]>>): Board => ({
+  columns: [],
+  lanes: Object.entries(cells).map(([id, byColumn]) => ({
+    id,
+    title: id,
+    collapsed: false,
+    cells: Object.fromEntries(
+      Object.entries(byColumn).map(([col, cards]) => [col, { cards, count: cards.length }]),
+    ),
+  })),
+});
+
+test("reconciliation: nothing on the first load", () => {
+  const d = diffBoards(null, boardOf({ l: { open: [c("a")] } }));
+  assert.equal(d.entering.size, 0);
+  assert.equal(d.updated.size, 0);
+  assert.equal(d.leaving.length, 0);
+});
+
+test("reconciliation: new, changed, moved and removed cards; the rest untouched", () => {
+  const prev = boardOf({ l1: { open: [c("same"), c("edit", "old"), c("move"), c("gone")] } });
+  const next = boardOf({
+    l1: { open: [c("same"), c("edit", "new title"), c("born")], review: [c("move")] },
+  });
+  const d = diffBoards(prev, next);
+  assert.deepEqual([...d.entering].sort(), ["born", "move"]);
+  assert.deepEqual([...d.updated], ["edit"]);
+  assert.deepEqual(d.leaving.map((l) => [l.card.id, l.laneId, l.columnId]).sort(), [
+    ["gone", "l1", "open"],
+    ["move", "l1", "open"],
+  ]);
+});
+
+test("reconciliation: a field change updates the card in place, a reorder does nothing", () => {
+  const prev = boardOf({ l: { open: [c("a", "A", { Type: "Bug" }), c("b")] } });
+  const next = boardOf({ l: { open: [c("b"), c("a", "A", { Type: "Feature" })] } });
+  const d = diffBoards(prev, next);
+  assert.deepEqual([...d.updated], ["a"]);
+  assert.equal(d.entering.size, 0);
+  const reordered = diffBoards(
+    prev,
+    boardOf({ l: { open: [c("b"), c("a", "A", { Type: "Bug" })] } }),
+  );
+  assert.equal(reordered.entering.size + reordered.updated.size + reordered.leaving.length, 0);
+});
