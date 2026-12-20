@@ -77,12 +77,14 @@
       var(--paper) 0
     )
     0 0 / calc(var(--px) * 2) calc(var(--px) * 2);
-  /* Scanlines: one --paper line of one screen pixel every two --px (about
-     12 % of the page covered), the rest transparent. The backdrop of Dialog
-     and Drawer: the page stays readable behind, barred. */
+  /* Scanlines, the backdrop of Dialog and Drawer: bricks of dashes on
+     every other --px row (4 lit, 2 off, the next row shifted by 3), a
+     third of the page covered. The exact tile is drawn in the phosphor by
+     pixel.ts (scanlines()); this fallback, plain lines one --px every two,
+     only shows before the style is applied. */
   --scanlines:
-    linear-gradient(to bottom, var(--paper) 0 1px, transparent 1px) 0 0 / 100% calc(var(--px) * 2)
-    repeat;
+    linear-gradient(to bottom, var(--paper) 0 var(--px), transparent var(--px)) 0 0 / 100%
+    calc(var(--px) * 2) repeat;
   /* Page background: one screen pixel every four --px, like the mockup. */
   --dither-page:
     conic-gradient(from 90deg at 1px 1px, var(--ink) 50%, var(--paper) 0 75%, var(--ink) 0) 0 0 /

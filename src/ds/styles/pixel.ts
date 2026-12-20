@@ -210,6 +210,19 @@ export function hatch(
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 0 0 / ${u(tile)} ${u(tile)} repeat`;
 }
 
+/**
+ * The scanlines of the Dialog and Drawer backdrop, as one `background`
+ * layer: a 6 x 4 --px tile, one line every other --px row, each line in
+ * dashes of 4 --px lit and 2 off, the next line shifted by 3 --px (bricks):
+ *   row 0: x 0 to 3 lit; row 2: x 3 to 5 and x 0 lit; rows 1 and 3 empty.
+ * A third of the page covered. Drawn in the phosphor's paper, transparent
+ * elsewhere (an SVG image cannot read --paper).
+ */
+export function scanlines(colors: { ink: string; paper: string } = PHOSPHORS.white): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 6 4" shape-rendering="crispEdges"><g fill="${colors.paper}"><rect x="0" y="0" width="4" height="1"/><rect x="3" y="2" width="3" height="1"/><rect x="0" y="2" width="1" height="1"/></g></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 0 0 / ${u(6)} ${u(4)} repeat`;
+}
+
 /* ── Cursors in the phosphor ──────────────────────────────────────────── */
 
 // The pixel cursors as text grids (assets/cursors/*.txt: `#` ink, `o`
@@ -340,6 +353,7 @@ export function applyPixelStyle(
   st.setProperty("--hatch-n", String(s.n));
   st.setProperty("--hatch-w", String(s.w));
   st.setProperty("--hatch", hatch(s.type, s.n, s.w, colors));
+  st.setProperty("--scanlines", scanlines(colors));
   // The scrolling hatch (busy) has the same spacing as the still one. Its
   // tile is whole, so it loops without a seam.
   st.setProperty("--hatch-busy", hatch(s.type, s.n, s.w, colors));

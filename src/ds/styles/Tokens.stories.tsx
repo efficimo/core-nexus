@@ -44,6 +44,9 @@ export const Palette: Story = {
       <Row title="Hatch — locked (blocked by a right or a condition; large elements)">
         <Swatch bg="var(--hatch)" label="--hatch" />
       </Row>
+      <Row title="Scanlines — the backdrop of Dialog and Drawer (bricks of dashes)">
+        <Swatch bg="var(--scanlines), var(--ink)" label="--scanlines" />
+      </Row>
       <Row title="Categorical families">
         {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
           <Swatch key={i} bg={`var(--cat-${i})`} label={`--cat-${i}`} />
