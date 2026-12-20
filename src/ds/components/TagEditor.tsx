@@ -2,7 +2,8 @@ import { type ReactElement, useId, useState } from "react";
 import { cx } from "../utils/cx";
 import { IconButton } from "./IconButton";
 import { Input } from "./Input";
-import { PixelGlyph } from "./primitives/PixelGlyph";
+import { ICONS } from "./icons/icons";
+import { PixelIcon } from "./icons/PixelIcon";
 import { Tag } from "./Tag";
 
 /** Default normalisation: trimmed, lower case, inner spaces as dashes. */
@@ -85,7 +86,7 @@ export function TagEditor({
                     aria-label={`Remove tag ${t}`}
                     disabled={disabled}
                   >
-                    <PixelGlyph glyph="cross" />
+                    <PixelIcon def={ICONS.cross} scale={2} />
                   </button>
                 )}
               </Tag>
@@ -120,7 +121,7 @@ export function TagEditor({
               onClick={commit}
               disabled={disabled}
             >
-              <PixelGlyph glyph="plus" />
+              <PixelIcon def={ICONS.plus} scale={2} />
             </IconButton>
           }
         />

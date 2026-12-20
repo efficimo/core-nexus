@@ -1,5 +1,6 @@
+import { ArchitectesIcon } from "@core-nexus/components/icons/navIcons";
 import { architectsQueryOptions } from "@core-nexus/data/queries";
-import { ArchitectesIcon, ListRow, Panel, Tag } from "@core-nexus/ds";
+import { ListRow, Panel, Tag } from "@core-nexus/ds";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 

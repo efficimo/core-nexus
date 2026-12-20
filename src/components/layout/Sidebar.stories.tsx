@@ -10,7 +10,7 @@ import {
 import type { ReactElement } from "react";
 import { Sidebar } from "./Sidebar";
 
-const PATHS = ["/", "/architects", "/sparks", "/implants", "/sigils", "/missions"] as const;
+const PATHS = ["/", "/architects", "/sparks", "/implants", "/sigils"] as const;
 
 // A memory router holding the app's top-level paths: the real <Link>s, with
 // the aria-current the router sets on the current one.

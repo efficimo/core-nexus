@@ -6,8 +6,9 @@ import {
   VirtualCollection,
   type VirtualCollectionProps,
 } from "./collection/VirtualCollection";
+import { ICONS } from "./icons/icons";
+import { PixelIcon } from "./icons/PixelIcon";
 import { Frame } from "./primitives/Frame";
-import { PixelGlyph } from "./primitives/PixelGlyph";
 import { Rule } from "./Rule";
 
 export const DATA_GRID_VARIANTS = ["terminal", "framed"] as const;
@@ -106,7 +107,7 @@ export function DataGrid<T>({
           const label = (
             <span className={cx("inline-flex items-center gap-2", framed && "pband")}>
               {col.header}
-              {dir && <PixelGlyph glyph={dir === "asc" ? "up" : "down"} cell={1} />}
+              {dir && <PixelIcon def={ICONS[dir === "asc" ? "up" : "down"]} scale={1} />}
             </span>
           );
           return (

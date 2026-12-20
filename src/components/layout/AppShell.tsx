@@ -2,10 +2,10 @@ import {
   ArchitectesIcon,
   DashboardIcon,
   ImplantsIcon,
-  Rule,
   SigilsIcon,
   SparksIcon,
-} from "@core-nexus/ds";
+} from "@core-nexus/components/icons/navIcons";
+import { Rule } from "@core-nexus/ds";
 import { useLocation } from "@tanstack/react-router";
 import type { ReactElement, ReactNode } from "react";
 import { Footer } from "./Footer";

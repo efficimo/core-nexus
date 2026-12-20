@@ -1,6 +1,7 @@
 import { RarityBadge } from "@core-nexus/components/domain";
+import { SigilsIcon } from "@core-nexus/components/icons/navIcons";
 import { sigilsQueryOptions } from "@core-nexus/data/queries";
-import { ListRow, Panel, SigilsIcon } from "@core-nexus/ds";
+import { ListRow, Panel } from "@core-nexus/ds";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 

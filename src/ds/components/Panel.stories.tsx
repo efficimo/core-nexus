@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { EmptyState } from "./EmptyState";
-import { SparksIcon } from "./icons";
+import { EyeOffIcon } from "./icons";
 import { Panel } from "./Panel";
 import { SectionTitle } from "./SectionTitle";
 import { STATUSES } from "./status";
@@ -74,8 +74,8 @@ export const Empty: Story = {
   parameters: { controls: { disable: true } },
   render: () => (
     <div className="grid grid-cols-2 gap-8 w-[900px]">
-      <Panel title="Sparks" flush empty={{ label: "No Spark yet.", icon: <SparksIcon /> }} />
-      <EmptyState label="Spark not found." icon={<SparksIcon />} />
+      <Panel title="Sparks" flush empty={{ label: "No Spark yet.", icon: <EyeOffIcon /> }} />
+      <EmptyState label="Spark not found." icon={<EyeOffIcon />} />
     </div>
   ),
 };

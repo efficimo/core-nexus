@@ -42,6 +42,9 @@ export {
   PIXEL_LIMITS,
   type PixelStyle,
   px,
+  SCANLINES,
+  type ScanlineShape,
+  scanlines,
   WAVE_STYLES,
   type WaveStyle,
 } from "./styles/pixel";

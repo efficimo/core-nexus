@@ -1,4 +1,6 @@
-import { Button, PixelDuck, Tag } from "@core-nexus/ds";
+import { PixelDuck } from "@core-nexus/components/brand/PixelDuck";
+import { SettingsButton } from "@core-nexus/components/layout/Settings";
+import { Button, Tag } from "@core-nexus/ds";
 import { LocalStorage, SessionStorage } from "@efficimo/storage";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -12,6 +14,8 @@ export type TopBarTag = {
 type Props = {
   tags?: TopBarTag[];
   right?: ReactNode;
+  /** Open the Settings drawer on mount (stories). */
+  settingsOpen?: boolean;
 };
 
 function AppRight(): ReactElement {
@@ -38,7 +42,7 @@ function AppRight(): ReactElement {
   );
 }
 
-export function TopBar({ tags, right }: Props): ReactElement {
+export function TopBar({ tags, right, settingsOpen }: Props): ReactElement {
   return (
     <header className="[grid-column:1/-1] [grid-row:1] z-10 flex items-center justify-between gap-4 px-4 bg-ink">
       <div className="flex items-center gap-4 min-w-0">
@@ -61,7 +65,10 @@ export function TopBar({ tags, right }: Props): ReactElement {
           </div>
         )}
       </div>
-      <div className="flex items-center gap-4 shrink-0">{right ?? <AppRight />}</div>
+      <div className="flex items-center gap-4 shrink-0">
+        {right ?? <AppRight />}
+        <SettingsButton defaultOpen={settingsOpen} />
+      </div>
     </header>
   );
 }

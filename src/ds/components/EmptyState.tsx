@@ -1,6 +1,7 @@
 import type { ReactElement, ReactNode } from "react";
+import { ICONS } from "./icons/icons";
+import { PixelIcon } from "./icons/PixelIcon";
 import { Frame } from "./primitives/Frame";
-import { PixelGlyph } from "./primitives/PixelGlyph";
 
 type Props = {
   label: string;
@@ -22,7 +23,7 @@ type Props = {
  */
 export function EmptyState({
   label,
-  icon = <PixelGlyph glyph="diamond" cell={4} />,
+  icon = <PixelIcon def={ICONS.diamond} scale={4} />,
   radius,
   bare,
 }: Props): ReactElement {

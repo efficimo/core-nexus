@@ -1,5 +1,7 @@
 import type { ReactElement } from "react";
-import { PixelGlyph, type PixelGlyphName } from "./primitives/PixelGlyph";
+import type { IconName } from "./icons/iconNames";
+import { ICONS } from "./icons/icons";
+import { PixelIcon } from "./icons/PixelIcon";
 
 /**
  * Semantic state, shared by Panel, Tag and StatusDot. Without colour, a
@@ -15,7 +17,7 @@ export const STATUS_LABEL: Record<Status, string> = {
   error: "Error",
 };
 
-const STATUS_GLYPH: Record<Status, PixelGlyphName> = {
+const STATUS_GLYPH: Record<Status, IconName> = {
   ok: "check",
   warn: "bang",
   error: "cross",
@@ -23,5 +25,5 @@ const STATUS_GLYPH: Record<Status, PixelGlyphName> = {
 
 /** The sign of a state, decorative: the word or the label carries the meaning. */
 export function StatusGlyph({ status, cell }: { status: Status; cell?: number }): ReactElement {
-  return <PixelGlyph glyph={STATUS_GLYPH[status]} cell={cell} />;
+  return <PixelIcon def={ICONS[STATUS_GLYPH[status]]} scale={cell} />;
 }

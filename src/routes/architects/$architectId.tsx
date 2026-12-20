@@ -1,6 +1,7 @@
 import { RarityBadge } from "@core-nexus/components/domain";
+import { ArchitectesIcon } from "@core-nexus/components/icons/navIcons";
 import { architectQueryOptions, sigilsByArchitectQueryOptions } from "@core-nexus/data/queries";
-import { ArchitectesIcon, EmptyState, ListRow, Panel, Tag } from "@core-nexus/ds";
+import { EmptyState, ListRow, Panel, Tag } from "@core-nexus/ds";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 

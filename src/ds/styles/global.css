@@ -79,32 +79,6 @@
   --animate-blink: blink calc(var(--tick) * var(--blink-ticks)) steps(1) infinite;
   --animate-blink-slow: blink calc(var(--tick) * var(--blink-slow-ticks)) steps(1) infinite;
   --animate-blink-fast: blink calc(var(--tick) * var(--blink-fast-ticks)) steps(1) infinite;
-
-  /* Galactic map (app): two states, switched on the tick (steps(1)): no
-     tween, so no frame between ticks. */
-  --animate-drop-pulse: drop-pulse calc(var(--tick) * 11) steps(1) infinite alternate;
-  --animate-sel-pulse: sel-pulse calc(var(--tick) * 36) steps(1) infinite;
-
-  @keyframes drop-pulse {
-    from {
-      fill-opacity: 0.07;
-      stroke-opacity: 0.35;
-    }
-    to {
-      fill-opacity: 0.16;
-      stroke-opacity: 0.7;
-    }
-  }
-
-  @keyframes sel-pulse {
-    0%,
-    100% {
-      stroke-opacity: 0.3;
-    }
-    50% {
-      stroke-opacity: 0.85;
-    }
-  }
 }
 
 /* ── Content height utility ─────────────────────────────────────────────── */
@@ -904,8 +878,33 @@
    accepts in these selectors). The
    leaving page is masked by ever sparser dithers (75 → 50 → 25 → 0 % of
    its pixels), then the new one by ever denser ones: the page background
-   shows through, one tick per level. A luminance mask reads the paper
-   pixels of the dithers as visible, the ink ones as hidden. */
+   shows through, one tick per level. A luminance mask reads the white
+   pixels of the dithers as visible, the black ones as hidden: the masks
+   are drawn in black and white (--fade-mask-*), not in the phosphor,
+   whose "paper" is dark on a light ground and would invert the fade.
+   `ditherTransition(update, { whole: true })` sets data-fade="whole" on
+   the root for the time of the fade: the whole page fades (a change of
+   phosphor), not only the content named main. */
+:root {
+  --fade-mask-50:
+    repeating-conic-gradient(#fff 0 25%, #000 0 50%) 0 0 / calc(var(--px) * 2) calc(var(--px) * 2);
+  --fade-mask-25:
+    conic-gradient(from 90deg at var(--px) var(--px), #000 50%, #fff 0 75%, #000 0) 0 0 /
+    calc(var(--px) * 2) calc(var(--px) * 2);
+  --fade-mask-75:
+    conic-gradient(from 90deg at var(--px) var(--px), #fff 50%, #000 0 75%, #fff 0) 0 0 /
+    calc(var(--px) * 2) calc(var(--px) * 2);
+}
+
+:root[data-fade="whole"]::view-transition-old(root) {
+  animation: dither-out calc(var(--tick) * var(--fade-ticks) / 2) step-end both;
+}
+
+:root[data-fade="whole"]::view-transition-new(root) {
+  animation: dither-in calc(var(--tick) * var(--fade-ticks) / 2) step-end
+    calc(var(--tick) * var(--fade-ticks) / 2) both;
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -926,32 +925,32 @@
 
 @keyframes dither-out {
   0% {
-    mask: var(--dither-75) luminance;
+    mask: var(--fade-mask-75) luminance;
   }
   25% {
-    mask: var(--dither-50) luminance;
+    mask: var(--fade-mask-50) luminance;
   }
   50% {
-    mask: var(--dither-25) luminance;
+    mask: var(--fade-mask-25) luminance;
   }
   75%,
   100% {
-    mask: linear-gradient(var(--ink), var(--ink)) luminance;
+    mask: linear-gradient(#000, #000) luminance;
   }
 }
 
 @keyframes dither-in {
   0% {
-    mask: linear-gradient(var(--ink), var(--ink)) luminance;
+    mask: linear-gradient(#000, #000) luminance;
   }
   25% {
-    mask: var(--dither-25) luminance;
+    mask: var(--fade-mask-25) luminance;
   }
   50% {
-    mask: var(--dither-50) luminance;
+    mask: var(--fade-mask-50) luminance;
   }
   75% {
-    mask: var(--dither-75) luminance;
+    mask: var(--fade-mask-75) luminance;
   }
   100% {
     mask: none;

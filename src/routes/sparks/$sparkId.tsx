@@ -1,5 +1,6 @@
+import { SparksIcon } from "@core-nexus/components/icons/navIcons";
 import { sparkQueryOptions } from "@core-nexus/data/queries";
-import { EmptyState, Panel, SparksIcon, Tag } from "@core-nexus/ds";
+import { EmptyState, Panel, Tag } from "@core-nexus/ds";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { sparkTag } from "./-variants";

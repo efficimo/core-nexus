@@ -60,7 +60,6 @@ export {
   type FrameStroke,
 } from "./primitives/Frame";
 export { Inverted } from "./primitives/Inverted";
-export { PixelGlyph, type PixelGlyphName } from "./primitives/PixelGlyph";
 export type { PlaceholderEffectProps } from "./primitives/Placeholder";
 export {
   RULE_ORIENTATIONS,

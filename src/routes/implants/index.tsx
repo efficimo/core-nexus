@@ -1,6 +1,7 @@
 import { ImplantIcon } from "@core-nexus/components/ImplantIcon";
+import { ImplantsIcon } from "@core-nexus/components/icons/navIcons";
 import { implantsQueryOptions } from "@core-nexus/data/queries";
-import { ImplantsIcon, ListRow, Panel } from "@core-nexus/ds";
+import { ListRow, Panel } from "@core-nexus/ds";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 

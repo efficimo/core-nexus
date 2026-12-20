@@ -2,36 +2,40 @@
 /**
  * Pixel cursors: turns each text grid of this folder into two SVG files.
  *
- * Source `<name>.txt`: comment lines start with `#` followed by a space,
- * then `hotspot x y`, then 16 rows of 16 characters:
- *   `#` = ink, `o` = paper, `.` = transparent.
+ * Source `<name>.txt`, read by pixelCursor() (components/icons/pixelIcon.ts,
+ * the parser and the checks of the pixel icons): comment lines start with
+ * `#` followed by a space, then `hotspot x y`, then 16 rows of 16
+ * characters: `#` = ink, `o` = paper, `.` = transparent.
  *
  * Output: `<name>.svg` (16 x 16) and `<name>@2x.svg` (32 x 32, the same
  * grid at twice the size: nearest neighbour, every pixel a 2 x 2 square).
  * Each lit run of a row becomes one rectangle; crispEdges, no anti-aliasing.
  * Prints the CSS token of each cursor, as tokens.css declares it.
  *
- * Run: node src/assets/cursors/generate.mjs
+ * Run: node src/ds/assets/cursors/generate.mjs (Node strips the types of
+ * the .ts module it imports).
  */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { pixelCursor } from "../../components/icons/pixelIcon.ts";
 
 const DIR = dirname(fileURLToPath(import.meta.url));
 const SIZE = 16;
 const COLORS = { "#": "#000", o: "#fff" };
 
 function parse(file) {
-  const lines = readFileSync(join(DIR, file), "utf8").split("\n");
-  const body = lines.filter((l) => l && !l.startsWith("# "));
-  const [hot, ...rows] = body;
-  const m = /^hotspot (\d+) (\d+)$/.exec(hot ?? "");
-  if (!m) throw new Error(`${file}: missing "hotspot x y" line`);
-  if (rows.length !== SIZE || rows.some((r) => r.length !== SIZE)) {
+  const cursor = pixelCursor(readFileSync(join(DIR, file), "utf8"));
+  if (cursor.ink.w !== SIZE || cursor.ink.h !== SIZE) {
     throw new Error(`${file}: expected ${SIZE} rows of ${SIZE} characters`);
   }
-  if (rows.some((r) => /[^#o.]/.test(r))) throw new Error(`${file}: only "#", "o" and "." allowed`);
-  return { hotspot: [Number(m[1]), Number(m[2])], rows };
+  // Back to one grid of three states, ink over paper.
+  const rows = cursor.ink.rows.map((r, y) =>
+    [...r]
+      .map((c, x) => (c === "#" ? "#" : cursor.paper.rows[y]?.[x] === "#" ? "o" : "."))
+      .join(""),
+  );
+  return { hotspot: cursor.hotspot, rows };
 }
 
 function svg(name, rows, scale) {

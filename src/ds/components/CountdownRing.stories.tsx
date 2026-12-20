@@ -2,8 +2,9 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useState } from "react";
 import { Button } from "./Button";
 import { IconButton } from "./IconButton";
+import { ICONS } from "./icons/icons";
+import { PixelIcon } from "./icons/PixelIcon";
 import { CountdownRing } from "./primitives/CountdownRing";
-import { PixelGlyph } from "./primitives/PixelGlyph";
 
 const meta = {
   title: "Design System/Countdown ring",
@@ -44,19 +45,19 @@ function Demo() {
         {cell(
           "drain, 100 ticks",
           <CountdownRing duration={100} paused={paused} onDone={end("drain")}>
-            <PixelGlyph glyph="cross" cell={4} />
+            <PixelIcon def={ICONS.cross} scale={4} />
           </CountdownRing>,
         )}
         {cell(
           "fill, 100 ticks",
           <CountdownRing duration={100} mode="fill" paused={paused} onDone={end("fill")}>
-            <PixelGlyph glyph="diamond" cell={4} />
+            <PixelIcon def={ICONS.diamond} scale={4} />
           </CountdownRing>,
         )}
         {cell(
           "paused",
           <CountdownRing duration={100} paused>
-            <PixelGlyph glyph="cross" cell={4} />
+            <PixelIcon def={ICONS.cross} scale={4} />
           </CountdownRing>,
         )}
         {cell(
@@ -65,7 +66,7 @@ function Demo() {
             aria-label="Dismiss (closes automatically)"
             countdown={{ duration: 60, paused, onDone: end("button") }}
           >
-            <PixelGlyph glyph="cross" cell={4} />
+            <PixelIcon def={ICONS.cross} scale={4} />
           </IconButton>,
         )}
         {cell(
@@ -74,7 +75,7 @@ function Demo() {
             aria-label="Dismiss (closes automatically)"
             countdown={{ duration: 60, paused, onDone: end("toast"), radius: 4 }}
           >
-            <PixelGlyph glyph="x" cell={4} />
+            <PixelIcon def={ICONS.x} scale={4} />
           </IconButton>,
         )}
       </div>

@@ -5,6 +5,7 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import { VitePWA } from "vite-plugin-pwa";
 import path from "path";
 import { copyFileSync } from "fs";
+import { phosphorBootScript } from "./src/store/phosphorBoot";
 
 const base = process.env.VITE_BASE_PATH || "/";
 
@@ -59,6 +60,13 @@ export default defineConfig({
         ],
       },
     }),
+    {
+      // The stored phosphor on <html> before the first render (no flash).
+      name: "phosphor-boot",
+      transformIndexHtml: () => [
+        { tag: "script", children: phosphorBootScript(), injectTo: "head" },
+      ],
+    },
     {
       name: "copy-404",
       closeBundle() {

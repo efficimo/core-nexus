@@ -2,8 +2,9 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type CSSProperties, useState } from "react";
 import { PALETTE_FILLS, type PaletteFill } from "../styles/palette";
 import { BUTTON_SIZES, BUTTON_VARIANTS, Button, type ButtonVariant } from "./Button";
+import { ICONS } from "./icons/icons";
+import { PixelIcon } from "./icons/PixelIcon";
 import { Inverted } from "./primitives/Inverted";
-import { PixelGlyph } from "./primitives/PixelGlyph";
 
 const meta = {
   title: "Design System/Button",
@@ -148,10 +149,10 @@ export const Compact: Story = {
         Clear
       </Button>
       <Button size="sm" disabled aria-label="Decrease">
-        <PixelGlyph glyph="minus" />
+        <PixelIcon def={ICONS.minus} scale={2} />
       </Button>
       <Button size="sm" aria-label="Increase">
-        <PixelGlyph glyph="plus" />
+        <PixelIcon def={ICONS.plus} scale={2} />
       </Button>
     </div>
   ),

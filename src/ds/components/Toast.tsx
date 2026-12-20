@@ -3,9 +3,10 @@ import { cx } from "../utils/cx";
 import { Button } from "./Button";
 import { Crt } from "./Crt";
 import { IconButton } from "./IconButton";
+import { ICONS } from "./icons/icons";
+import { PixelIcon } from "./icons/PixelIcon";
 import { ditherOut } from "./overlay/Modal";
 import { Frame } from "./primitives/Frame";
-import { PixelGlyph } from "./primitives/PixelGlyph";
 import { StatusGlyph } from "./status";
 import { type TextEffect, TypeText } from "./TypeText";
 import { ToneMark, toneInverted } from "./tone";
@@ -221,7 +222,11 @@ function ToastItem({
     <ToneMark tone={gravity} />
   ) : (
     <span aria-hidden="true">
-      {tone === "success" ? <StatusGlyph status="ok" /> : <PixelGlyph glyph="diamond" cell={1} />}
+      {tone === "success" ? (
+        <StatusGlyph status="ok" />
+      ) : (
+        <PixelIcon def={ICONS.diamond} scale={1} />
+      )}
     </span>
   );
   // The time left: a ring around the cross, counting once the toast is
@@ -244,7 +249,7 @@ function ToastItem({
       onClick={() => dismiss(id)}
     >
       {/* 3 x 3 --px, in a 9 x 9 ring: a small mark, a 32 to 36 px target. */}
-      <PixelGlyph glyph="x" cell={4} />
+      <PixelIcon def={ICONS.x} scale={4} />
     </IconButton>
   );
 

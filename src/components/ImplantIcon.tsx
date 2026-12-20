@@ -1,4 +1,5 @@
-import { ImplantsIcon, PixelIcon, type PixelIconDef } from "@core-nexus/ds";
+import { ImplantsIcon } from "@core-nexus/components/icons/navIcons";
+import { PixelIcon, type PixelIconDef } from "@core-nexus/ds";
 import type { ReactElement } from "react";
 
 type Props = {

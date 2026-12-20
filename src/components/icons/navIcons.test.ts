@@ -1,12 +1,23 @@
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
-import * as nav from "./navIcons";
-import { type PixelIconDef, pixelIconIssues } from "./pixelIcon";
+// The design system's pure module, not its entry point (which loads fonts).
+import {
+  type PixelIconDef,
+  pixelIconIssues,
+  pixelIconText,
+} from "../../ds/components/icons/pixelIcon";
 
-const GRIDS = Object.entries(nav).filter(([k]) => k.startsWith("NAV_")) as [string, PixelIconDef][];
+// The grids as navIcons.tsx loads them (nav/*.txt, through pixelIconText):
+// read from disk, Vite's ?raw imports do not run under node:test.
+const DIR = join(import.meta.dirname, "nav");
+const GRIDS = readdirSync(DIR)
+  .filter((f) => f.endsWith(".txt"))
+  .map((f) => [f, pixelIconText(readFileSync(join(DIR, f), "utf8"))] as [string, PixelIconDef]);
 
-test("nine navigation grids, 16 x 16, valid", () => {
-  assert.equal(GRIDS.length, 9);
+test("eight navigation grids, 16 x 16, valid", () => {
+  assert.equal(GRIDS.length, 8);
   for (const [name, def] of GRIDS) {
     assert.deepEqual(pixelIconIssues(def), [], name);
     assert.equal(def.w, 16, name);

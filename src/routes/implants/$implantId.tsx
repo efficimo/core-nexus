@@ -1,6 +1,7 @@
 import { ImplantIcon } from "@core-nexus/components/ImplantIcon";
+import { ImplantsIcon } from "@core-nexus/components/icons/navIcons";
 import { implantQueryOptions } from "@core-nexus/data/queries";
-import { EmptyState, ImplantsIcon, Panel, Tag } from "@core-nexus/ds";
+import { EmptyState, Panel, Tag } from "@core-nexus/ds";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import type { ComponentType } from "react";

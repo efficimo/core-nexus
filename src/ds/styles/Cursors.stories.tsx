@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { CSSProperties } from "react";
+import { pixelCursor } from "../components/icons/pixelIcon";
 
 const meta = {
   title: "Design System/Cursors",
@@ -37,12 +38,15 @@ const USES: Record<string, string> = {
 
 const ORDER = Object.keys(USES);
 
+// Read by pixelCursor(), the parser and the checks of the cursor files,
+// then folded back into one grid of three states (ink over paper).
 function parse(path: string, src: string): Cursor {
   const name = path.split("/").pop()?.replace(".txt", "") ?? path;
-  const body = src.split("\n").filter((l) => l && !l.startsWith("# "));
-  const [hot = "hotspot 0 0", ...rows] = body;
-  const [, x = "0", y = "0"] = hot.split(" ");
-  return { name, hotspot: [Number(x), Number(y)], rows, uses: USES[name] ?? "" };
+  const { hotspot, ink, paper } = pixelCursor(src);
+  const rows = ink.rows.map((r, y) =>
+    [...r].map((c, x) => (c === "#" ? "#" : paper.rows[y]?.[x] === "#" ? "o" : ".")).join(""),
+  );
+  return { name, hotspot: [hotspot[0], hotspot[1]], rows, uses: USES[name] ?? "" };
 }
 
 const CURSORS = Object.entries(GRIDS)

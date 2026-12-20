@@ -84,37 +84,82 @@ export function gridPath(grid: PixelGrid): string {
     .join("");
 }
 
-/** Eye, open: the content is hidden, click to show it. 11 x 7, solid pupil. */
-export const EYE: PixelGrid = [
-  "...#####...",
-  ".##.....##.",
-  "#...###...#",
-  "#...###...#",
-  "#...###...#",
-  ".##.....##.",
-  "...#####...",
-];
-
 /**
- * The grid struck through: a one-cell bar from the top-left corner to the
- * bottom-right one (Bresenham), with the cells above and below each bar
- * cell erased, so the bar stays apart from the drawing.
+ * A `.txt` grid read as text: the format of Pixel Forge and of the logo
+ * sources (logos/), one row per line, `#` lit and `.` off; empty lines
+ * and spaces at the ends of a line are ignored. Two kinds of line may come
+ * before the rows, for the files that need them (the cursors): a comment,
+ * `#` and a space, and a header, a word and its values (`hotspot 7 7`).
+ * A plain icon has neither, so Pixel Forge opens it as it is.
+ * `cells`: the characters a row may hold, `#.` for an icon (the cursors
+ * add `o`, their paper); rows are checked by {@link pixelIcon} downstream.
  */
-export function strike(grid: PixelGrid): PixelGrid {
-  const h = grid.length;
-  const w = grid[0]?.length ?? 0;
-  const rows = grid.map((r) => [...r]);
-  for (let x = 0; x < w; x++) {
-    const y = Math.round((x * (h - 1)) / (w - 1));
-    for (const side of [rows[y - 1], rows[y + 1]]) if (side) side[x] = ".";
+export type GridText = {
+  readonly rows: readonly string[];
+  /** Header lines, by word: `hotspot 7 7` gives `{ hotspot: ["7", "7"] }`. */
+  readonly header: Readonly<Record<string, readonly string[]>>;
+};
+
+const HEADER = /^([a-z][\w-]*)((?:\s+\S+)*)$/;
+
+export function gridText(text: string): GridText {
+  const rows: string[] = [];
+  const header: Record<string, string[]> = {};
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    if (!line || line.startsWith("# ")) continue;
+    const h = rows.length === 0 ? HEADER.exec(line) : null;
+    if (h?.[1]) {
+      header[h[1]] = (h[2] ?? "").trim().split(/\s+/).filter(Boolean);
+      continue;
+    }
+    rows.push(line);
   }
-  for (let x = 0; x < w; x++) {
-    const y = Math.round((x * (h - 1)) / (w - 1));
-    const row = rows[y];
-    if (row) row[x] = "#";
-  }
-  return rows.map((r) => r.join(""));
+  return { rows, header };
 }
 
-/** Eye, struck through: the content is shown, click to hide it. */
-export const EYE_OFF: PixelGrid = strike(EYE);
+/** The icon of a `.txt` grid ({@link gridText}), checked by {@link pixelIcon}. */
+export function pixelIconText(text: string): PixelIconDef {
+  return pixelIcon(gridText(text).rows);
+}
+
+/**
+ * A pixel cursor (assets/cursors/*.txt): a grid with a third state, and its
+ * hotspot in a header line before the rows (`hotspot x y`). `#` ink, `o`
+ * paper, `.` transparent. Read as two pixel icons laid on each other, ink
+ * and paper, each checked by {@link pixelIcon}: one parser and one check
+ * for icons and cursors. CSS `cursor` needs an image file, hence the SVG
+ * files that generate.mjs draws from them; the phosphor redraws them.
+ */
+export type PixelCursor = {
+  readonly hotspot: readonly [number, number];
+  /** The `#` cells. */
+  readonly ink: PixelIconDef;
+  /** The `o` cells. */
+  readonly paper: PixelIconDef;
+};
+
+export function pixelCursor(text: string): PixelCursor {
+  const { rows, header } = gridText(text);
+  const [x, y, ...more] = (header.hotspot ?? []).map(Number);
+  const w = rows[0]?.length ?? 0;
+  if (
+    x === undefined ||
+    y === undefined ||
+    more.length > 0 ||
+    !Number.isInteger(x) ||
+    !Number.isInteger(y) ||
+    x < 0 ||
+    y < 0 ||
+    x >= w ||
+    y >= rows.length
+  ) {
+    throw new Error(`Invalid pixel cursor: "hotspot x y" must name a cell of the grid`);
+  }
+  const bad = rows.findIndex((r) => /[^#o.]/.test(r));
+  if (bad >= 0)
+    throw new Error(`Invalid pixel cursor: row ${bad}: only "#", "o" and "." are allowed`);
+  const layer = (c: string) =>
+    pixelIcon(rows.map((r) => r.replace(/[^.]/g, (m) => (m === c ? "#" : "."))));
+  return { hotspot: [x, y], ink: layer("#"), paper: layer("o") };
+}

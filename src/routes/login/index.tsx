@@ -1,4 +1,5 @@
 import { DuckLoader } from "@core-nexus/components/brand/DuckLoader";
+import { PixelDuck } from "@core-nexus/components/brand/PixelDuck";
 import { TopBar } from "@core-nexus/components/layout/TopBar";
 import {
   Button,
@@ -7,7 +8,6 @@ import {
   Input,
   Log,
   type LogLine,
-  PixelDuck,
   SectionTitle,
   StatusDot,
   Tag,

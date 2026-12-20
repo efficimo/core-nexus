@@ -2,13 +2,14 @@ import { PHOSPHORS, type Phosphor, PixelStyleProvider } from "@core-nexus/ds";
 import { LocalStorage } from "@efficimo/storage";
 import { type ReactElement, type ReactNode, useLayoutEffect, useSyncExternalStore } from "react";
 import { AppLoader } from "../components/brand/DuckLoader";
+import { PHOSPHOR_KEY } from "./phosphorBoot";
 
 /**
  * The phosphor the user chose (white, green, amber, paper), kept in
- * localStorage. No preference screen yet: `setPhosphor` is the one entry
- * point, for the future settings in the top bar menu.
+ * localStorage, chosen in the Settings drawer of the top bar. index.html
+ * applies it before the first render (phosphorBoot.ts).
  */
-const KEY = "#core-nexus/phosphor";
+const KEY = PHOSPHOR_KEY;
 const listeners = new Set<() => void>();
 
 function isPhosphor(value: string | null): value is Phosphor {

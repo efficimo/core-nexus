@@ -461,14 +461,18 @@ type ViewTransitionDocument = Document & {
 
 /**
  * Runs `update` (a React state change) inside a dither fade, outside the
- * router: the element to fade must carry `view-transition-name: main`.
- * Without the API, or under reduced motion, the change is instant.
+ * router: the element to fade must carry `view-transition-name: main`;
+ * `whole`, the whole page fades (a change of phosphor). Without the API,
+ * or under reduced motion, the change is instant.
  */
-export function ditherTransition(update: () => void): void {
+export function ditherTransition(update: () => void, { whole = false } = {}): void {
   const doc = document as ViewTransitionDocument;
   if (!doc.startViewTransition || reducedMotion()) {
     update();
     return;
   }
-  doc.startViewTransition(() => flushSync(update));
+  const root = document.documentElement;
+  if (whole) root.dataset.fade = "whole";
+  const t = doc.startViewTransition(() => flushSync(update));
+  if (whole) t.finished.finally(() => delete root.dataset.fade);
 }

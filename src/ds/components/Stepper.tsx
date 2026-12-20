@@ -1,7 +1,8 @@
 import type { ReactElement, ReactNode } from "react";
 import { Button } from "./Button";
 import { IconButton } from "./IconButton";
-import { PixelGlyph } from "./primitives/PixelGlyph";
+import { ICONS } from "./icons/icons";
+import { PixelIcon } from "./icons/PixelIcon";
 
 type Props = {
   value: number;
@@ -48,7 +49,7 @@ export function Stepper({
         disabled={disabled || value <= min}
         onClick={() => onChange(snap(value - step))}
       >
-        <PixelGlyph glyph="minus" />
+        <PixelIcon def={ICONS.minus} scale={2} />
       </Button>
       <output className="font-display text-[14px] min-w-[3ch] text-center" aria-live="polite">
         {display ?? value}
@@ -59,11 +60,11 @@ export function Stepper({
         disabled={disabled || value >= max}
         onClick={() => onChange(snap(value + step))}
       >
-        <PixelGlyph glyph="plus" />
+        <PixelIcon def={ICONS.plus} scale={2} />
       </Button>
       {onClear && (
         <IconButton aria-label={`Clear: ${label}`} disabled={disabled} onClick={onClear}>
-          <PixelGlyph glyph="cross" />
+          <PixelIcon def={ICONS.cross} scale={2} />
         </IconButton>
       )}
     </div>

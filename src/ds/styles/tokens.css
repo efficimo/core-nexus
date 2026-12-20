@@ -77,14 +77,15 @@
       var(--paper) 0
     )
     0 0 / calc(var(--px) * 2) calc(var(--px) * 2);
-  /* Scanlines, the backdrop of Dialog and Drawer: bricks of dashes on
-     every other --px row (4 lit, 2 off, the next row shifted by 3), a
-     third of the page covered. The exact tile is drawn in the phosphor by
-     pixel.ts (scanlines()); this fallback, plain lines one --px every two,
-     only shows before the style is applied. */
+  /* Scanlines, the backdrop of Dialog and Drawer: bricks of dashes in the
+     ground colour, one --px row in three (4 on, 2 off, the next line
+     shifted by 3): they turn off a share of the page's lit pixels, the page
+     steps back. The exact tile is drawn by pixel.ts (scanlines()); this
+     fallback, plain lines one --px in three, only shows before the style
+     is applied. */
   --scanlines:
-    linear-gradient(to bottom, var(--paper) 0 var(--px), transparent var(--px)) 0 0 / 100%
-    calc(var(--px) * 2) repeat;
+    linear-gradient(to bottom, var(--ink) 0 var(--px), transparent var(--px)) 0 0 / 100%
+    calc(var(--px) * 3) repeat;
   /* Page background: one screen pixel every four --px, like the mockup. */
   --dither-page:
     conic-gradient(from 90deg at 1px 1px, var(--ink) 50%, var(--paper) 0 75%, var(--ink) 0) 0 0 /
@@ -150,7 +151,7 @@
     default;
   --cursor-pointer:
     image-set(url("../assets/cursors/pointer.svg") 1x, url("../assets/cursors/pointer@2x.svg") 2x) 5
-    0,
+    1,
     pointer;
   --cursor-text:
     image-set(url("../assets/cursors/text.svg") 1x, url("../assets/cursors/text@2x.svg") 2x) 7 8,
@@ -160,7 +161,7 @@
       url("../assets/cursors/not-allowed.svg") 1x,
       url("../assets/cursors/not-allowed@2x.svg") 2x
     )
-    0 0,
+    7 7,
     not-allowed;
   --cursor-progress:
     image-set(url("../assets/cursors/progress.svg") 1x, url("../assets/cursors/progress@2x.svg") 2x)
@@ -182,7 +183,7 @@
     crosshair;
 
   /* ── Categorical families ──────────────────────────────────────────────
-     Eight patterns to tell entities apart (fronts, series).
+     Eight patterns to tell entities apart (series, categories).
      --cat-1 to --cat-7 are the seven hatch types, set by pixel.ts in
      this order: diagonal, anti-diagonal, horizontal, vertical, cross,
      grid, dashes. --cat-8 is the 50% dither.

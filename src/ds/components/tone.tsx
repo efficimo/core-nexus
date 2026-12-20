@@ -1,9 +1,6 @@
 import type { ReactElement } from "react";
-import ERROR_TEXT from "../assets/icons/error.txt?raw";
-import WARNING_TEXT from "../assets/icons/warning.txt?raw";
-import { parseSprite } from "../styles/sprite";
+import { ICONS } from "./icons/icons";
 import { PixelIcon } from "./icons/PixelIcon";
-import { type PixelIconDef, pixelIcon } from "./icons/pixelIcon";
 
 /**
  * The gravity of a message, one prop for every component (Panel, Toast,
@@ -34,19 +31,12 @@ export function toneInverted(tone: Tone | undefined): boolean {
   return tone === "error" || tone === "danger";
 }
 
-// The 16 x 16 signs, as text grids (assets/icons, the Pixel Forge format),
-// drawn by PixelIcon.
-const SIGN: Record<"warning" | "error", PixelIconDef> = {
-  warning: pixelIcon(parseSprite(WARNING_TEXT).frames[0] ?? []),
-  error: pixelIcon(parseSprite(ERROR_TEXT).frames[0] ?? []),
-};
-
-/** The warning sign: outline for warning, filled for error and danger; none for info. */
+/** The warning sign (assets/icons): outline for warning, filled for error and danger; none for info. */
 export function ToneIcon({ tone, cell = 1 }: { tone: Tone; cell?: number }): ReactElement | null {
   if (tone === "info") return null;
   return (
     <PixelIcon
-      def={SIGN[tone === "warning" ? "warning" : "error"]}
+      def={ICONS[tone === "warning" ? "warning" : "error"]}
       scale={cell}
       className="shrink-0"
     />

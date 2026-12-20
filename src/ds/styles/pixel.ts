@@ -1,3 +1,8 @@
+import { gridPath, type PixelCursor, pixelCursor } from "../components/icons/pixelIcon";
+import { PHOSPHORS, type Phosphor } from "./phosphors";
+
+export { PHOSPHORS, type Phosphor };
+
 /**
  * Black-and-white pixel style engine: stepped corners and hatches.
  *
@@ -57,19 +62,6 @@ export type PixelStyle = {
    */
   phosphor: Phosphor;
 };
-
-/**
- * The four phosphors: `paper` is what is lit (text, strokes, hatch lines),
- * `ink` the ground. Every pair is above 7:1 (WCAG AAA): white 21, green
- * 15.6, amber 11.5, paper 14.5.
- */
-export const PHOSPHORS = {
-  white: { paper: "#ffffff", ink: "#000000" },
-  green: { paper: "#33ff66", ink: "#000000" },
-  amber: { paper: "#ffb000", ink: "#000000" },
-  paper: { paper: "#1a1a1a", ink: "#f2ead8" },
-} as const;
-export type Phosphor = keyof typeof PHOSPHORS;
 
 export const WAVE_STYLES = ["stars", "hatch"] as const;
 export type WaveStyle = (typeof WAVE_STYLES)[number];
@@ -210,47 +202,77 @@ export function hatch(
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 0 0 / ${u(tile)} ${u(tile)} repeat`;
 }
 
+/** The shape of the scanlines: which colour, how many --px rows per line, the dash. */
+export type ScanlineShape = {
+  /** `ink` dims the page (the backdrop); `paper` lit dashes over it. */
+  color: "ink" | "paper";
+  /** One line every `every` --px rows. */
+  every: number;
+  /** Dash: --px lit, --px off; the next line shifted by half a period. */
+  dash: readonly [number, number];
+};
+
 /**
- * The scanlines of the Dialog and Drawer backdrop, as one `background`
- * layer: a 6 x 4 --px tile, one line every other --px row, each line in
- * dashes of 4 --px lit and 2 off, the next line shifted by 3 --px (bricks):
- *   row 0: x 0 to 3 lit; row 2: x 3 to 5 and x 0 lit; rows 1 and 3 empty.
- * A third of the page covered. Drawn in the phosphor's paper, transparent
- * elsewhere (an SVG image cannot read --paper).
+ * The backdrop of Dialog and Drawer: in the ground colour, it turns off a
+ * share of the page's lit pixels rather than lighting new ones, so the page
+ * steps back without getting busier. Dashes 4 on, 2 off, one row in three,
+ * each line shifted by 3 (bricks): about a fifth of the page turned off,
+ * text still readable through it (Design System/Scanlines compares).
  */
-export function scanlines(colors: { ink: string; paper: string } = PHOSPHORS.white): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 6 4" shape-rendering="crispEdges"><g fill="${colors.paper}"><rect x="0" y="0" width="4" height="1"/><rect x="3" y="2" width="3" height="1"/><rect x="0" y="2" width="1" height="1"/></g></svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 0 0 / ${u(6)} ${u(4)} repeat`;
+export const SCANLINES: ScanlineShape = { color: "ink", every: 3, dash: [4, 2] };
+
+/**
+ * The scanlines as one `background` layer: an SVG tile of two lines, the
+ * second shifted by half a period, drawn in one colour of the phosphor,
+ * transparent elsewhere (an SVG image cannot read --ink).
+ */
+export function scanlines(
+  colors: { ink: string; paper: string } = PHOSPHORS.white,
+  shape: ScanlineShape = SCANLINES,
+): string {
+  const [on, off] = shape.dash;
+  const w = on + off;
+  const h = shape.every * 2;
+  const shift = Math.floor(w / 2);
+  const rects: string[] = [];
+  for (const [y, x0] of [
+    [0, 0],
+    [shape.every, shift],
+  ] as const) {
+    // The dash, wrapped at the tile's edge: one or two rectangles.
+    const first = Math.min(on, w - x0);
+    rects.push(`<rect x="${x0}" y="${y}" width="${first}" height="1"/>`);
+    if (first < on) rects.push(`<rect x="0" y="${y}" width="${on - first}" height="1"/>`);
+  }
+  const fill = shape.color === "ink" ? colors.ink : colors.paper;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges"><g fill="${fill}">${rects.join("")}</g></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 0 0 / ${u(w)} ${u(h)} repeat`;
 }
 
 /* ── Cursors in the phosphor ──────────────────────────────────────────── */
 
-// The pixel cursors as text grids (assets/cursors/*.txt: `#` ink, `o`
-// paper, `.` transparent, after a `hotspot x y` line). The SVG files next
-// to them are drawn in white; another phosphor redraws them here.
+// The pixel cursors as text grids (assets/cursors/*.txt, read by
+// pixelCursor(): `#` ink, `o` paper, `.` transparent, after a `hotspot x y`
+// line). The SVG files next to them are drawn in white; another phosphor
+// redraws them here.
 const CURSOR_GRIDS = import.meta.glob<string>("../assets/cursors/*.txt", {
   query: "?raw",
   import: "default",
   eager: true,
 });
 
-function cursorSvg(rows: string[], colors: { ink: string; paper: string }, scale: number): string {
-  const size = rows.length;
-  const groups = (["#", "o"] as const).map((char) => {
-    const rects: string[] = [];
-    rows.forEach((row, y) => {
-      for (let x = 0; x < row.length; x++) {
-        if (row[x] !== char) continue;
-        let end = x;
-        while (row[end + 1] === char) end++;
-        rects.push(`<rect x="${x}" y="${y}" width="${end - x + 1}" height="1"/>`);
-        x = end;
-      }
-    });
-    return `<g fill="${char === "#" ? colors.ink : colors.paper}">${rects.join("")}</g>`;
-  });
-  const out = size * scale;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${out}" height="${out}" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges">${groups.join("")}</svg>`;
+function cursorSvg(
+  cursor: PixelCursor,
+  colors: { ink: string; paper: string },
+  scale: number,
+): string {
+  const { w, h } = cursor.ink;
+  const layers = [
+    [cursor.ink, colors.ink],
+    [cursor.paper, colors.paper],
+  ] as const;
+  const paths = layers.map(([def, fill]) => `<path fill="${fill}" d="${gridPath(def.rows)}"/>`);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w * scale}" height="${h * scale}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges">${paths.join("")}</svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
@@ -274,12 +296,11 @@ function applyCursors(colors: { ink: string; paper: string }): void {
       .split("/")
       .pop()
       ?.replace(/\.txt$/, "");
-    const body = text.split("\n").filter((l) => l && !l.startsWith("# "));
-    const hot = /^hotspot (\d+) (\d+)$/.exec(body[0] ?? "");
-    if (!name || !hot) continue;
-    const rows = body.slice(1);
+    if (!name) continue;
+    const cursor = pixelCursor(text);
+    const [x, y] = cursor.hotspot;
     decls.push(
-      `--cursor-${name}: image-set(${cursorSvg(rows, colors, 1)} 1x, ${cursorSvg(rows, colors, 2)} 2x) ${hot[1]} ${hot[2]}, ${name};`,
+      `--cursor-${name}: image-set(${cursorSvg(cursor, colors, 1)} 1x, ${cursorSvg(cursor, colors, 2)} 2x) ${x} ${y}, ${name};`,
     );
   }
   if (!el) {
