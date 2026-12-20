@@ -80,6 +80,32 @@ export const Default: Story = { render: (args) => <Demo {...args} /> };
 /** Destructive confirmation: hatched title, alertdialog, first focus on Cancel. */
 export const Danger: Story = { args: { tone: "danger" }, render: (args) => <Demo {...args} /> };
 
+/**
+ * A window that only shows: Dialog.Title `closable`, a cross closes it. No
+ * "Close" button, which would read as an action on what it shows.
+ */
+export const Closable: Story = {
+  render: function Render() {
+    const [open, setOpen] = useState(false);
+    return (
+      <div className="flex flex-col items-start gap-4">
+        <Button onClick={() => setOpen(true)}>Open the file</Button>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <Dialog.Title closable>NullKrab #0001</Dialog.Title>
+          <Dialog.Body>
+            <Ledger
+              entries={[
+                { label: "Threat", value: "High" },
+                { label: "Sector", value: "Haute-Stack" },
+              ]}
+            />
+          </Dialog.Body>
+        </Dialog>
+      </div>
+    );
+  },
+};
+
 /** On a paper surface. */
 export const OnPaper: Story = {
   render: (args) => (

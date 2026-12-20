@@ -23,6 +23,9 @@ import {
 import { reducedMotion } from "../../styles/motion";
 import { cx } from "../../utils/cx";
 import { Button } from "../Button";
+import { IconButton } from "../IconButton";
+import { ICONS } from "../icons/icons";
+import { PixelIcon } from "../icons/PixelIcon";
 import { Rule } from "../Rule";
 import { ToneMark, toneInverted } from "../tone";
 
@@ -258,8 +261,19 @@ export function ModalShell({
  * sign, "!" or "!!", the hidden label); error and danger invert the row
  * (paper), merging into the frame's stroke.
  */
-export function ModalTitle({ children }: { children: ReactNode }): ReactElement {
-  const { titleId, tone } = useModal("Title");
+export function ModalTitle({
+  children,
+  closable = false,
+}: {
+  children: ReactNode;
+  /**
+   * A cross at the right of the title closes the window: for a window
+   * without a cancel action, where a "Close" button would read as an
+   * action on what it shows (closing an issue…).
+   */
+  closable?: boolean;
+}): ReactElement {
+  const { titleId, tone, close } = useModal("Title");
   const gravity = tone === "default" ? undefined : tone;
   return (
     <div className="shrink-0">
@@ -272,6 +286,11 @@ export function ModalTitle({ children }: { children: ReactNode }): ReactElement 
           {gravity && <ToneMark tone={gravity} />}
           <span className="min-w-0">{children}</span>
         </h2>
+        {closable && (
+          <IconButton aria-label="Close" onClick={close} className="shrink-0 self-start">
+            <PixelIcon def={ICONS.x} scale={4} />
+          </IconButton>
+        )}
       </div>
       <Rule variant="solid" semantic={false} />
     </div>
