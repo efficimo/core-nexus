@@ -42,7 +42,7 @@ export function SubscriptionDialog({ open, onOpenChange, draft, onCopy }: Props)
     <Dialog open={open} onOpenChange={onOpenChange} width={140}>
       <Dialog.Title>Subscribe in a calendar</Dialog.Title>
       <Dialog.Body>
-        <form id="cycles-subscription" onSubmit={submit} className="flex flex-col gap-4">
+        <form id="cycles-subscription" noValidate onSubmit={submit} className="flex flex-col gap-4">
           {draft && <p className="text-[16px]">{draft.summary}</p>}
           <Field label="Calendar name" htmlFor="cycles-subscription-name">
             <Input

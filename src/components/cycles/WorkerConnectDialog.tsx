@@ -89,7 +89,7 @@ export function WorkerConnectDialog({
     <Dialog open={open} onOpenChange={onOpenChange} width={150}>
       <Dialog.Title>Connect the absences</Dialog.Title>
       <Dialog.Body>
-        <form id="cycles-connect" onSubmit={submit} className="flex flex-col gap-4">
+        <form id="cycles-connect" noValidate onSubmit={submit} className="flex flex-col gap-4">
           <Tabs
             value={mode}
             onValueChange={(v) => {
