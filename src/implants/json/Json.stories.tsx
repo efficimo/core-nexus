@@ -1,0 +1,27 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import JsonTool from "./index";
+
+const meta = {
+  title: "Core Nexus/Implants/JSON",
+  component: JsonTool,
+  parameters: {
+    layout: "fullscreen",
+    docs: {
+      description: {
+        component:
+          "The JSON formatter and validator, as the implant route shows it. Everything runs in the browser.",
+      },
+    },
+  },
+} satisfies Meta<typeof JsonTool>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Empty: Story = {};
+
+export const Formatted: Story = {
+  args: { initial: '{"name":"Core Nexus","implants":["json","jwt"],"local":true}' },
+};
+
+export const Invalid: Story = { args: { initial: '{\n  "a": 1,\n  "b" 2\n}' } };
