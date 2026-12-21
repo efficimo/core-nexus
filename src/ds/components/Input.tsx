@@ -53,7 +53,8 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "size"> &
 
 /**
  * Pixel input: a Frame, `>` prompt, block caret that blinks and
- * inverts the covered letter. Focus inverts the input.
+ * inverts the covered letter. Focus shows by the caret alone: the field
+ * keeps its ink, so a selection stays visible.
  */
 export function Input({
   prompt = true,
