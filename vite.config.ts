@@ -6,6 +6,7 @@ import { VitePWA } from "vite-plugin-pwa";
 import path from "path";
 import { copyFileSync } from "fs";
 import { PHOSPHORS, type Phosphor } from "./src/ds/styles/phosphors";
+import { pixelGrids } from "./src/ds/vite";
 import { phosphorBootScript } from "./src/store/phosphorBoot";
 
 const base = process.env.VITE_BASE_PATH || "/";
@@ -52,6 +53,7 @@ export default defineConfig({
     __BUILD_ID__: JSON.stringify(Date.now().toString()),
   },
   plugins: [
+    pixelGrids(),
     tailwindcss(),
     react(),
     tanstackRouter(),

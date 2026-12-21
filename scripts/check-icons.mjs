@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Pixel icons come from `.txt` grids (the Pixel Forge format), read by
- * pixelIconText() and drawn by PixelIcon: src/ds/assets/icons for the
+ * Pixel icons come from `.txt` grids (the Pixel Forge format), compiled at
+ * build time by the `?pixel` import (src/ds/vite.ts) and drawn by PixelIcon: src/ds/assets/icons for the
  * design system, src/components/icons for the app. This guard fails when
  * the source grows an icon of another kind:
  *

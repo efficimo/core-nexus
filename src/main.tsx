@@ -1,5 +1,5 @@
 import "@core-nexus/ds/styles.css";
-import { loadFonts } from "@core-nexus/ds";
+import { loadFonts, ToastRegion } from "@core-nexus/ds";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
@@ -42,6 +42,10 @@ createRoot(document.getElementById("root")!).render(
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
       </QueryClientProvider>
+      {/* The one toast region of the app, outside the router: a toast
+          survives a page change, and toast() works from anywhere, a
+          component or not (Toast.tsx). */}
+      <ToastRegion />
     </AppPixelStyle>
   </StrictMode>,
 );

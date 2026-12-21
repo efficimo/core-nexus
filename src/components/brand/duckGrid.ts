@@ -1,6 +1,14 @@
 // The design system's pure module, not its entry point (which loads fonts):
 // the tests read this file under node.
-import { gridText, type PixelIconDef, pixelIcon } from "../../ds/components/icons/pixelIcon";
+import {
+  cellsOf,
+  EMPTY,
+  iconOf,
+  type PixelIconDef,
+  type Point,
+  parseGrid,
+  placeGrid,
+} from "../../ds/components/icons/grid";
 
 /**
  * The Core Nexus duck from its source grid (duck-80.txt, the Pixel Forge
@@ -19,22 +27,18 @@ export type Duck = {
   /** The duck without its brain. */
   outline: PixelIconDef;
   /** The brain cells, [x, y], row by row. */
-  brain: ReadonlyArray<readonly [number, number]>;
+  brain: readonly Point[];
 };
 
 export function readDuck(text: string): Duck {
-  const rows = gridText(text)
-    .rows.slice(DUCK_CROP.y, DUCK_CROP.y + DUCK_CROP.size)
-    .map((r) => r.slice(DUCK_CROP.x, DUCK_CROP.x + DUCK_CROP.size));
-  const isBrain = (x: number, y: number) =>
-    rows[y]?.[x] === "#" && x >= BRAIN.x0 && x <= BRAIN.x1 && y >= BRAIN.y0 && y <= BRAIN.y1;
-  return {
-    duck: pixelIcon(rows),
-    outline: pixelIcon(
-      rows.map((r, y) => [...r].map((c, x) => (isBrain(x, y) ? "." : c)).join("")),
-    ),
-    brain: rows.flatMap((r, y) =>
-      [...r].flatMap((_, x) => (isBrain(x, y) ? [[x, y] as const] : [])),
-    ),
-  };
+  const r = parseGrid(text);
+  if (!r.ok) throw new Error(`duck-80.txt: ${r.error}`);
+  const { x, y, size } = DUCK_CROP;
+  const duck = placeGrid(r.grid, size, size, -x, -y);
+  const brain = cellsOf(duck).filter(
+    ([bx, by]) => bx >= BRAIN.x0 && bx <= BRAIN.x1 && by >= BRAIN.y0 && by <= BRAIN.y1,
+  );
+  const outline = placeGrid(duck, size, size);
+  for (const [bx, by] of brain) outline.cells[by * size + bx] = EMPTY;
+  return { duck: iconOf(duck), outline: iconOf(outline), brain };
 }

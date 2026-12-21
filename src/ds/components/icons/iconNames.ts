@@ -1,7 +1,7 @@
 /**
  * The design system's pixel icons: one `.txt` grid each in assets/icons
- * (the Pixel Forge format: `#` lit, `.` off, one row per line), read by
- * pixelIconText() and drawn by PixelIcon. To add one: draw it in Pixel
+ * (the Pixel Forge format: `#` lit, `.` off, one row per line), compiled
+ * at build time (`?pixel`, vite.ts) and drawn by PixelIcon. To add one: draw it in Pixel
  * Forge (or by hand), save it there, add its name below.
  *
  * - 16 x 16 signs: warning (outline), error (filled, the mark cut out);

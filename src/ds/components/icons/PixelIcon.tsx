@@ -1,8 +1,8 @@
 import type { ReactElement, SVGProps } from "react";
-import { gridPath, type PixelIconDef } from "./pixelIcon";
+import type { PixelIconDef } from "./grid";
 
 export type PixelIconProps = Omit<SVGProps<SVGSVGElement>, "viewBox" | "width" | "height"> & {
-  /** The grid to draw. */
+  /** The icon to draw: a `?pixel` import, or iconOf() of a grid. */
   def: PixelIconDef;
   /**
    * Integer scale factor: the icon is `w` x `scale` by `h` x `scale`
@@ -15,9 +15,10 @@ export type PixelIconProps = Omit<SVGProps<SVGSVGElement>, "viewBox" | "width" |
 };
 
 /**
- * A pixel icon in strict pixel art: the lit cells of each row are merged
- * into rectangles of one SVG path, drawn with crisp edges in currentColor,
- * on a transparent background.
+ * A pixel icon in strict pixel art: its path, the ink cells of each row
+ * merged into rectangles (computed once, at build time for the `?pixel`
+ * imports), drawn with crisp edges in currentColor, on a transparent
+ * background.
  */
 export function PixelIcon({ def, scale = 1, label, ...rest }: PixelIconProps): ReactElement {
   const k = Math.max(1, Math.round(scale));
@@ -33,7 +34,7 @@ export function PixelIcon({ def, scale = 1, label, ...rest }: PixelIconProps): R
       aria-hidden={label ? undefined : true}
       {...rest}
     >
-      <path d={gridPath(def.rows)} />
+      <path d={def.d} />
     </svg>
   );
 }

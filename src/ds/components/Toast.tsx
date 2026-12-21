@@ -49,7 +49,10 @@ type Entry = Required<Pick<ToastOptions, "title" | "tone">> &
     leaving: boolean;
   };
 
-/* ── Store: one for the page, read by the region, written by toast() ───── */
+/* ── Store: one for the page, read by the region, written by toast() ──────
+   A singleton at module level, not a React context: toast() and dismiss()
+   work from anywhere, in a component or not (a query's onError, a store).
+   A toast called before the region mounts waits in line and shows then. */
 
 let entries: Entry[] = [];
 let nextId = 1;
@@ -92,7 +95,10 @@ function remove(id: number): void {
   emit();
 }
 
-/** `toast()` and `dismiss()`, for a component; a <ToastRegion> must be mounted. */
+/**
+ * `toast()` and `dismiss()`, for a component. Not needed: both are plain
+ * functions, imported as they are; kept for the components that use it.
+ */
 export function useToast(): { toast: typeof toast; dismiss: typeof dismiss } {
   return { toast, dismiss };
 }
@@ -120,7 +126,8 @@ type RegionProps = {
 };
 
 /**
- * Where the toasts show: mount it once, near the root. Three at most at a
+ * Where the toasts show: mount it once, near the root (the app does, in
+ * main.tsx; a story mounts its own). Three at most at a
  * time, the next ones wait in line. Two live regions announce them to
  * screen readers: polite for neutral and success, assertive for error.
  */
