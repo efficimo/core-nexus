@@ -20,7 +20,8 @@ type Props = Omit<SelectHTMLAttributes<HTMLSelectElement>, "children"> & {
  * Pixel select: the native <select> in the Input's frame, a pixel chevron on
  * the right. Native for its keyboard, its screen-reader support and its list
  * on mobile: the open list is the platform's, drawn in the phosphor's colours.
- * Focus inverts it, like the Input.
+ * Like the Input, focus does not invert it: the chevron becomes the caret,
+ * a paper block, and the field keeps its ink.
  */
 export function Select({ options, invalid, radius, className, ref, ...rest }: Props): ReactElement {
   const a11y = useFieldControl(rest);
@@ -38,7 +39,11 @@ export function Select({ options, invalid, radius, className, ref, ...rest }: Pr
           </option>
         ))}
       </select>
-      <PixelIcon def={ICONS.down} scale={2} className="pointer-events-none shrink-0" />
+      <PixelIcon
+        def={ICONS.down}
+        scale={2}
+        className="pselect-chevron pointer-events-none shrink-0"
+      />
     </Frame>
   );
 }

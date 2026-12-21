@@ -440,6 +440,14 @@
     color: var(--paper);
   }
 
+  /* Focus, as on the Input: no inversion of the field. The chevron alone
+     takes the caret's look, a paper block with the chevron in ink. It does
+     not blink: the chevron would vanish half the time. */
+  &:has(select:focus) .pselect-chevron {
+    background: var(--paper);
+    color: var(--ink);
+  }
+
   &:has(select:disabled) {
     --stroke: var(--dots-stroke);
     --fill: var(--ink);
