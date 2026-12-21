@@ -65,15 +65,18 @@ class WrappedKeyStore implements KeyStore<CryptoKey> {
 
 /**
  * The user's token key: unwrapped by `rsa` (its private key unlocked), or
- * generated and stored wrapped by its public key on first use.
+ * generated and stored wrapped by its public key on first use. `entry`: where
+ * it is stored, YouTrack's by default; another integration keeps its own key
+ * (payfit, the Cycles page).
  */
 export function unlockTokenKey(
   kid: string,
   rsa: Cipher<string, string>,
   storage: EntryStorage,
+  entry: string = keyEntry(kid),
 ): Promise<CryptoKey> {
   const codec = encryptedKeyCodec(jwkKeyCodec({ name: "AES-GCM" }), rsa);
-  return new PersistentKey(new WrappedKeyStore(storage, keyEntry(kid), codec), () =>
+  return new PersistentKey(new WrappedKeyStore(storage, entry, codec), () =>
     crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]),
   ).get();
 }

@@ -1,3 +1,4 @@
+import { lockPayfit } from "@core-nexus/integrations/payfit";
 import { lockYouTrack } from "@core-nexus/integrations/youtrack";
 import { LocalStorage, SessionStorage } from "@efficimo/storage";
 import { useQueryClient } from "@tanstack/react-query";
@@ -12,8 +13,10 @@ export function useSignOut(): () => void {
     SessionStorage.clear();
     LocalStorage.remove("#core-nexus/data-key");
     LocalStorage.remove("#core-nexus/user-email");
-    // Forgets the YouTrack key; the encrypted connection stays for the next sign-in.
+    // Forgets the YouTrack and worker keys; the encrypted connections stay
+    // for the next sign-in.
     lockYouTrack();
+    lockPayfit();
     navigate({ to: "/login" });
   };
 }

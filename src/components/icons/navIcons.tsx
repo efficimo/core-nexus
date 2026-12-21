@@ -2,6 +2,7 @@ import { PixelIcon, type PixelIconDef, type PixelIconProps, pixelIconText } from
 import type { ReactElement } from "react";
 import ARCHITECTS from "./nav/architects.txt?raw";
 import CORE_NEXUS from "./nav/core-nexus.txt?raw";
+import CYCLES from "./nav/cycles.txt?raw";
 import DASHBOARD from "./nav/dashboard.txt?raw";
 import DASHBOARD_A from "./nav/dashboard-a.txt?raw";
 import DASHBOARD_B from "./nav/dashboard-b.txt?raw";
@@ -34,6 +35,8 @@ export const NAV_IMPLANTS: PixelIconDef = pixelIconText(IMPLANTS);
 export const NAV_SIGILS: PixelIconDef = pixelIconText(SIGILS);
 /** Directives: a flag on its pole (the YouTrack boards). */
 export const NAV_DIRECTIVES: PixelIconDef = pixelIconText(DIRECTIVES);
+/** Cycles: a calendar page and its rings (the absences). */
+export const NAV_CYCLES: PixelIconDef = pixelIconText(CYCLES);
 /** Core Nexus: a hub linked to four nodes. */
 export const NAV_CORE_NEXUS: PixelIconDef = pixelIconText(CORE_NEXUS);
 
@@ -59,4 +62,5 @@ export const SparksIcon = nav(NAV_SPARKS);
 export const ImplantsIcon = nav(NAV_IMPLANTS);
 export const SigilsIcon = nav(NAV_SIGILS);
 export const DirectivesIcon = nav(NAV_DIRECTIVES);
+export const CyclesIcon = nav(NAV_CYCLES);
 export const CoreNexusIcon = nav(NAV_CORE_NEXUS);
