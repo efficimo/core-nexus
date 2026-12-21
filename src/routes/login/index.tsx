@@ -12,6 +12,7 @@ import {
   StatusDot,
   Tag,
 } from "@core-nexus/ds";
+import { unlockPayfit } from "@core-nexus/integrations/payfit";
 import { unlockYouTrack } from "@core-nexus/integrations/youtrack";
 import { type UserEntry, unlockKeyPair } from "@core-nexus/user-vault";
 import { LocalStorage } from "@efficimo/storage";
@@ -117,9 +118,11 @@ function Login() {
 
       const pair = await unlockKeyPair(userEntry as UserEntry, password);
       const vault = await pair.unwrapKey(userEntry.wrappedMasterKey);
-      // The YouTrack connection's key, opened by the same RSA key; a failure
-      // there never blocks the sign-in (the Directives page offers to reconnect).
+      // The YouTrack and worker connections' keys, opened by the same RSA key;
+      // a failure there never blocks the sign-in (Directives and Cycles offer
+      // to reconnect).
       await unlockYouTrack(userEntry.kid, pair).catch(() => undefined);
+      await unlockPayfit(userEntry.kid, pair).catch(() => undefined);
       LocalStorage.set("#core-nexus/user-email", email);
       LocalStorage.set("#core-nexus/data-key", await vault.export());
 
