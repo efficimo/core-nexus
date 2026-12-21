@@ -17,7 +17,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "The native <select> in the Input's frame, a pixel chevron on the right. Native for the keyboard, screen readers and mobile; the open list is the platform's, in the phosphor's colours. Focus inverts it.",
+          "The native <select> in the Input's frame, a pixel chevron on the right. Native for the keyboard, screen readers and mobile; the open list is the platform's, in the phosphor's colours. Focus shows as on the Input, by a caret: the chevron turns into a paper block, the field keeps its ink.",
       },
     },
   },
