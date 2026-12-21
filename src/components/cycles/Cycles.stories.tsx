@@ -68,7 +68,13 @@ const meta = {
         onShownChange={setShown}
         onDisconnect={() => {}}
         onReconnect={() => {}}
-        onCopySubscription={() => toast({ title: "ICS link copied", tone: "warning" })}
+        subscription={{
+          summary: "The team kernel: the link follows their changes.",
+          defaultName: "Absences kernel",
+        }}
+        onCopySubscription={async (name) => {
+          toast({ title: "ICS link copied", body: name, tone: "success" });
+        }}
         onSaveTeam={async (id) => {
           await new Promise((r) => setTimeout(r, 400));
           if (id === "refused") throw new Error("The worker refused the admin token.");

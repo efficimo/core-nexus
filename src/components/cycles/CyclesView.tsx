@@ -4,6 +4,7 @@ import type { Absence, Day, Month, Teams } from "@core-nexus/integrations/payfit
 import { type ReactElement, type RefObject, useRef, useState } from "react";
 import { MonthCalendar, type MonthCalendarHandle } from "./MonthCalendar";
 import { PeopleDrawer } from "./PeopleDrawer";
+import { SubscriptionDialog, type SubscriptionDraft } from "./SubscriptionDialog";
 import { TeamDialog } from "./TeamDialog";
 
 /** What the Cycles page shows: one state of the worker connection. */
@@ -41,8 +42,10 @@ type Props = {
   onSignInAgain?: () => void;
   /** The calendar drew other months: the page fetches their absences. */
   onMonthsChange?: (first: Month, last: Month) => void;
-  /** Copies the calendar-app subscription URL of what is shown. */
-  onCopySubscription?: () => void;
+  /** What the subscription link of what is shown holds, for its dialog. */
+  subscription?: SubscriptionDraft | null;
+  /** Copies the calendar-app subscription URL of what is shown, with this calendar name. */
+  onCopySubscription?: (name: string) => Promise<void>;
   /** Saves a team (admin token); rejects with the worker's reason. */
   onSaveTeam?: (id: string, members: string[]) => Promise<void>;
   /** Deletes a team (admin token). */
@@ -64,10 +67,12 @@ export function CyclesView({
   onDisconnect,
   onSignInAgain,
   onMonthsChange,
+  subscription = null,
   onCopySubscription,
   onSaveTeam,
   onDeleteTeam,
 }: Props): ReactElement {
+  const [subscribing, setSubscribing] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const calendar = useRef<MonthCalendarHandle>(null);
   const connected = state.kind === "connected" ? state : null;
@@ -97,7 +102,12 @@ export function CyclesView({
           </div>
           <div className="flex items-center gap-2">
             {onCopySubscription && (
-              <Button size="sm" variant="ghost" onClick={onCopySubscription}>
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-haspopup="dialog"
+                onClick={() => setSubscribing(true)}
+              >
                 Copy the ICS link
               </Button>
             )}
@@ -147,6 +157,14 @@ export function CyclesView({
               onDisconnect();
             })
           }
+        />
+      )}
+      {connected && onCopySubscription && (
+        <SubscriptionDialog
+          open={subscribing}
+          onOpenChange={setSubscribing}
+          draft={subscription}
+          onCopy={onCopySubscription}
         />
       )}
       {connected && onSaveTeam && (

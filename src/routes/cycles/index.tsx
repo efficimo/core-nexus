@@ -137,21 +137,28 @@ function Cycles() {
     await refreshTeams();
     toast({ title: `Team ${id} deleted`, tone: "success" });
   };
-  const onCopySubscription = () => {
-    if (!worker.config || !people.data) return;
+  // What the subscription link holds for the people shown, and a name to start from.
+  const subscription = useMemo(() => {
+    if (!people.data) return null;
     const what = subscriptionOf(shown, people.data, teams.data ?? {});
-    const name = what.teams ? `Absences ${what.teams.join(", ")}` : "Absences PayFit";
-    navigator.clipboard
-      .writeText(subscriptionUrl(worker.config, { ...what, name }))
-      .then(() =>
-        toast({
-          title: "ICS link copied",
-          body: `${what.teams ? `Teams ${what.teams.join(", ")}` : what.people ? `${what.people.length} people` : "Everyone"}. Paste it in your calendar app (Google: Other calendars, From URL). It holds the token: never share it outside the team.`,
-          tone: "warning",
-          duration: 200,
-        }),
-      )
-      .catch(() => toast({ title: "The link could not be copied", tone: "error" }));
+    const summary = what.teams
+      ? `${what.teams.length === 1 ? "The team" : "The teams"} ${what.teams.join(", ")}: the link follows their changes.`
+      : what.people
+        ? `The ${what.people.length} people shown, by name.`
+        : "Everyone in the feed, newcomers included.";
+    const defaultName = what.teams ? `Absences ${what.teams.join(", ")}` : "Absences PayFit";
+    return { what, draft: { summary, defaultName } };
+  }, [shown, people.data, teams.data]);
+  const onCopySubscription = async (name: string) => {
+    if (!worker.config || !subscription) return;
+    try {
+      await navigator.clipboard.writeText(
+        subscriptionUrl(worker.config, { ...subscription.what, name }),
+      );
+    } catch {
+      throw new Error("The link could not be copied: the browser refused the clipboard.");
+    }
+    toast({ title: "ICS link copied", body: name, tone: "success" });
   };
 
   const failure = people.error ?? absences.error;
@@ -198,6 +205,7 @@ function Cycles() {
         onDisconnect={disconnect}
         onSignInAgain={signOut}
         onMonthsChange={onMonthsChange}
+        subscription={subscription?.draft ?? null}
         onCopySubscription={onCopySubscription}
         onSaveTeam={onSaveTeam}
         onDeleteTeam={onDeleteTeam}
