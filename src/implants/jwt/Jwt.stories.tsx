@@ -6,7 +6,7 @@ const SAMPLE =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkdWNrIiwibmFtZSI6IkxpZ25lIFrDqXJvIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDM2MDB9.c2lnbmF0dXJl";
 
 const meta = {
-  title: "Core Nexus/Implants/JWT Decoder",
+  title: "Core Nexus/Implants/Exegete",
   component: JwtTool,
   parameters: {
     layout: "fullscreen",

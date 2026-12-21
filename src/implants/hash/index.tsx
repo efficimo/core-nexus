@@ -60,7 +60,7 @@ export default function HashTool({ initial = "" }: { initial?: string }): ReactE
 
   return (
     <CodeTool
-      title="Hash"
+      title="Stigma · SHA hashes"
       intro="SHA-1, SHA-256, SHA-384 and SHA-512 of a text or a file, by WebCrypto."
       status={error ? "error" : expected.trim() && hex ? (match ? "ok" : "warn") : undefined}
     >

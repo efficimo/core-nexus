@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import CaseTool from "./index";
 
 const meta = {
-  title: "Core Nexus/Implants/Case Converter",
+  title: "Core Nexus/Implants/Transmutation",
   component: CaseTool,
   parameters: {
     layout: "fullscreen",

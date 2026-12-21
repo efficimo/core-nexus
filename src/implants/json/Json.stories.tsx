@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import JsonTool from "./index";
 
 const meta = {
-  title: "Core Nexus/Implants/JSON",
+  title: "Core Nexus/Implants/Monolith",
   component: JsonTool,
   parameters: {
     layout: "fullscreen",

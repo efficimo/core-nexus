@@ -43,7 +43,7 @@ export default function TimestampTool({ initial = "" }: { initial?: string }): R
 
   return (
     <CodeTool
-      title="Timestamp"
+      title="Node ∞ · Timestamp"
       intro="Convert a Unix timestamp (s, ms, µs, ns) or a date text, in any time zone."
       status={result && !result.ok ? "error" : undefined}
     >

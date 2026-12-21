@@ -32,7 +32,7 @@ export default function EncodeTool({
 
   return (
     <CodeTool
-      title="Base64 & URL"
+      title="Cryptoglyph · Base64 & URL"
       intro="Encode and decode Base64, base64url and percent-encoding, over UTF-8."
       status={result && !result.ok ? "error" : undefined}
     >

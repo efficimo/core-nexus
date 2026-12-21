@@ -28,7 +28,7 @@ export default function UuidTool(): ReactElement {
 
   return (
     <CodeTool
-      title="UUID"
+      title="Singulid · UUID"
       intro="Generate UUIDs v4 (random) and v7 (time-ordered), and inspect one."
     >
       <div className="flex flex-wrap items-center gap-3">

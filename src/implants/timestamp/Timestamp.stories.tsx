@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import TimestampTool from "./index";
 
 const meta = {
-  title: "Core Nexus/Implants/Timestamp",
+  title: "Core Nexus/Implants/Node ∞",
   component: TimestampTool,
   parameters: {
     layout: "fullscreen",

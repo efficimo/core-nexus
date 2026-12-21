@@ -35,7 +35,7 @@ export default function DiffTool({
 
   return (
     <CodeTool
-      title="Text Diff"
+      title="Schism · Text diff"
       intro="Compare two texts line by line."
       status={result && !result.ok ? "error" : same ? "ok" : undefined}
     >

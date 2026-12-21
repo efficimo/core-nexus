@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import RegexTool from "./index";
 
 const meta = {
-  title: "Core Nexus/Implants/Regex Tester",
+  title: "Core Nexus/Implants/Patternist",
   component: RegexTool,
   parameters: {
     layout: "fullscreen",

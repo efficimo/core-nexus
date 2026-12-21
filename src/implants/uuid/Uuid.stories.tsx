@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import UuidTool from "./index";
 
 const meta = {
-  title: "Core Nexus/Implants/UUID",
+  title: "Core Nexus/Implants/Singulid",
   component: UuidTool,
   parameters: {
     layout: "fullscreen",

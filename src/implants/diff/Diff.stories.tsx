@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import DiffTool from "./index";
 
 const meta = {
-  title: "Core Nexus/Implants/Text Diff",
+  title: "Core Nexus/Implants/Schism",
   component: DiffTool,
   parameters: {
     layout: "fullscreen",

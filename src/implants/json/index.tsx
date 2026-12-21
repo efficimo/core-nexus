@@ -27,7 +27,7 @@ export default function JsonTool({ initial = "" }: { initial?: string }): ReactE
 
   return (
     <CodeTool
-      title="JSON"
+      title="Monolith · JSON"
       intro="Format, minify and validate JSON."
       status={parsed ? (parsed.ok ? "ok" : "error") : undefined}
     >

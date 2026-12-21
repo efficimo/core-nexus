@@ -38,7 +38,7 @@ export default function JwtTool({ initial = "" }: { initial?: string }): ReactEl
 
   return (
     <CodeTool
-      title="JWT Decoder"
+      title="Exegete · JWT decoder"
       intro="Read the header, the payload and the dates of a JSON Web Token."
       status={result ? (result.ok ? "warn" : "error") : undefined}
     >

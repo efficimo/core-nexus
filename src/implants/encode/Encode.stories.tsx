@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import EncodeTool from "./index";
 
 const meta = {
-  title: "Core Nexus/Implants/Base64 & URL",
+  title: "Core Nexus/Implants/Cryptoglyph",
   component: EncodeTool,
   parameters: {
     layout: "fullscreen",

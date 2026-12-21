@@ -10,7 +10,7 @@ export default function CaseTool({ initial = "" }: { initial?: string }): ReactE
 
   return (
     <CodeTool
-      title="Case Converter"
+      title="Transmutation · Case converter"
       intro="camelCase, snake_case, kebab-case and the others, line by line."
     >
       <Field label="Text or identifiers">

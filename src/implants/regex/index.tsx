@@ -48,7 +48,7 @@ export default function RegexTool({
 
   return (
     <CodeTool
-      title="Regex Tester"
+      title="Patternist · Regex tester"
       intro="Test a JavaScript regular expression: matches, groups and replacement."
       status={
         compiled && !compiled.ok

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import HashTool from "./index";
 
 const meta = {
-  title: "Core Nexus/Implants/Hash",
+  title: "Core Nexus/Implants/Stigma",
   component: HashTool,
   parameters: {
     layout: "fullscreen",
