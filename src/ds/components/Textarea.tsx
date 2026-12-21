@@ -28,7 +28,7 @@ type Props = TextareaHTMLAttributes<HTMLTextAreaElement> &
   };
 
 /**
- * Pixel multi-line field: the Input frame and states (focus inverts,
+ * Pixel multi-line field: the Input frame and states (focus: the caret,
  * disabled dotted with dithered text, read-only solid), placeholder in the
  * dither with an optional effect. The caret is the native one in the token
  * colour: the block caret of Input measures a single line.

@@ -344,7 +344,8 @@
 
 /* ── Input — level 3, composed with `pframe` ────────────────────────────────
    `>` prompt, block caret (useBlockCaret) that inverts the covered letter.
-   Focus inverts the whole input; an error shakes it. */
+   Focus shows by the caret alone: the field keeps its ink, so a selection
+   (paper, ::selection) stays visible. An error shakes it. */
 
 @utility pinput {
   /* Text colour of the field, as a token: the autofill rules repaint with it. */
@@ -358,12 +359,8 @@
   font-family: var(--font-mono);
   font-size: 19px;
 
-  &:focus-within {
-    --fill: var(--paper);
-    --caret-ink: var(--ink);
-    --input-text: var(--ink);
-    color: var(--ink);
-  }
+  /* The block caret, paper on the ink field; the letter under it in ink. */
+  --caret-ink: var(--paper);
 
   /* The block caret only lives on a focused input. placeCaret() hides it on
      blur too; this rule does not wait for the event. */
@@ -524,8 +521,8 @@
   pointer-events: none;
 }
 
-/* Multi-line field (<Textarea>): the Input frame, the same focus
-   inversion, disabled and read-only states. The native caret is kept, in
+/* Multi-line field (<Textarea>): the Input frame, the same focus (the
+   caret alone), disabled and read-only states. The native caret is kept, in
    the token colour: the block caret measures one line only. */
 @utility ptextarea {
   --input-text: var(--paper);
@@ -534,12 +531,6 @@
   font-family: var(--font-mono);
   font-size: 19px;
   line-height: 1.15;
-
-  &:focus-within:not(:has(textarea:read-only)) {
-    --fill: var(--paper);
-    --input-text: var(--ink);
-    color: var(--ink);
-  }
 
   & .pfield {
     display: grid;

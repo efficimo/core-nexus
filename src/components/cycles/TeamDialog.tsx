@@ -83,7 +83,7 @@ export function TeamDialog({
     <Dialog open={open} onOpenChange={onOpenChange} width={160}>
       <Dialog.Title>{team ? `Team ${team.id}` : "New team"}</Dialog.Title>
       <Dialog.Body>
-        <form id="cycles-team" onSubmit={submit} className="flex flex-col gap-4">
+        <form id="cycles-team" noValidate onSubmit={submit} className="flex flex-col gap-4">
           {!team && (
             <Field label="Id" htmlFor="cycles-team-id" error={idError}>
               <Input
