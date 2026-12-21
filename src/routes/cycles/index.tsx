@@ -97,7 +97,8 @@ function Cycles() {
     writeShown(next);
     setShown(next);
   };
-  const forget = () => queryClient.removeQueries({ queryKey: ["payfit"] });
+  // Another connection (token, admin token): everything fetched again, the queries on screen included.
+  const forget = () => queryClient.resetQueries({ queryKey: ["payfit"] });
   const openDialog = () => {
     setSubmitError(null);
     setDialog(true);
@@ -175,6 +176,11 @@ function Cycles() {
           refreshing: absences.fetching,
           workerUrl: worker.workerUrl ?? undefined,
           teams: teams.data,
+          teamsNote: teams.error
+            ? `The teams could not be read: ${message(teams.error)}`
+            : teams.isPending
+              ? "Loading the teams…"
+              : undefined,
           admin: !!worker.config?.adminToken,
         };
     }

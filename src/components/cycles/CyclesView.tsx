@@ -21,6 +21,8 @@ export type CyclesState =
       workerUrl?: string;
       /** The worker's teams. */
       teams?: Teams;
+      /** Why the teams are not there (loading, or the worker's error). */
+      teamsNote?: string;
       /** The admin token is there: the teams can be changed. */
       admin?: boolean;
     };
@@ -121,6 +123,7 @@ export function CyclesView({
           shown={shown}
           onShownChange={(s) => onShownChange?.(s)}
           teams={teams}
+          teamsNote={connected.teamsNote}
           onEditTeam={
             connected.admin && onSaveTeam
               ? (id) => {

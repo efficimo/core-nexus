@@ -12,6 +12,8 @@ type Props = {
   onShownChange: (shown: string[] | null) => void;
   /** The worker's teams: a toggle each shows or hides its members. */
   teams?: Teams;
+  /** Why the teams are not listed: loading, or the worker's error. */
+  teamsNote?: string;
   /** Edits a team (null: a new one); set only with the admin token. */
   onEditTeam?: (id: string | null) => void;
   /** The worker's URL, shown with the connection's actions. */
@@ -38,6 +40,7 @@ export function PeopleDrawer({
   shown,
   onShownChange,
   teams = {},
+  teamsNote,
   onEditTeam,
   workerUrl,
   onReconnect,
@@ -85,9 +88,10 @@ export function PeopleDrawer({
                 No one
               </Button>
             </div>
-            {(teamIds.length > 0 || onEditTeam) && (
+            {(teamIds.length > 0 || onEditTeam || teamsNote) && (
               <section className="flex flex-col gap-2">
                 <h3 className="plabel-sm">Teams</h3>
+                {teamsNote && <p className="text-[15px]">{teamsNote}</p>}
                 <div className="flex flex-wrap gap-2">
                   {teamIds.map((id) => (
                     <span key={id} className="inline-flex">
