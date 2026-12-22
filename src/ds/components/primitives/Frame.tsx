@@ -68,7 +68,7 @@ export type FrameProps<E extends ElementType = "div"> = OwnProps<E> &
 /**
  * Frame: the primitive under every framed thing of the style. Stepped
  * corners from --r (or a local, capped radius), a one --px stroke, a fill
- * (colour or pattern). It only sets the `pframe` class and its variables;
+ * (colour or pattern), none of them handed down to the frames inside. It only sets the `pframe` class and its variables;
  * everything else is passed to the element.
  */
 export function Frame<E extends ElementType = "div">({
@@ -94,6 +94,7 @@ export function Frame<E extends ElementType = "div">({
         {
           ...clip,
           ...(fill && !inverted ? { "--fill": FILL[fill] } : {}),
+          ...(fill === "paper" ? { "--ground": "var(--paper)" } : {}),
           ...(stroke ? { "--stroke": STROKE[stroke] } : {}),
           ...style,
         } as CSSProperties

@@ -77,7 +77,7 @@ function Demo({ tone, dismissible, radius }: Args) {
  */
 export const Default: Story = { render: (args) => <Demo {...args} /> };
 
-/** Destructive confirmation: hatched title, alertdialog, first focus on Cancel. */
+/** Destructive confirmation: inverted title, alertdialog, first focus on Cancel. */
 export const Danger: Story = { args: { tone: "danger" }, render: (args) => <Demo {...args} /> };
 
 /**

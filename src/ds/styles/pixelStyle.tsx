@@ -7,12 +7,14 @@ import {
   useLayoutEffect,
   useMemo,
 } from "react";
+import { applyCursors } from "./cursors";
 import {
   applyPixelStyle,
   clipVars,
   type FrameVar,
   fitRadius,
   normalize,
+  PHOSPHORS,
   PIXEL_DEFAULTS,
   type PixelStyle,
 } from "./pixel";
@@ -63,7 +65,7 @@ type Props = {
 /**
  * The one "global token, local override" mechanism. The provider normalizes
  * the settings, sets the CSS variables on the root (for the CSS: --r,
- * --clip-*, --hatch…) and hands the same values to the components, which
+ * --root-clip-*, --hatch…) and hands the same values to the components, which
  * read them with `usePixelStyle()` while rendering, never from the DOM. A
  * component prop left `undefined` takes the value from here.
  */
@@ -125,6 +127,7 @@ export function PixelStyleProvider({
       waveStarStagger,
       phosphor,
     });
+    applyCursors(PHOSPHORS[phosphor]);
   }, [r, n, w, type, waveHatch, waveStyle, waveStarStep, waveStarStagger, phosphor]);
   return <PixelStyleContext.Provider value={theme}>{children}</PixelStyleContext.Provider>;
 }
@@ -146,7 +149,7 @@ export function usePixelRadius(radius: number | undefined, height: number, inset
 /**
  * Clip variables of a frame, for `style`: none when the frame simply follows
  * the global radius (no `radius`, no `height` cap): it inherits the root's
- * --clip-*. Otherwise the local or capped silhouette.
+ * silhouette (.pframe, global.css). Otherwise the local or capped silhouette.
  */
 export function useFrameVars(
   radius: number | undefined,
