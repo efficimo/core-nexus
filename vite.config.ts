@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
@@ -42,6 +42,21 @@ function manifest(phosphor: Phosphor) {
         purpose: "maskable",
       },
     ],
+  };
+}
+
+/** 404.html, a copy of index.html: GitHub Pages serves it for every route. */
+function copy404(): Plugin {
+  let outDir = "";
+  return {
+    name: "copy-404",
+    apply: "build",
+    configResolved(config) {
+      outDir = path.resolve(config.root, config.build.outDir);
+    },
+    closeBundle() {
+      copyFileSync(path.join(outDir, "index.html"), path.join(outDir, "404.html"));
+    },
   };
 }
 
@@ -99,15 +114,7 @@ export default defineConfig({
         { tag: "script", children: phosphorBootScript(), injectTo: "head" },
       ],
     },
-    {
-      name: "copy-404",
-      closeBundle() {
-        copyFileSync(
-          path.resolve("dist", "index.html"),
-          path.resolve("dist", "404.html"),
-        );
-      },
-    },
+    copy404(),
   ],
   resolve: {
     alias: {
