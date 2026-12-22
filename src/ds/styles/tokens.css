@@ -17,13 +17,21 @@
   --px: 4px;
 
   /* ── Stepped corners ───────────────────────────────────────────────────
-     --r = number of steps per corner (0 = right angle). src/styles/pixel.ts
-     computes --clip-out (silhouette) and --clip-in (inside, offset by one
-     --px) from --r and sets them on the root at startup. The values
-     below are only used before that computation: right angle. */
+     --r = number of steps per corner (0 = right angle). pixel.ts computes
+     --root-clip-out (silhouette) and --root-clip-in (inside, offset by one
+     --px) from --r and sets them on the root at startup; the fallbacks
+     below are only used before that computation: right angle. A frame
+     starts from the --root-* values, whatever the frame around it, and sets
+     its own --clip-* when it has a local radius. */
   --r: 2;
-  --clip-out: none;
-  --clip-in: inset(var(--px));
+  --clip-out: var(--root-clip-out, none);
+  --clip-in: var(--root-clip-in, inset(var(--px)));
+
+  /* ── Ground ────────────────────────────────────────────────────────────
+     The solid colour under what has no ground of its own (IconButton):
+     unset, --ink; --paper in an inverted zone (pinv, pframe-inv). The one
+     variable of a frame meant to be inherited. */
+  --ground: initial;
 
   /* ── Hatch — what is locked or disabled ───────────────────────
      One --paper line of --hatch-w pixels every --hatch-n pixels, on
@@ -51,13 +59,15 @@
     calc(var(--px) * 2);
   /* Disabled ("not now"): a dotted stroke, one --px lit, one --px off,
      along the stepped silhouette, each corner and half side phased from its
-     own corner (pixel.ts, dotsStroke: set with --clip-*, on the root and on
+     own corner (pixel.ts, dotsStroke: set like --clip-*, on the root and on
      every frame with a local radius), on a solid ink fill. The checker below
      is only the fallback before that computation; the label and glyphs in a 50 % screen-pixel dither, a
      1-bit grey. The hatch is kept for what is locked (a right, a condition). */
-  --dots-stroke:
-    repeating-conic-gradient(var(--paper) 0 25%, transparent 0 50%) 0 0 / calc(var(--px) * 2)
-    calc(var(--px) * 2);
+  --dots-stroke: var(
+    --root-dots-stroke,
+    repeating-conic-gradient(var(--paper) 0 25%, transparent 0 50%) 0 0 /
+    calc(var(--px) * 2) calc(var(--px) * 2)
+  );
   --dither-mask: repeating-conic-gradient(#000 0 25%, transparent 0 50%) 0 0 / 2px 2px;
   /* 25%: one --px lit out of four. */
   --dither-25:

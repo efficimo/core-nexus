@@ -307,7 +307,9 @@ export function applyPixelStyle(
   st.setProperty("--ink", colors.ink);
   st.setProperty("--paper", colors.paper);
   st.setProperty("--r", String(s.r));
-  for (const [k, v] of Object.entries(clipVars(s.r))) st.setProperty(k, v);
+  // --root-clip-out, --root-clip-in, --root-dots-stroke: what --clip-* and
+  // --dots-stroke start from, on the root (tokens.css) and on every frame.
+  for (const [k, v] of Object.entries(clipVars(s.r))) st.setProperty(`--root-${k.slice(2)}`, v);
   st.setProperty("--hatch-n", String(s.n));
   st.setProperty("--hatch-w", String(s.w));
   st.setProperty("--hatch", hatch(s.type, s.n, s.w, colors));
@@ -338,7 +340,7 @@ export function clipPath(r: number, inset = 0): string {
 
 /**
  * Variables of a frame of radius `r` (outer silhouette and inner one, inside
- * the stroke), to set in `style` or on the root.
+ * the stroke), to set in `style`.
  */
 export function clipVars(r: number): Readonly<Record<FrameVar, string>> {
   const k = clamp(r, PIXEL_LIMITS.r);

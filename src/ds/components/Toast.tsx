@@ -274,13 +274,8 @@ function ToastItem({
           style={{ width: `min(calc(${width} * var(--px)), calc(100vw - 48px))` }}
         >
           {/* Error and danger: the header inverted (paper), merging into the
-              stroke, as on Panel; the close button takes the paper ground. */}
-          <div
-            className={cx(
-              "flex items-center gap-3 py-2 pr-2 pl-4",
-              error && "pinv [--fill:var(--paper)]",
-            )}
-          >
+              stroke, as on Panel; the close button takes the paper ground (--ground). */}
+          <div className={cx("flex items-center gap-3 py-2 pr-2 pl-4", error && "pinv")}>
             <span className="inline-flex shrink-0 items-center gap-2">{icon}</span>
             <p className="min-w-0 flex-1 text-[16px] leading-tight">{text(title)}</p>
             {close}

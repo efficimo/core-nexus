@@ -38,7 +38,8 @@ export type IconButtonVariant = (typeof ICON_BUTTON_VARIANTS)[number];
 
 /**
  * Square ghost button holding a pixel icon: 8 --px (32 px) square, takes
- * the colour of its surroundings (an Input inverts on focus). Hover and
+ * the colour and the ground of its surroundings (paper in an inverted
+ * header). Hover and
  * keyboard focus draw a one --px frame in currentColor, visible on ink as on
  * paper. `selected` (a toggle, `aria-pressed`) is solid paper, as on
  * Button. Disabled: icon dithered, not-allowed.

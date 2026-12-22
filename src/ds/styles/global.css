@@ -96,6 +96,8 @@
    --stroke  stroke color                 (default --paper)
    --fill    fill, color or pattern       (default --ink); written into
              `background`, so it accepts --hatch, --dither-50, …
+   Both are for this frame alone: a nested one starts from the defaults again
+   (.pframe, base layer).
    Inverting a state = swapping --fill and the text color (pframe-inv). */
 
 @utility pframe {
@@ -121,6 +123,7 @@
    (0,2,0): they win over a `text-paper` set on the same element, whatever
    the order of the classes (a router adds its active classes after). */
 @utility pinv {
+  --ground: var(--paper);
   background-color: var(--paper);
   color: var(--ink);
 }
@@ -129,6 +132,7 @@
   &:hover,
   &:focus-visible,
   &:is([aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-pressed="true"]) {
+    --ground: var(--paper);
     background-color: var(--paper);
     color: var(--ink);
   }
@@ -199,6 +203,7 @@
 /* Inverted state: paper inside, ink on top. */
 @utility pframe-inv {
   --fill: var(--paper);
+  --ground: var(--paper);
   color: var(--ink);
 }
 
@@ -669,14 +674,16 @@
   display: none;
 }
 
-/* Square ghost icon button (<IconButton>): inherits its colour and fill, a
+/* Square ghost icon button (<IconButton>): takes the colour and the ground of its zone, a
    one --px frame in currentColor on hover and keyboard focus. */
 @utility piconbtn {
-  /* No --fill of its own: it inherits the one of its container (an Input
-     turns paper on focus), so only the stroke shows on hover. At rest the
-     stroke is that same fill, not transparent: over a pattern (the page
-     dither) the button keeps a solid ground up to its edge. */
-  --stroke: var(--fill, var(--ink));
+  /* The one frame filled with the ground of its zone (--ground, paper in an
+     inverted header), so only the stroke shows on hover. At rest the stroke
+     is that same fill, not transparent: over a pattern (the page dither) the
+     button keeps a solid ground up to its edge. */
+  --ground: inherit;
+  --fill: var(--ground, var(--ink));
+  --stroke: var(--fill);
   /* Not inherited from a busy or locked container. */
   --label-bg: transparent;
   display: inline-flex;
@@ -784,6 +791,20 @@
     font-family: var(--font-mono);
     font-size: 20px;
     line-height: 1.5;
+  }
+
+  /* A frame starts from the defaults, not from the frame around it: these
+     variables inherit, and the hatch of a locked panel, the paper of an
+     inverted one or a local radius would reach every field and tag inside.
+     In the base layer: the utilities and `style` of the element itself win. */
+  .pframe {
+    --fill: initial;
+    --stroke: initial;
+    --ground: initial;
+    --clip-out: var(--root-clip-out, none);
+    --clip-in: var(--root-clip-in, inset(var(--px)));
+    --dots-stroke: var(--root-dots-stroke);
+    color: var(--paper);
   }
 
   /* Dithered background: the only allowed "gray" is a dither. */
@@ -915,6 +936,8 @@
   border: 0;
   background: transparent;
   color: var(--paper);
+  /* Its own ground (a Drawer is no frame), not the one of where it is written. */
+  --ground: initial;
   overflow: hidden;
 
   &::backdrop {
