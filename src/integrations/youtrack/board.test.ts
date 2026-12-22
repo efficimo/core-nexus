@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { boardFieldNames, toBoard } from "./board";
+import { boardFieldNames, cardsOf, toBoard } from "./board";
 import {
   pickBoard,
   readCardFields,
@@ -173,4 +173,51 @@ test("selected board: the URL's, else the one kept, else the first; starred only
   assert.equal(pickBoard(stars, "999", "102-38"), "102-38");
   assert.equal(pickBoard(stars, undefined, "102-99"), "102-37");
   assert.equal(pickBoard([], undefined, "102-38"), undefined);
+});
+
+test("my cards: by login, in the open columns, and whether YouTrack sent them all", () => {
+  const ada = { name: "Assignee", value: { login: "ada", fullName: "Ada" } };
+  const cell = (column: string, issuesCount: number, issues: ReturnType<typeof issue>[]) => ({
+    column: { id: column },
+    issuesCount,
+    issues,
+  });
+  const board = (count: number) =>
+    toBoard(
+      sprintBoardSchema.parse({
+        columns: [
+          { id: "open", agileColumn: { id: "a", presentation: "Open", ordinal: 0 } },
+          { id: "wip", agileColumn: { id: "b", presentation: "In progress", ordinal: 1 } },
+          {
+            id: "done",
+            agileColumn: { id: "c", presentation: "Done", ordinal: 2, isResolved: true },
+          },
+        ],
+        orphanRow: {
+          cells: [
+            cell("wip", 1, [
+              issue("3", [{ name: "Assignees", value: [{ login: "bran" }, { login: "ada" }] }]),
+            ]),
+          ],
+        },
+        trimmedSwimlanes: [
+          {
+            id: "s1",
+            cells: [
+              cell("open", count, [issue("1", [{ name: "Reviewer", value: { login: "ada" } }])]),
+              cell("wip", 1, [issue("2", [ada])]),
+              cell("done", 40, [issue("4", [ada])]),
+            ],
+          },
+        ],
+      }),
+    );
+  const mine = cardsOf(board(1), "ada");
+  assert.deepEqual(
+    mine.columns.map((c) => [c.title, c.cards.map((card) => card.idReadable)]),
+    [["In progress", ["o-2", "o-3"]]],
+  );
+  assert.equal(mine.partial, false);
+  assert.equal(cardsOf(board(5), "ada").partial, true);
+  assert.deepEqual(cardsOf(board(1), "zoe").columns, []);
 });

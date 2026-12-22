@@ -7,6 +7,8 @@ export type Card = {
   summary: string;
   /** Every custom field with a value, by name, as text (several values joined). */
   fields: Record<string, string>;
+  /** The logins it is assigned to (its Assignee field). */
+  assignees?: string[];
 };
 
 export type BoardColumn = { id: string; title: string; collapsed: boolean; resolved: boolean };
@@ -41,13 +43,30 @@ function valueText(v: FieldValue): string | undefined {
   return v.fullName ?? v.name ?? v.login ?? undefined;
 }
 
+/** YouTrack's field, "Assignees" when a project allows several. */
+const ASSIGNEE = /^assignees?$/i;
+
+function assigneesOf(issue: BoardIssue): string[] {
+  const logins = (v: FieldValue): string[] => {
+    if (Array.isArray(v)) return v.flatMap(logins);
+    return v && typeof v === "object" && v.login ? [v.login] : [];
+  };
+  return issue.customFields.filter((f) => ASSIGNEE.test(f.name)).flatMap((f) => logins(f.value));
+}
+
 function toCard(issue: BoardIssue): Card {
   const fields: Record<string, string> = {};
   for (const f of issue.customFields) {
     const text = valueText(f.value);
     if (text) fields[f.name] = text;
   }
-  return { id: issue.id, idReadable: issue.idReadable, summary: issue.summary, fields };
+  return {
+    id: issue.id,
+    idReadable: issue.idReadable,
+    summary: issue.summary,
+    fields,
+    assignees: assigneesOf(issue),
+  };
 }
 
 /** The custom fields of the board's issues, by name: the choices of the board settings. */
@@ -98,6 +117,29 @@ export function toBoard(raw: SprintBoard): Board {
       for (const i of c.issues) for (const f of i.customFields) names.add(f.name);
   }
   return { columns, lanes, fieldNames: [...names].sort((a, b) => a.localeCompare(b)) };
+}
+
+/** The cards of one person still to do, column by column. */
+export type MyCards = {
+  columns: { id: string; title: string; cards: Card[] }[];
+  /** YouTrack sent only some of the cards of these columns: others may be theirs too. */
+  partial: boolean;
+};
+
+/** The cards assigned to `login`, in the columns that do not resolve them; none: no column. */
+export function cardsOf(board: Board, login: string): MyCards {
+  const open = board.columns.filter((c) => !c.resolved);
+  const cells = (columnId: string) => board.lanes.flatMap((l) => l.cells[columnId] ?? []);
+  return {
+    columns: open
+      .map(({ id, title }) => ({
+        id,
+        title,
+        cards: cells(id).flatMap((c) => c.cards.filter((card) => card.assignees?.includes(login))),
+      }))
+      .filter((c) => c.cards.length > 0),
+    partial: open.some((c) => cells(c.id).some((cell) => cell.count > cell.cards.length)),
+  };
 }
 
 /* ── Reconciliation: what changed between two versions of a board ───── */

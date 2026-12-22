@@ -11,6 +11,7 @@ import {
   boardsQueryOptions,
   type Card,
   connectYouTrack,
+  describeError,
   disconnectYouTrack,
   type InstanceConfig,
   issueQueryOptions,
@@ -25,7 +26,6 @@ import {
   writeDialogFields,
   writeSelectedBoard,
 } from "@core-nexus/integrations/youtrack";
-import { errorMessage } from "@core-nexus/utils/errorMessage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -36,14 +36,6 @@ export const Route = createFileRoute("/directives/")({
     typeof search.board === "string" ? { board: search.board } : {},
   component: Directives,
 });
-
-/** A fetch that never got an answer is a TypeError: network, or CORS. */
-function describe(e: unknown): string {
-  if (e instanceof TypeError) {
-    return "YouTrack cannot be reached: network, or this origin is missing from YouTrack's Resource Sharing.";
-  }
-  return errorMessage(e);
-}
 
 function Directives() {
   const yt = useYouTrack();
@@ -86,7 +78,7 @@ function Directives() {
             status: "error",
             idReadable: opened.idReadable,
             summary: opened.summary,
-            message: describe(issue.error),
+            message: describeError(issue.error),
           }
         : { status: "loading", idReadable: opened.idReadable, summary: opened.summary };
   const live = useBoardLive(selectedId, yt.status === "connected" && !!board.data, () => {
@@ -128,7 +120,7 @@ function Directives() {
     // On success the page leaves for Hub; only a failure comes back here.
     connectYouTrack(config).catch((e: unknown) => {
       setBusy(false);
-      setSubmitError(describe(e));
+      setSubmitError(describeError(e));
     });
   };
   // Back from Hub with the browser's Back button: the page comes out of the
@@ -166,7 +158,7 @@ function Directives() {
         // The data first: a refresh that fails leaves them on screen, and says so.
         if (!boards.data) {
           return boards.isError
-            ? { kind: "error", message: describe(boards.error) }
+            ? { kind: "error", message: describeError(boards.error) }
             : { kind: "loading", label: "Loading boards" };
         }
         return {
@@ -177,9 +169,9 @@ function Directives() {
           board: board.data
             ? { status: "ready", board: board.data }
             : board.isError
-              ? { status: "error", message: describe(board.error) }
+              ? { status: "error", message: describeError(board.error) }
               : { status: "loading" },
-          failure: refreshError ? describe(refreshError) : null,
+          failure: refreshError ? describeError(refreshError) : null,
           refreshing: boards.isFetching || board.isFetching,
         };
     }

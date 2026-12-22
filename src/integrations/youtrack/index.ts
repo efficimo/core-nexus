@@ -6,8 +6,10 @@ export {
   boardFieldNames,
   type Card,
   cardSignature,
+  cardsOf,
   diffBoards,
   type LeavingCard,
+  type MyCards,
 } from "./board";
 export { sortBoards } from "./boards";
 export {
@@ -28,10 +30,16 @@ export {
   parseConfigForm,
   parseConfigJson,
 } from "./config";
+export { describeError } from "./describeError";
 export type { IssueDetail, LinkedIssue } from "./issue";
 export { linkLabel } from "./links";
 export { type LiveStatus, useBoardLive } from "./live";
-export { boardQueryOptions, boardsQueryOptions, issueQueryOptions } from "./queries";
+export {
+  boardQueryOptions,
+  boardsQueryOptions,
+  issueQueryOptions,
+  meQueryOptions,
+} from "./queries";
 export type { Agile } from "./schemas";
 export {
   completeYouTrackCallback,
