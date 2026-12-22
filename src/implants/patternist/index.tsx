@@ -1,11 +1,48 @@
 import { Button, Field, Frame, Input, Tag, Textarea } from "@core-nexus/ds";
-import { type ReactElement, useDeferredValue, useMemo, useState } from "react";
+import { type ReactElement, startTransition, useEffect, useMemo, useRef, useState } from "react";
 import { CodeTool, Columns, OutputPane } from "../code-kit/CodeTool";
-import { errorOf } from "../code-kit/result";
-import { compile, FLAGS, findMatches, MATCH_LIMIT, replaceAll, segments } from "./core";
+import { errorOf, type Result } from "../code-kit/result";
+import { compile, FLAGS, type Found, type Job, MATCH_LIMIT, segments } from "./core";
+import { createRunner, type Runner } from "./runner";
 
 /** At most this many matches are detailed below the preview. */
 const DETAIL_LIMIT = 100;
+/** A search shorter than this ends without a "Searching…" that would only flicker. */
+const SLOW_MS = 200;
+
+const spawn = () => new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+
+type Outcome = { job: Job; result: Result<Found> };
+
+/**
+ * Runs the job in the worker. The last outcome stays, with the job it answers,
+ * until the next one comes: the matches never apply to another text.
+ */
+function useSearch(job: Job | null): { outcome: Outcome | null; slow: boolean } {
+  const runner = useRef<Runner | null>(null);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => () => runner.current?.stop(), []);
+  useEffect(() => {
+    if (!job) {
+      runner.current?.stop();
+      return;
+    }
+    runner.current ??= createRunner(spawn);
+    const timer = window.setTimeout(() => setSlow(true), SLOW_MS);
+    runner.current.run(job, (result) => {
+      window.clearTimeout(timer);
+      setSlow(false);
+      // Typing goes before drawing up to MATCH_LIMIT matches.
+      startTransition(() => setOutcome({ job, result }));
+    });
+    return () => {
+      window.clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [job]);
+  return { outcome: job && outcome, slow };
+}
 
 /**
  * Regex implant: tests a JavaScript regular expression against a text,
@@ -24,20 +61,19 @@ export default function RegexTool({
   const [text, setText] = useState(initialText);
   const [replacement, setReplacement] = useState("");
   const [replacing, setReplacing] = useState(false);
-  // Typing stays fluid on a long text: the matching follows a step behind.
-  const deferredText = useDeferredValue(text);
-
   const compiled = useMemo(() => (pattern ? compile(pattern, flags) : null), [pattern, flags]);
-  const found = useMemo(
-    () => (compiled?.ok ? findMatches(compiled.value, deferredText) : null),
-    [compiled, deferredText],
-  );
+  const job = useMemo<Job | null>(() => {
+    if (!compiled?.ok) return null;
+    const { source, flags } = compiled.value;
+    return { source, flags, text, replacement: replacing ? replacement : undefined };
+  }, [compiled, text, replacing, replacement]);
+  const { outcome, slow } = useSearch(job);
+  const found = outcome?.result.ok ? outcome.result.value : null;
+  const failure = errorOf(outcome?.result ?? null);
   const parts = useMemo(
-    () => (found ? segments(deferredText, found.matches) : []),
-    [found, deferredText],
+    () => (outcome?.result.ok ? segments(outcome.job.text, outcome.result.value.matches) : []),
+    [outcome],
   );
-  const replaced =
-    compiled?.ok && replacing ? replaceAll(compiled.value, deferredText, replacement) : "";
 
   const toggle = (f: string) =>
     setFlags((cur) => {
@@ -52,7 +88,7 @@ export default function RegexTool({
       title="Patternist · Regex tester"
       intro="Test a JavaScript regular expression: matches, groups and replacement."
       status={
-        compiled && !compiled.ok
+        errorOf(compiled) || failure
           ? "error"
           : found
             ? found.matches.length
@@ -107,6 +143,11 @@ export default function RegexTool({
                 {found.matches.length === 1 ? "match" : "matches"}
               </Tag>
             )}
+            {slow ? (
+              <Tag variant="outline">Searching…</Tag>
+            ) : (
+              failure && <Tag status="error">{failure}</Tag>
+            )}
           </div>
           <Frame className="max-h-[24rem] min-h-[8rem] overflow-auto p-3">
             <pre className="whitespace-pre-wrap break-all font-mono text-[18px] leading-tight">
@@ -135,7 +176,7 @@ export default function RegexTool({
               placeholder="$<year>/$2"
             />
           </Field>
-          <OutputPane label="Result" value={replaced} rows={6} />
+          <OutputPane label="Result" value={found?.replaced ?? ""} rows={6} />
         </Columns>
       )}
       {found && found.matches.length > 0 && (
