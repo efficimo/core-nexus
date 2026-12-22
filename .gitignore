@@ -11,6 +11,7 @@ tsconfig.tsbuildinfo
 # Fichiers de data dechiffres (dev only)
 public/data/**/*.json
 !public/data/users.json
+!public/data/master.pub.json
 
 # Storybook build
 storybook-static

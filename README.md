@@ -64,8 +64,8 @@ npm run dev
 ### Setup initial
 
 ```bash
-# Creer le fichier de data key (ignore par git)
-echo "VOTRE_CLEF" > .datakey.local
+# Retrouver la cle des donnees avec son mot de passe (.datakey.local, ignore par git)
+npm run key:init
 
 # Installer le hook git pre-commit
 npm run install-hooks
@@ -88,6 +88,8 @@ npm run data:decrypt
 | `npm run data:decrypt` | Dechiffrer les fichiers de data |
 | `npm run data:encrypt` | Chiffrer les fichiers de data |
 | `npm run data:verify` | Verifier la coherence chiffre/dechiffre |
+| `npm run key:init` | Retrouver la cle maitre avec un mot de passe |
+| `npm run key:rotate` | Changer la cle maitre et rechiffrer les donnees |
 | `npm run install-hooks` | Installer le hook git pre-commit |
 | `npm run deploy -- <patch\|minor\|major>` | Deployer une nouvelle version |
 
