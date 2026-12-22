@@ -62,8 +62,21 @@ const json = <T>(schema: z.ZodType<T>) =>
     .pipe(schema);
 
 const names = json(z.array(z.string()));
-/** A user's kid, one path segment. */
-const KID = "[^/]+";
+/** The sealed entries of a user, by their id (integrations/session.ts, userIdOf). */
+const ownEntry = /^[\w-]{22}\/(key|connection)$/;
+
+/**
+ * Version 1 stored them by `kid`, the master key's id: nothing reads those any
+ * more. They go, the user reconnects; the preferences stay.
+ */
+const kidEntry = /^[^/]+\/(key|connection)$/;
+const dropKidEntries = (entries: Entries): Entries =>
+  Object.fromEntries(Object.entries(entries).filter(([key]) => !kidEntry.test(key)));
+
+const youtrackPreferences: readonly Rule[] = [
+  [/^board$/, z.string().regex(/^[\w-]+$/)],
+  [/^(card|dialog)-fields\/[\w-]+$/, names],
+];
 
 export const SECTIONS: readonly Section[] = [
   {
@@ -74,18 +87,16 @@ export const SECTIONS: readonly Section[] = [
   {
     // integrations/youtrack: vault.ts (sealed), cardFields.ts (preferences).
     prefix: "#core-nexus/youtrack/",
-    version: 1,
-    rules: [
-      [new RegExp(`^${KID}/(key|connection)$`), sealed],
-      [/^board$/, z.string().regex(/^[\w-]+$/)],
-      [/^(card|dialog)-fields\/[\w-]+$/, names],
-    ],
+    version: 2,
+    rules: [[ownEntry, sealed], ...youtrackPreferences],
+    migrations: { 1: { rules: [[kidEntry, sealed], ...youtrackPreferences], up: dropKidEntries } },
   },
   {
     // integrations/payfit: vault.ts (sealed).
     prefix: "#core-nexus/payfit/",
-    version: 1,
-    rules: [[new RegExp(`^${KID}/(key|connection)$`), sealed]],
+    version: 2,
+    rules: [[ownEntry, sealed]],
+    migrations: { 1: { rules: [[kidEntry, sealed]], up: dropKidEntries } },
   },
   {
     // integrations/payfit/shown.ts: the people the calendar shows.

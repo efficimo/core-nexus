@@ -28,15 +28,22 @@ import type { z } from "zod";
 export type EntryStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 export type Integration = {
-  /** Names its entries, and its object store in the session database. */
+  /** Its object store in the session database. */
   name: string;
+  /** The start of its localStorage entries, a section of storage/sections.ts. */
+  prefix: string;
   /** The IndexedDB database holding its key for the session. */
   sessionDatabase: string;
 };
 
-export const YOUTRACK: Integration = { name: "youtrack", sessionDatabase: "core-nexus-session" };
+export const YOUTRACK: Integration = {
+  name: "youtrack",
+  prefix: "#core-nexus/youtrack/",
+  sessionDatabase: "core-nexus-session",
+};
 export const PAYFIT: Integration = {
   name: "payfit",
+  prefix: "#core-nexus/payfit/",
   sessionDatabase: "core-nexus-session-payfit",
 };
 
@@ -49,9 +56,9 @@ export const SESSION_DATABASES = [YOUTRACK, PAYFIT].map((i) => i.sessionDatabase
  */
 export const USER_ENTRY = "#core-nexus/user-kid";
 
-export const keyEntry = (i: Integration, userId: string) => `#core-nexus/${i.name}/${userId}/key`;
+export const keyEntry = (i: Integration, userId: string) => `${i.prefix}${userId}/key`;
 export const connectionEntry = (i: Integration, userId: string) =>
-  `#core-nexus/${i.name}/${userId}/connection`;
+  `${i.prefix}${userId}/connection`;
 
 /* ── The user ─────────────────────────────────────────────────────────── */
 

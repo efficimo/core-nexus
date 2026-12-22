@@ -1,3 +1,4 @@
+import { SESSION_DATABASES } from "./integrations/session";
 import { clearAppKeys, pruneStorage } from "./storage/sections";
 
 const BUILD_ID_KEY = "#core-nexus/build-id";
@@ -5,12 +6,6 @@ const BUILD_ID_KEY = "#core-nexus/build-id";
 const RELOADED_KEY = "#core-nexus/reloaded-build";
 /** The runtime cache of data/ (vite.config.ts, runtimeCaching). */
 const DATA_CACHE = "nexus-data";
-/**
- * The session keys of the integrations (integrations/{youtrack,payfit}/store.ts),
- * deleted like at sign-out: a new build signs out, and the next sign-in
- * opens them again from what localStorage kept.
- */
-const SESSION_DATABASES = ["core-nexus-session", "core-nexus-session-payfit"];
 
 /** Whether data/ was cached; false too where the browser refuses the Cache API. */
 async function hasDataCache(): Promise<boolean> {
@@ -35,6 +30,7 @@ async function isServerReachable(baseUrl: string): Promise<boolean> {
   }
 }
 
+/** The integrations' keys go like at sign-out; the next sign-in reopens the connections. */
 function deleteSessionDatabases(): void {
   try {
     for (const name of SESSION_DATABASES) indexedDB.deleteDatabase(name);
