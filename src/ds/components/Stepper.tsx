@@ -3,6 +3,7 @@ import { Button } from "./Button";
 import { IconButton } from "./IconButton";
 import { ICONS } from "./icons/icons";
 import { PixelIcon } from "./icons/PixelIcon";
+import { snapToStep } from "./snapToStep";
 
 type Props = {
   value: number;
@@ -39,8 +40,7 @@ export function Stepper({
   disabled,
   onClear,
 }: Props): ReactElement {
-  // Rounded to the step: avoids the 0.30000000000000004 of decimal steps.
-  const snap = (v: number) => Math.min(max, Math.max(min, Math.round(v / step) * step));
+  const snap = (v: number) => snapToStep(v, min, max, step);
   return (
     <div className="flex items-center gap-2">
       <Button
