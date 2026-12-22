@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { diffLines, diffStats, type Op, splitLines, unifiedDiff } from "./core";
+import {
+  type DiffOptions,
+  diffLines,
+  diffStats,
+  hunks,
+  type Op,
+  patchOps,
+  splitLines,
+  unifiedDiff,
+} from "./core";
 
 function diff(a: string, b: string, options = {}): Op[] {
   const r = diffLines(splitLines(a), splitLines(b), options);
@@ -51,10 +60,10 @@ describe("diffLines", () => {
     ]);
   });
 
-  test("ignoring case and whitespace keeps the new text", () => {
+  test("ignoring case and whitespace keeps the text of the original", () => {
     assert.equal(
       compact(diff("Foo  bar\n", "  foo bar", { ignoreCase: true, ignoreWhitespace: true })),
-      "   foo bar",
+      " Foo  bar",
     );
     assert.equal(compact(diff("Foo", "foo")), "-Foo|+foo");
   });
@@ -105,6 +114,52 @@ describe("unified diff", () => {
     );
     assert.equal(unifiedDiff(diff("a", "a")), "");
     assert.match(unifiedDiff(diff("", "x")), /@@ -0,0 \+1,1 @@/);
+  });
+
+  const patch = (a: string, b: string, options: DiffOptions = {}) =>
+    unifiedDiff(patchOps(diff(a, b, options), a, b, options))
+      .split("\n")
+      .slice(3, -1);
+  const NO_EOL = "\\ No newline at end of file";
+
+  test("the context is the original's, whatever the options ignore", () => {
+    assert.deepEqual(patch("Foo\nx\n", "foo\ny\n", { ignoreCase: true }), [" Foo", "-x", "+y"]);
+  });
+
+  test("a missing final newline is a change of the last line", () => {
+    assert.deepEqual(patch("a\nb", "a\nb\n"), [" a", "-b", NO_EOL, "+b"]);
+    assert.deepEqual(patch("a\nb\n", "a\nb"), [" a", "-b", "+b", NO_EOL]);
+    // The last line of one side, in the middle of the other.
+    assert.deepEqual(patch("a", "a\nb\n"), ["-a", NO_EOL, "+a", "+b"]);
+    assert.deepEqual(patch("a\nb\n", "a"), ["-a", "-b", "+a", NO_EOL]);
+  });
+
+  test("missing on both sides, it is told once on an unchanged line", () => {
+    assert.deepEqual(patch("a\nz", "b\nz"), ["-a", "+b", " z", NO_EOL]);
+    assert.deepEqual(patch("a", "b"), ["-a", NO_EOL, "+b", NO_EOL]);
+    assert.deepEqual(patch("a", "a"), []);
+  });
+
+  test("ignored with the whitespace", () => {
+    assert.deepEqual(patch("a", "a\n", { ignoreWhitespace: true }), []);
+    assert.deepEqual(patch("x\na", "y\na\n", { ignoreWhitespace: true }), [
+      "-x",
+      "+y",
+      " a",
+      NO_EOL,
+    ]);
+  });
+
+  test("many hunks: the counts of the last one, in linear time", () => {
+    const n = 200_000;
+    const ops: Op[] = Array.from({ length: n }, (_, i) =>
+      i % 10 === 5
+        ? { type: "add", text: "+", b: i + 1 }
+        : { type: "equal", text: "=", a: i + 1, b: i + 1 },
+    );
+    const hs = hunks(ops);
+    assert.equal(hs.length, n / 10);
+    assert.equal(hs.at(-1)?.header, "@@ -179994,6 +199993,7 @@");
   });
 
   test("stats", () => {

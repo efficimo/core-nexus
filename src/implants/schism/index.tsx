@@ -1,7 +1,15 @@
 import { Button, Field, Frame, Tag, Textarea } from "@core-nexus/ds";
 import { type ReactElement, useDeferredValue, useMemo, useState } from "react";
 import { CodeTool, Columns, CopyButton } from "../code-kit/CodeTool";
-import { diffLines, diffStats, hunks, splitLines, unifiedDiff } from "./core";
+import {
+  diffLines,
+  diffStats,
+  endsWithoutNewline,
+  hunks,
+  patchOps,
+  splitLines,
+  unifiedDiff,
+} from "./core";
 
 const SIGN = { equal: " ", del: "-", add: "+" } as const;
 
@@ -26,18 +34,26 @@ export default function DiffTool({
       da || db ? diffLines(splitLines(da), splitLines(db), { ignoreCase, ignoreWhitespace }) : null,
     [da, db, ignoreCase, ignoreWhitespace],
   );
-  const ops = result?.ok ? result.value : [];
-  const stats = diffStats(ops);
-  // Folded: the changes with three lines of context, as a review shows them.
-  const shown = all ? [{ header: "", ops }] : hunks(ops);
-  const patch = result?.ok ? unifiedDiff(ops, "original", "changed") : "";
+  const { ops, stats, folded, patch } = useMemo(() => {
+    const ops = result?.ok ? result.value : [];
+    return {
+      ops,
+      stats: diffStats(ops),
+      // Folded: the changes with three lines of context, as a review shows them.
+      folded: hunks(ops),
+      patch: unifiedDiff(patchOps(ops, da, db, { ignoreWhitespace }), "original", "changed"),
+    };
+  }, [result, da, db, ignoreWhitespace]);
+  const shown = all ? [{ header: "", ops }] : folded;
   const same = result?.ok && stats.added === 0 && stats.removed === 0;
+  // The lines are equal, but not the texts: the patch has the final newline to add or remove.
+  const newlineOnly = same && patch !== "";
 
   return (
     <CodeTool
       title="Schism · Text diff"
       intro="Compare two texts line by line."
-      status={result && !result.ok ? "error" : same ? "ok" : undefined}
+      status={result && !result.ok ? "error" : same && !newlineOnly ? "ok" : undefined}
     >
       <Columns>
         <Field label="Original">
@@ -96,7 +112,9 @@ export default function DiffTool({
         <>
           <div className="flex flex-wrap gap-2">
             {same ? (
-              <Tag status="ok">Identical</Tag>
+              <Tag status={newlineOnly ? "warn" : "ok"}>
+                {newlineOnly ? "Same lines" : "Identical"}
+              </Tag>
             ) : (
               <>
                 <Tag variant="outline">+{stats.added} added</Tag>
@@ -104,6 +122,12 @@ export default function DiffTool({
               </>
             )}
             <Tag variant="outline">{stats.unchanged} unchanged</Tag>
+            {!(ignoreWhitespace && same) && endsWithoutNewline(da) !== endsWithoutNewline(db) && (
+              <Tag variant="outline">
+                No newline at the end of{" "}
+                {endsWithoutNewline(da) ? "the original" : "the changed text"}
+              </Tag>
+            )}
           </div>
           {!same && (
             <Frame className="max-h-[36rem] overflow-auto p-2">
