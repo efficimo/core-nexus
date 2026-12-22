@@ -1,5 +1,7 @@
+import { errorMessage } from "@core-nexus/components/domain/errorMessage";
+import { StatePanel } from "@core-nexus/components/domain/StatePanel";
 import { CyclesIcon } from "@core-nexus/components/icons/navIcons";
-import { Button, EmptyState, ICONS, Loader, Panel, PixelIcon } from "@core-nexus/ds";
+import { Button, ICONS, Loader, Panel, PixelIcon } from "@core-nexus/ds";
 import type { Absence, Day, Month, Teams } from "@core-nexus/integrations/payfit";
 import { type ReactElement, type RefObject, useRef, useState } from "react";
 import { MonthCalendar, type MonthCalendarHandle } from "./MonthCalendar";
@@ -86,7 +88,7 @@ export function CyclesView({
     setTeamError(null);
     job
       .then(() => setEditing(null))
-      .catch((e: unknown) => setTeamError(e instanceof Error ? e.message : String(e)))
+      .catch((e: unknown) => setTeamError(errorMessage(e)))
       .finally(() => setTeamBusy(false));
   };
 
@@ -220,42 +222,43 @@ function Body({
       );
     case "locked":
       return (
-        <Panel title="Cycles">
-          <div className="flex flex-col items-center gap-4 p-6 text-[16px]">
-            <EmptyState label="Cycles is locked" icon={<CyclesIcon />} />
-            <p className="max-w-[60ch] text-center">
-              This session was opened without the key that guards the absences' connection: it is
-              unlocked by your password. Sign in again to connect.
-            </p>
-            <Button onClick={onSignInAgain}>Sign in again</Button>
-          </div>
-        </Panel>
+        <StatePanel
+          title="Cycles"
+          icon={<CyclesIcon />}
+          label="Cycles is locked"
+          text="This session was opened without the key that guards the absences' connection: it is unlocked by your password. Sign in again to connect."
+        >
+          <Button onClick={onSignInAgain}>Sign in again</Button>
+        </StatePanel>
       );
     case "disconnected":
       return (
-        <Panel title="Cycles" status={state.error ? "error" : undefined}>
-          <div className="flex flex-col items-center gap-4 p-6">
-            <EmptyState label="The absences are not connected" icon={<CyclesIcon />} />
-            {state.error && <p className="text-[16px]">{state.error}</p>}
-            <Button onClick={onConnect}>Connect</Button>
-          </div>
-        </Panel>
+        <StatePanel
+          title="Cycles"
+          icon={<CyclesIcon />}
+          label="The absences are not connected"
+          error={!!state.error}
+          text={state.error}
+        >
+          <Button onClick={onConnect}>Connect</Button>
+        </StatePanel>
       );
     case "error":
       return (
-        <Panel title="Cycles" status="error">
-          <p className="p-4 text-[16px]">{state.message}</p>
-        </Panel>
+        <StatePanel
+          title="Cycles"
+          icon={<CyclesIcon />}
+          label="The absences could not be loaded"
+          error
+          text={state.message}
+        />
       );
     case "connected":
       if (shown?.length === 0) {
         return (
-          <Panel title="Cycles">
-            <div className="flex flex-col items-center gap-4 p-6">
-              <EmptyState label="No one is shown" icon={<CyclesIcon />} />
-              <Button onClick={onOpenDrawer}>Choose people</Button>
-            </div>
-          </Panel>
+          <StatePanel title="Cycles" icon={<CyclesIcon />} label="No one is shown">
+            <Button onClick={onOpenDrawer}>Choose people</Button>
+          </StatePanel>
         );
       }
       return (

@@ -5,6 +5,7 @@ import {
 } from "@core-nexus/components/directives/DirectivesView";
 import { DisconnectDialog } from "@core-nexus/components/directives/DisconnectDialog";
 import type { IssueState } from "@core-nexus/components/directives/IssueDialog";
+import { errorMessage } from "@core-nexus/components/domain/errorMessage";
 import { useSignOut } from "@core-nexus/components/layout/useSignOut";
 import {
   boardQueryOptions,
@@ -41,7 +42,7 @@ function describe(e: unknown): string {
   if (e instanceof TypeError) {
     return "YouTrack cannot be reached: network, or this origin is missing from YouTrack's Resource Sharing.";
   }
-  return e instanceof Error ? e.message : String(e);
+  return errorMessage(e);
 }
 
 function Directives() {

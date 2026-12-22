@@ -1,5 +1,6 @@
 import { type CyclesState, CyclesView } from "@core-nexus/components/cycles/CyclesView";
 import { WorkerConnectDialog } from "@core-nexus/components/cycles/WorkerConnectDialog";
+import { errorMessage } from "@core-nexus/components/domain/errorMessage";
 import { useSignOut } from "@core-nexus/components/layout/useSignOut";
 import { toast } from "@core-nexus/ds";
 import {
@@ -30,8 +31,6 @@ import { useCallback, useMemo, useState } from "react";
 export const Route = createFileRoute("/cycles/")({
   component: Cycles,
 });
-
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /**
  * What the subscription URL asks for: everyone; else, when the people shown
@@ -111,7 +110,7 @@ function Cycles() {
         forget();
         setDialog(false);
       })
-      .catch((e: unknown) => setSubmitError(message(e)))
+      .catch((e: unknown) => setSubmitError(errorMessage(e)))
       .finally(() => setBusy(false));
   };
   const disconnect = () => {
@@ -173,7 +172,7 @@ function Cycles() {
       case "connected":
         if (failure instanceof WorkerAuthError)
           return { kind: "disconnected", error: failure.message };
-        if (failure) return { kind: "error", message: message(failure) };
+        if (failure) return { kind: "error", message: errorMessage(failure) };
         if (!people.data) return { kind: "loading", label: "Loading the people" };
         if (!absences.ready) return { kind: "loading" };
         return {
@@ -184,7 +183,7 @@ function Cycles() {
           workerUrl: worker.workerUrl ?? undefined,
           teams: teams.data,
           teamsNote: teams.error
-            ? `The teams could not be read: ${message(teams.error)}`
+            ? `The teams could not be read: ${errorMessage(teams.error)}`
             : teams.isPending
               ? "Loading the teams…"
               : undefined,
