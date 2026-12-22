@@ -14,7 +14,6 @@ import {
   type SyntheticEvent,
   useCallback,
   useContext,
-  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -29,6 +28,7 @@ import { ICONS } from "../icons/icons";
 import { PixelIcon } from "../icons/PixelIcon";
 import { Rule } from "../Rule";
 import { ToneMark, toneInverted } from "../tone";
+import { enterModal, leaveModal } from "./modalStack";
 
 export const MODAL_ROLES = ["dialog", "alertdialog"] as const;
 export type ModalRole = (typeof MODAL_ROLES)[number];
@@ -169,18 +169,21 @@ export function ModalShell({
       leaving.current = null;
       trigger.current = document.activeElement;
       dialog.showModal();
+      enterModal(dialog);
       setPhase("open");
       return;
     }
     if (!isOpen && dialog.open && !leaving.current) {
       const exiting = Symbol("exit");
       leaving.current = exiting;
+      leaveModal(dialog);
       setPhase("closing");
       (exitRef.current ?? ditherOut)(dialog).then(() => {
         if (leaving.current !== exiting) return;
         leaving.current = null;
         // Opened again during the exit: it stays (the entrance is not replayed).
         if (openRef.current) {
+          enterModal(dialog);
           setPhase("open");
           return;
         }
@@ -193,12 +196,14 @@ export function ModalShell({
   }, [isOpen]);
 
   // Unmounted while open: leave the top layer.
-  useEffect(
-    () => () => {
-      if (ref.current?.open) ref.current.close();
-    },
-    [],
-  );
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    return () => {
+      if (!dialog) return;
+      leaveModal(dialog);
+      if (dialog.open) dialog.close();
+    };
+  }, []);
 
   const close = useCallback(() => setOpen(false), [setOpen]);
 
@@ -216,7 +221,8 @@ export function ModalShell({
     // Already in a control (autoFocus, or a click during the entrance): it stays.
     const now = document.activeElement;
     if (now !== dialog && dialog.contains(now)) return;
-    const all = focusables(dialog);
+    // A toast shown over the window is in it too, but not of it.
+    const all = focusables(dialog).filter((el) => !el.closest(".ptoasts"));
     const inside = (part: string) => all.find((el) => el.closest(part));
     const first =
       inside("[data-modal-part='body']") ??
@@ -235,8 +241,10 @@ export function ModalShell({
   // Closed by the browser on its own (a second Escape that the platform does
   // not let us cancel): keep the state in step, and drop the exit under way.
   const onClose = () => {
-    if (ref.current?.open) return; // Opened again before this event came.
+    const dialog = ref.current;
+    if (!dialog || dialog.open) return; // Opened again before this event came.
     leaving.current = null;
+    leaveModal(dialog);
     if (isOpen) setOpen(false);
     setPhase("closed");
   };

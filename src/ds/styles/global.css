@@ -945,6 +945,23 @@
   }
 }
 
+/* The element of the toasts (ToastRegion), a popover: the whole viewport, in
+   the top layer, letting the pointer through; the toasts take it back. */
+.ptoasts {
+  --ground: initial;
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--paper);
+  overflow: visible;
+  pointer-events: none;
+}
+
 /* ── Motion ────────────────────────────────────────────────────────────────
    Rules in tokens.css: ticks, steps, whole --px, opacity 0 or 1. */
 

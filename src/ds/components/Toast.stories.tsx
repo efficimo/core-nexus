@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect } from "react";
 import { Button } from "./Button";
+import { Dialog } from "./Dialog";
 import { TOAST_PLACEMENTS, type ToastPlacement, ToastRegion, useToast } from "./Toast";
 import { TEXT_EFFECTS, type TextEffect } from "./TypeText";
 
@@ -86,4 +87,25 @@ export const Glitch: Story = {
       </>
     );
   },
+};
+
+/**
+ * Over a modal window: the toasts move into it, above its backdrop, where
+ * they can be dismissed; they stay when it closes.
+ */
+export const OverADialog: Story = {
+  render: ({ placement, effect }) => (
+    <>
+      <Dialog defaultOpen>
+        <Dialog.Title closable>Dispatch</Dialog.Title>
+        <Dialog.Body>
+          <Buttons />
+        </Dialog.Body>
+        <Dialog.Actions>
+          <Dialog.Close>Close</Dialog.Close>
+        </Dialog.Actions>
+      </Dialog>
+      <ToastRegion placement={placement} effect={effect} />
+    </>
+  ),
 };

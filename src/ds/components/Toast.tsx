@@ -1,4 +1,12 @@
-import { type ReactElement, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  type ReactElement,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { createPortal } from "react-dom";
 import { cx } from "../utils/cx";
 import { Button } from "./Button";
 import { Crt } from "./Crt";
@@ -6,91 +14,33 @@ import { IconButton } from "./IconButton";
 import { ICONS } from "./icons/icons";
 import { PixelIcon } from "./icons/PixelIcon";
 import { ditherOut } from "./overlay/Modal";
+import { onModals, topModal } from "./overlay/modalStack";
 import { Frame } from "./primitives/Frame";
 import { StatusGlyph } from "./status";
 import { type TextEffect, TypeText } from "./TypeText";
+import {
+  dismiss,
+  remove,
+  severe,
+  subscribe,
+  type ToastEntry,
+  toast,
+  toastEntries,
+  VISIBLE,
+} from "./toastStore";
 import { ToneMark, toneInverted } from "./tone";
 
-export const TOAST_TONES = ["neutral", "success", "info", "warning", "error", "danger"] as const;
-export type ToastTone = (typeof TOAST_TONES)[number];
+export {
+  dismiss,
+  TOAST_TICKS,
+  TOAST_TONES,
+  type ToastOptions,
+  type ToastTone,
+  toast,
+} from "./toastStore";
+
 export const TOAST_PLACEMENTS = ["bottom-right", "bottom-left", "top-right", "top-left"] as const;
 export type ToastPlacement = (typeof TOAST_PLACEMENTS)[number];
-
-/** Default life of a neutral or success toast, in ticks (5 s). */
-export const TOAST_TICKS = 100;
-/** Toasts shown at once; the next ones wait in line. */
-const VISIBLE = 3;
-
-export type ToastOptions = {
-  title: string;
-  body?: string;
-  /**
-   * "neutral" (default), "success", or a gravity (tone.tsx): "info",
-   * "warning" (the sign in outline, "!"), "error" and "danger" (the sign
-   * filled, "!!", the header inverted, announced assertively, no auto-close).
-   */
-  tone?: ToastTone;
-  /** One action button; clicking it also dismisses the toast. */
-  action?: { label: string; onClick: () => void };
-  /**
-   * Life in ticks, counted once it is shown and paused while hovered or
-   * focused; `null`: stays until dismissed. Default: TOAST_TICKS, `null`
-   * for an error.
-   */
-  duration?: number | null;
-  /** Text effect of title and body; default: the region's (`none`). */
-  effect?: TextEffect;
-};
-
-type Entry = Required<Pick<ToastOptions, "title" | "tone">> &
-  Omit<ToastOptions, "title" | "tone" | "duration"> & {
-    id: number;
-    duration: number | null;
-    leaving: boolean;
-  };
-
-/* ── Store: one for the page, read by the region, written by toast() ───── */
-
-let entries: Entry[] = [];
-let nextId = 1;
-const listeners = new Set<() => void>();
-const emit = () => {
-  for (const l of listeners) l();
-};
-const subscribe = (l: () => void) => {
-  listeners.add(l);
-  return () => listeners.delete(l);
-};
-
-/** Shows a toast (or queues it behind three others); returns its id. */
-export function toast(options: ToastOptions): number {
-  const tone = options.tone ?? "neutral";
-  const id = nextId++;
-  entries = [
-    ...entries,
-    {
-      ...options,
-      tone,
-      id,
-      duration:
-        options.duration === undefined ? (severe(tone) ? null : TOAST_TICKS) : options.duration,
-      leaving: false,
-    },
-  ];
-  emit();
-  return id;
-}
-
-/** Dismisses a toast: it fades out, then the next one in line shows. */
-export function dismiss(id: number): void {
-  entries = entries.map((e) => (e.id === id ? { ...e, leaving: true } : e));
-  emit();
-}
-
-function remove(id: number): void {
-  entries = entries.filter((e) => e.id !== id);
-  emit();
-}
 
 /** `toast()` and `dismiss()`, for a component; a <ToastRegion> must be mounted. */
 export function useToast(): { toast: typeof toast; dismiss: typeof dismiss } {
@@ -123,6 +73,10 @@ type RegionProps = {
  * Where the toasts show: mount it once, near the root. Three at most at a
  * time, the next ones wait in line. Two live regions announce them to
  * screen readers: polite for neutral and success, assertive for error.
+ *
+ * Above a modal, and usable there: everything lives in one element, a manual
+ * popover (the top layer) that moves into the modal on top. Outside it, it
+ * would be inert, however high.
  */
 export function ToastRegion({
   placement = "bottom-right",
@@ -131,14 +85,25 @@ export function ToastRegion({
   radius,
   label = "Notifications",
 }: RegionProps): ReactElement {
-  const all = useSyncExternalStore(
-    subscribe,
-    () => entries,
-    () => entries,
-  );
+  const all = useSyncExternalStore(subscribe, toastEntries, toastEntries);
+  const modal = useSyncExternalStore(onModals, topModal, () => null);
+  const home = useRef<HTMLDivElement>(null);
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  // In place before the toasts render into it: they measure themselves.
+  useLayoutEffect(() => {
+    const el = document.createElement("div");
+    el.className = "ptoasts";
+    el.setAttribute("popover", "manual");
+    raise(el, topModal() ?? home.current);
+    setHost(el);
+    return () => el.remove();
+  }, []);
+  useLayoutEffect(() => {
+    if (host) raise(host, modal ?? home.current);
+  }, [host, modal]);
   const shown = all.slice(0, VISIBLE);
-  const say = (e: Entry) => (e.body ? `${e.title}. ${e.body}` : e.title);
-  return (
+  const say = (e: ToastEntry) => (e.body ? `${e.title}. ${e.body}` : e.title);
+  const content = (
     <>
       <div className="sr-only" aria-live="polite" aria-atomic="false">
         {shown
@@ -170,11 +135,19 @@ export function ToastRegion({
       </section>
     </>
   );
+  return (
+    <>
+      <div ref={home} className="contents" />
+      {host && createPortal(content, host)}
+    </>
+  );
 }
 
-/** Error and danger: announced assertively, no auto-close. */
-function severe(tone: ToastTone): boolean {
-  return tone === "error" || tone === "danger";
+/** Puts the toasts in `place`, on top of the top layer (moved, a popover closes). */
+function raise(host: HTMLElement, place: HTMLElement | null): void {
+  if (!place || host.parentElement === place) return;
+  place.append(host);
+  host.showPopover?.();
 }
 
 /* ── One toast ──────────────────────────────────────────────────────────── */
@@ -185,7 +158,7 @@ function ToastItem({
   width,
   radius,
 }: {
-  entry: Entry;
+  entry: ToastEntry;
   effect: TextEffect;
   width: number;
   radius?: number;
