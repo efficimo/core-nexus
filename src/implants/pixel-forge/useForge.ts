@@ -1,6 +1,7 @@
-import { useEffect, useReducer } from "react";
+import { useEffect, useReducer, useState } from "react";
 import { DRAFT_KEY, type Draft, parseDraft, serializeDraft } from "./core/draft";
 import { formatOf } from "./core/formats";
+import { createSaver } from "./core/saver";
 import { type ForgeState, reducer, startState } from "./core/state";
 import { templateStart } from "./templates";
 
@@ -31,10 +32,16 @@ export function useForge() {
   const [state, dispatch] = useReducer(reducer, undefined, init);
   const { doc, format, layer, name } = state.history.present;
 
+  const [saver] = useState(() => createSaver(writeDraft, SAVE_DELAY_MS));
+  useEffect(() => saver.save({ doc, format, layer, name }), [saver, doc, format, layer, name]);
+  // The last change is not lost when the forge or the page is left before the delay.
   useEffect(() => {
-    const id = window.setTimeout(() => writeDraft({ doc, format, layer, name }), SAVE_DELAY_MS);
-    return () => window.clearTimeout(id);
-  }, [doc, format, layer, name]);
+    window.addEventListener("pagehide", saver.flush);
+    return () => {
+      window.removeEventListener("pagehide", saver.flush);
+      saver.flush();
+    };
+  }, [saver]);
 
   return { state, doc, layer, name, dispatch, format: formatOf(format) };
 }
