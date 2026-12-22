@@ -8,7 +8,6 @@ import {
   type MouseEvent,
   type ReactElement,
   type ReactNode,
-  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -27,6 +26,7 @@ import { pxUnit } from "../../styles/tokens";
 import { cx } from "../../utils/cx";
 import { EmptyState } from "../EmptyState";
 import { Loader, type LoaderProps } from "../Loader";
+import { useControlled } from "../useControlled";
 import { type CollectionKey, cursorIndex, indexOfMark, listMark, type RowMark } from "./cursor";
 
 /**
@@ -216,16 +216,12 @@ export function VirtualCollection<T>(props: ShellProps<T>): ReactElement {
   useLayoutEffect(() => virtualizer.measure(), [rowPx, headerPx]);
 
   // Selection: controlled through `selected`, otherwise kept here.
-  const [own, setOwn] = useState<CollectionKey[]>([]);
-  const current = selected ?? own;
-  const selectedSet = useMemo(() => new Set(current), [current]);
-  const commit = useCallback(
-    (keys: CollectionKey[]) => {
-      if (selected === undefined) setOwn(keys);
-      onSelect?.(keys);
-    },
-    [selected, onSelect],
+  const [current, commit] = useControlled<readonly CollectionKey[], CollectionKey[]>(
+    selected,
+    [],
+    onSelect,
   );
+  const selectedSet = useMemo(() => new Set(current), [current]);
 
   // The keyboard cursor and the anchor of a range, by key: they follow their
   // row when the list is sorted or refreshed under them.

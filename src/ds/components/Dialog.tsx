@@ -12,9 +12,9 @@ import {
   ModalShell,
   ModalTitle,
   type ModalTone,
-  useOpenState,
 } from "./overlay/Modal";
 import { Frame } from "./primitives/Frame";
+import { useControlled } from "./useControlled";
 
 export type { ModalRole as DialogRole, ModalTone as DialogTone };
 export { MODAL_ROLES as DIALOG_ROLES, MODAL_TONES as DIALOG_TONES };
@@ -41,14 +41,14 @@ export type DialogProps = ModalProps & {
  */
 function DialogRoot({
   open,
-  defaultOpen,
+  defaultOpen = false,
   onOpenChange,
   radius,
   width = 120,
   className,
   ...modal
 }: DialogProps): ReactElement {
-  const [isOpen, setOpen] = useOpenState({ open, defaultOpen, onOpenChange });
+  const [isOpen, setOpen] = useControlled(open, defaultOpen, onOpenChange);
   return (
     <ModalShell
       {...modal}

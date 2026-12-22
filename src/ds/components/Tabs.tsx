@@ -15,6 +15,7 @@ import { cx } from "../utils/cx";
 import { hasFocusable } from "../utils/focusable";
 import { Rule } from "./Rule";
 import { Tag } from "./Tag";
+import { useControlled } from "./useControlled";
 
 /**
  * Variants of the tab strip. Only "terminal" exists today; the type stays
@@ -28,7 +29,8 @@ export const TABS_ACTIVATIONS = ["auto", "manual"] as const;
 export type TabsActivation = (typeof TABS_ACTIVATIONS)[number];
 
 type TabsContext = {
-  value: string | undefined;
+  /** "" while no tab is open. */
+  value: string;
   select: (value: string) => void;
   activation: TabsActivation;
   lazy: boolean;
@@ -74,13 +76,10 @@ export function Tabs({
   className,
   children,
 }: TabsProps): ReactElement {
-  const [own, setOwn] = useState(defaultValue);
-  const current = value ?? own;
+  const [current, setCurrent] = useControlled(value, defaultValue ?? "", onValueChange);
   const base = useId();
   const select = (v: string) => {
-    if (v === current) return;
-    if (value === undefined) setOwn(v);
-    onValueChange?.(v);
+    if (v !== current) setCurrent(v);
   };
   // Ids from the value, made safe for an id attribute.
   const id = (part: "tab" | "panel", v: string) => `${base}-${part}-${v.replace(/[^\w-]/g, "_")}`;

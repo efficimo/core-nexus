@@ -68,20 +68,6 @@ export type ModalProps = OpenStateProps & {
   children: ReactNode;
 };
 
-export function useOpenState({ open, defaultOpen = false, onOpenChange }: OpenStateProps) {
-  const [inner, setInner] = useState(defaultOpen);
-  const controlled = open !== undefined;
-  const value = controlled ? open : inner;
-  const set = useCallback(
-    (next: boolean) => {
-      if (!controlled) setInner(next);
-      onOpenChange?.(next);
-    },
-    [controlled, onOpenChange],
-  );
-  return [value, set] as const;
-}
-
 type ModalContextValue = {
   titleId: string;
   bodyId: string;
