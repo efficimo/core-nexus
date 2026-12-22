@@ -40,6 +40,10 @@ export const agileSchema = z.object({
 export type Agile = z.infer<typeof agileSchema>;
 export const agilesSchema = z.array(agileSchema);
 
+/** The user the token belongs to (`/users/me`). */
+export const ME_FIELDS = "login,fullName";
+export const meSchema = z.object({ login: z.string(), fullName: z.string().nullish() });
+
 /* ── The board of an agile: its columns, swimlanes and cards ─────────── */
 
 /** A card's fields: the custom fields are filtered by name on our side (fields cannot). */

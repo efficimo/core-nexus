@@ -29,7 +29,7 @@ export {
   type WorkerConfigIssue,
   type WorkerConfigResult,
 } from "./config";
-export { type Absence, type Day, dayOf, type Half, parseAbsences } from "./ics";
+export { type Absence, addDays, type Day, dayOf, type Half, parseAbsences } from "./ics";
 export { absencesQueryOptions, peopleQueryOptions, teamsQueryOptions } from "./queries";
 export { readShown, writeShown } from "./shown";
 export {
@@ -42,3 +42,4 @@ export {
   type WorkerSnapshot,
   type WorkerStatus,
 } from "./store";
+export { type AwaySpan, awayAround } from "./upcoming";

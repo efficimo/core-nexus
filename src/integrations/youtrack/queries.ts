@@ -3,7 +3,23 @@ import { toBoard } from "./board";
 import { sortBoards } from "./boards";
 import { youtrackGet } from "./client";
 import { ISSUE_DETAIL_FIELDS, issueDetailSchema, toIssueDetail } from "./issue";
-import { AGILE_FIELDS, agilesSchema, BOARD_FIELDS, sprintBoardSchema } from "./schemas";
+import {
+  AGILE_FIELDS,
+  agilesSchema,
+  BOARD_FIELDS,
+  ME_FIELDS,
+  meSchema,
+  sprintBoardSchema,
+} from "./schemas";
+
+/** Who the user is in YouTrack: the same for as long as they are connected. */
+export const meQueryOptions = () =>
+  queryOptions({
+    queryKey: ["youtrack", "me"],
+    queryFn: () => youtrackGet("users/me", ME_FIELDS, meSchema),
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+  });
 
 /** The user's agile boards, favourites first. */
 export const boardsQueryOptions = () =>
