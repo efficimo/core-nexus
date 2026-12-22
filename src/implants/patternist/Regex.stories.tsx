@@ -27,4 +27,9 @@ export const Dates: Story = {
   },
 };
 
+/** Exponential backtracking: the search is stopped, the page stays usable. */
+export const TooCostly: Story = {
+  args: { initialPattern: "(a+)+$", initialText: `${"a".repeat(40)}!` },
+};
+
 export const InvalidPattern: Story = { args: { initialPattern: "a(b", initialText: "ab" } };

@@ -1,6 +1,7 @@
-import { Button, Field, Input, Ledger, Stepper, Tag, Textarea, ToggleGroup } from "@core-nexus/ds";
+import { Button, Field, Input, Ledger, Stepper, Tag, ToggleGroup } from "@core-nexus/ds";
 import { type ReactElement, useState } from "react";
-import { CodeTool, CopyButton, Pane } from "../code-kit/CodeTool";
+import { CodeTool, OutputPane } from "../code-kit/CodeTool";
+import { errorOf } from "../code-kit/result";
 import { generate, inspectUuid, styleUuid, type Version } from "./core";
 
 const VERSION_OPTIONS: readonly { value: Version; label: string; title: string }[] = [
@@ -61,29 +62,18 @@ export default function UuidTool(): ReactElement {
           {"{Braces}"}
         </Button>
       </div>
-      <Pane
+      <OutputPane
         label={`${batch.length} × UUID ${version}`}
+        value={output}
+        rows={Math.min(12, Math.max(3, batch.length))}
+        copyLabel="Copy all"
         actions={
-          <div className="flex gap-2">
-            <Button size="sm" onClick={() => regenerate()}>
-              Generate
-            </Button>
-            <CopyButton text={output} label="Copy all" />
-          </div>
+          <Button size="sm" onClick={() => regenerate()}>
+            Generate
+          </Button>
         }
-      >
-        <Textarea
-          mono
-          readOnly
-          resize="vertical"
-          rows={Math.min(12, Math.max(3, batch.length))}
-          value={output}
-        />
-      </Pane>
-      <Field
-        label="Inspect a UUID"
-        error={inspected && !inspected.ok ? inspected.error : undefined}
-      >
+      />
+      <Field label="Inspect a UUID" error={errorOf(inspected)}>
         <Input
           value={probe}
           onChange={(e) => setProbe(e.target.value)}

@@ -3,7 +3,7 @@ import { type ReactElement, useMemo, useRef, useState } from "react";
 import { type AvatarReport, cellRadius, gen80Line } from "./core/avatar";
 import { PNG_SCALE, toPng, toSvg } from "./core/export";
 import type { Grid } from "./core/grid";
-import { parseTxt, toIconJson, toTxt } from "./core/txt";
+import { toIconJson, toTxt } from "./core/txt";
 
 /* ── Shared ─────────────────────────────────────────────────────────────── */
 
@@ -141,65 +141,36 @@ export function ExportTab({ flat, name, onName, outside }: ExportProps): ReactEl
 
 /* ── Import ─────────────────────────────────────────────────────────────── */
 
-export type Imported = { grid: Grid; name: string };
+type ImportProps = {
+  /** Loads a text (a `.txt` grid or a JSON icon) under a name. */
+  onLoad: (text: string, name: string) => void;
+  /** Opens a file and loads it. */
+  onFile: (file: File) => void;
+  /** Why the last load failed, whatever it came from (paste, file, drop); "" otherwise. */
+  error: string;
+  /** Failures so far: each one shakes the field again. */
+  attempts: number;
+};
 
-/**
- * Reads a `.txt` grid, or the app's JSON icon (`{ w, h, rows }`), from
- * pasted or dropped text.
- */
-export function readGrid(text: string): { grid: Grid } | { error: string } {
-  const trimmed = text.trim();
-  if (trimmed.startsWith("{")) {
-    try {
-      const j = JSON.parse(trimmed) as { rows?: unknown };
-      if (Array.isArray(j.rows) && j.rows.every((r) => typeof r === "string")) {
-        const r = parseTxt(j.rows.join("\n"));
-        return r.ok ? { grid: r.grid } : { error: r.error };
-      }
-      return { error: "This JSON has no rows." };
-    } catch {
-      return { error: "This is not valid JSON." };
-    }
-  }
-  const r = parseTxt(text);
-  return r.ok ? { grid: r.grid } : { error: r.error };
-}
-
-type ImportProps = { onImport: (i: Imported) => void; error: string; attempts: number };
-
-export function ImportTab({ onImport, error, attempts }: ImportProps): ReactElement {
+export function ImportTab({ onLoad, onFile, error, attempts }: ImportProps): ReactElement {
   const [text, setText] = useState("");
-  const [local, setLocal] = useState<{ error: string; attempts: number }>({
-    error: "",
-    attempts: 0,
-  });
   const file = useRef<HTMLInputElement>(null);
-  const shown = local.error || error;
-
-  const load = (t: string, name: string) => {
-    const r = readGrid(t);
-    if ("error" in r) setLocal((s) => ({ error: r.error, attempts: s.attempts + 1 }));
-    else {
-      setLocal({ error: "", attempts: 0 });
-      onImport({ grid: r.grid, name });
-    }
-  };
 
   return (
     <div className="flex flex-col gap-4">
-      <Field label="Paste a .txt grid or a JSON icon" error={shown || undefined}>
+      <Field label="Paste a .txt grid or a JSON icon" error={error || undefined}>
         <Textarea
           mono
           rows={6}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          invalid={Boolean(shown)}
-          shakeKey={local.attempts + attempts}
+          invalid={Boolean(error)}
+          shakeKey={attempts}
           placeholder="#..#&#10;.##.&#10;"
         />
       </Field>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" disabled={!text.trim()} onClick={() => load(text, "pasted")}>
+        <Button size="sm" disabled={!text.trim()} onClick={() => onLoad(text, "pasted")}>
           Load the grid
         </Button>
         <Button size="sm" onClick={() => file.current?.click()}>
@@ -210,10 +181,10 @@ export function ImportTab({ onImport, error, attempts }: ImportProps): ReactElem
           type="file"
           accept=".txt,.json,text/plain,application/json"
           hidden
-          onChange={async (e) => {
+          onChange={(e) => {
             const f = e.target.files?.[0];
             e.target.value = "";
-            if (f) load(await f.text(), f.name.replace(/\.(txt|json)$/i, ""));
+            if (f) onFile(f);
           }}
         />
       </div>

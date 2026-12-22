@@ -22,15 +22,25 @@ export function encodeBase64(text: string, urlSafe = false): string {
   return bytesToBase64(new TextEncoder().encode(text), urlSafe);
 }
 
+/** An index as the reader counts it: a position, or a line and a column when there are several. */
+function placeOf(text: string, index: number): string {
+  if (!/[\r\n]/.test(text.trim())) return `position ${index + 1}`;
+  const before = text.slice(0, index).split(/\r\n|\r|\n/);
+  return `line ${before.length}, column ${before.at(-1)!.length + 1}`;
+}
+
 /**
  * Base64 or base64url to bytes. Whitespace and line breaks are ignored (MIME
  * wraps at 76), padding is optional; any other character is an error that
- * names it and its position.
+ * names it and its place in the input as typed.
  */
 export function base64ToBytes(input: string): Result<Uint8Array> {
+  const bad = input.search(/[^A-Za-z0-9+/\-_=\s]/);
+  if (bad >= 0) {
+    const char = String.fromCodePoint(input.codePointAt(bad)!);
+    return fail(`Invalid character "${char}" at ${placeOf(input, bad)}`);
+  }
   const clean = input.replace(/\s+/g, "");
-  const bad = clean.search(/[^A-Za-z0-9+/\-_=]/);
-  if (bad >= 0) return fail(`Invalid character "${clean[bad]}" at position ${bad + 1}`);
   const body = clean.replace(/=+$/, "");
   if (body.includes("=")) return fail("Padding (=) can only end the input");
   if (body.length % 4 === 1)

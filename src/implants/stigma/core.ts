@@ -1,4 +1,5 @@
 import { bytesToBase64 } from "../code-kit/base64";
+import { hexToBytes } from "../code-kit/hex";
 
 /**
  * Digests by WebCrypto (crypto.subtle), the browser's own implementation.
@@ -56,8 +57,7 @@ export function matchDigest(
   for (const a of ALGORITHMS) {
     const hex = hexDigests[a];
     if (e.toLowerCase() === hex) return a;
-    const bytes = Uint8Array.from(hex.match(/../g) ?? [], (h) => Number.parseInt(h, 16));
-    if (e === bytesToBase64(bytes)) return a;
+    if (e === bytesToBase64(hexToBytes(hex))) return a;
   }
   return null;
 }

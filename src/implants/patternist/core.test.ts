@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { compile, findMatches, replaceAll, segments } from "./core";
+import { compile, findMatches, replaceAll, search, segments } from "./core";
 
 function re(pattern: string, flags = ""): RegExp {
   const r = compile(pattern, flags);
@@ -15,6 +15,14 @@ describe("compile", () => {
     const lit = re("/ab+c/im", "i");
     assert.equal(lit.source, "ab+c");
     assert.equal(lit.flags, "gim");
+  });
+
+  test("a path is not a literal: what ends one is flags, each once", () => {
+    for (const path of ["/api/v1/users", "/a/gg", "/var/log"]) {
+      assert.equal(re(path).source, path.replaceAll("/", "\\/"));
+      assert.equal(re(path).flags, "g");
+    }
+    assert.equal(re("/a\\/b/").source, "a\\/b");
   });
 
   test("errors without the engine prefix", () => {
@@ -52,6 +60,23 @@ describe("findMatches", () => {
       findMatches(re(".", "u"), "😀a").matches.map((m) => m.text),
       ["😀", "a"],
     );
+  });
+});
+
+describe("search", () => {
+  test("matches, and the replaced text when asked", () => {
+    const job = { source: "\\d", flags: "g", text: "a1b2" };
+    const found = search(job);
+    assert.ok(found.ok);
+    assert.equal(found.value.matches.length, 2);
+    assert.equal("replaced" in found.value, false);
+    const replaced = search({ ...job, replacement: "" });
+    assert.ok(replaced.ok);
+    assert.equal(replaced.value.replaced, "ab");
+  });
+
+  test("what the engine throws is an error", () => {
+    assert.equal(search({ source: "(", flags: "", text: "" }).ok, false);
   });
 });
 
