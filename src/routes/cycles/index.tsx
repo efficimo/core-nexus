@@ -24,7 +24,8 @@ import {
   type WorkerConfig,
   writeShown,
 } from "@core-nexus/integrations/payfit";
-import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { coverageOf } from "@core-nexus/integrations/payfit/coverage";
+import { type UseQueryResult, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useMemo, useState } from "react";
 
@@ -79,18 +80,27 @@ function Cycles() {
   const blocks = useMemo(() => blocksBetween(drawn.first, drawn.last), [drawn]);
   const absences = useQueries({
     queries: blocks.map((b) => absencesQueryOptions(worker.config, b)),
-    combine: (results) => {
-      // An absence across two blocks comes in both: once, by its UID.
-      const byUid = new Map<string, Absence>();
-      for (const r of results) for (const a of r.data ?? []) byUid.set(a.uid, a);
-      return {
-        data: [...byUid.values()],
-        fetching: results.some((r) => r.isFetching),
-        ready: results.some((r) => r.data),
-        error: results.find((r) => r.error)?.error ?? null,
-      };
-    },
+    combine: useCallback(
+      (results: UseQueryResult<Absence[]>[]) => {
+        // An absence across two blocks comes in both: once, by its UID.
+        const byUid = new Map<string, Absence>();
+        for (const r of results) for (const a of r.data ?? []) byUid.set(a.uid, a);
+        const errors = results.flatMap((r) => r.error ?? []);
+        return {
+          data: [...byUid.values()],
+          coverage: coverageOf(blocks, results),
+          fetching: results.some((r) => r.isFetching),
+          // A refused token comes first: it is the one that disconnects.
+          error: errors.find((e) => e instanceof WorkerAuthError) ?? errors[0] ?? null,
+        };
+      },
+      [blocks],
+    ),
   });
+  // Set by the first block that arrives, for good: the calendar then stays,
+  // wherever it is scrolled, and says itself which months are not there.
+  const [opened, setOpened] = useState(false);
+  if (!opened && absences.coverage.loaded.length > 0) setOpened(true);
 
   const changeShown = (next: string[] | null) => {
     writeShown(next);
@@ -98,6 +108,12 @@ function Cycles() {
   };
   // Another connection (token, admin token): everything fetched again, the queries on screen included.
   const forget = () => queryClient.resetQueries({ queryKey: ["payfit"] });
+  const retry = () =>
+    queryClient.refetchQueries({
+      queryKey: ["payfit"],
+      type: "active",
+      predicate: (q) => q.state.status === "error",
+    });
   const openDialog = () => {
     setSubmitError(null);
     setDialog(true);
@@ -160,7 +176,8 @@ function Cycles() {
     toast({ title: "ICS link copied", body: name, tone: "success" });
   };
 
-  const failure = people.error ?? absences.error;
+  const failure =
+    absences.error instanceof WorkerAuthError ? absences.error : (people.error ?? absences.error);
   const state: CyclesState = (() => {
     switch (worker.status) {
       case "loading":
@@ -172,14 +189,20 @@ function Cycles() {
       case "connected":
         if (failure instanceof WorkerAuthError)
           return { kind: "disconnected", error: failure.message };
-        if (failure) return { kind: "error", message: errorMessage(failure) };
-        if (!people.data) return { kind: "loading", label: "Loading the people" };
-        if (!absences.ready) return { kind: "loading" };
+        // The data first: a failure takes the page only when there is nothing to show.
+        if (!people.data || !opened) {
+          if (failure) return { kind: "error", message: errorMessage(failure) };
+          return people.data
+            ? { kind: "loading" }
+            : { kind: "loading", label: "Loading the people" };
+        }
         return {
           kind: "connected",
           people: people.data,
           absences: absences.data,
-          refreshing: absences.fetching,
+          coverage: absences.coverage,
+          failure: failure && errorMessage(failure),
+          refreshing: absences.fetching || people.isFetching,
           workerUrl: worker.workerUrl ?? undefined,
           teams: teams.data,
           teamsNote: teams.error
@@ -201,6 +224,7 @@ function Cycles() {
         onShownChange={changeShown}
         onConnect={openDialog}
         onReconnect={openDialog}
+        onRetry={retry}
         onDisconnect={disconnect}
         onSignInAgain={signOut}
         onMonthsChange={onMonthsChange}

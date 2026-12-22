@@ -68,6 +68,7 @@ const meta = {
         onShownChange={setShown}
         onDisconnect={() => {}}
         onReconnect={() => {}}
+        onRetry={() => {}}
         subscription={{
           summary: "The team kernel: the link follows their changes.",
           defaultName: "Absences kernel",
@@ -104,6 +105,23 @@ export const Admin: Story = {
       admin: true,
     },
   },
+};
+
+/** Some months could not be fetched, others are on their way: neither reads as "no one is away". */
+export const MonthsMissing: Story = {
+  args: {
+    state: {
+      kind: "connected",
+      people: PEOPLE,
+      absences: ABSENCES,
+      coverage: { loaded: ["2026-10"], failed: ["2027-01"] },
+      failure: "The worker answered 502.",
+    },
+  },
+};
+
+export const LoadFailed: Story = {
+  args: { state: { kind: "error", message: "The worker answered 502." } },
 };
 
 export const NoOneShown: Story = { args: { shown: [] } };

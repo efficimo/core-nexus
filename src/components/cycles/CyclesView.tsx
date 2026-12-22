@@ -1,8 +1,10 @@
 import { errorMessage } from "@core-nexus/components/domain/errorMessage";
+import { RefreshFailed } from "@core-nexus/components/domain/RefreshFailed";
 import { StatePanel } from "@core-nexus/components/domain/StatePanel";
 import { CyclesIcon } from "@core-nexus/components/icons/navIcons";
 import { Button, ICONS, Loader, Panel, PixelIcon } from "@core-nexus/ds";
 import type { Absence, Day, Month, Teams } from "@core-nexus/integrations/payfit";
+import type { Coverage } from "@core-nexus/integrations/payfit/coverage";
 import { type ReactElement, type RefObject, useRef, useState } from "react";
 import { MonthCalendar, type MonthCalendarHandle } from "./MonthCalendar";
 import { PeopleDrawer } from "./PeopleDrawer";
@@ -19,6 +21,10 @@ export type CyclesState =
       kind: "connected";
       people: readonly string[];
       absences: readonly Absence[];
+      /** The months whose absences are known; undefined: all of them. */
+      coverage?: Coverage;
+      /** Something could not be fetched, for this reason: what is shown may be out of date. */
+      failure?: string | null;
       /** Fetching absences (months just scrolled to). */
       refreshing?: boolean;
       workerUrl?: string;
@@ -39,6 +45,8 @@ type Props = {
   onShownChange?: (shown: string[] | null) => void;
   onConnect?: () => void;
   onReconnect?: () => void;
+  /** Fetches again what failed. */
+  onRetry?: () => void;
   onDisconnect?: () => void;
   /** Signs out of Core Nexus (locked: the worker's key needs the password). */
   onSignInAgain?: () => void;
@@ -66,6 +74,7 @@ export function CyclesView({
   onShownChange,
   onConnect,
   onReconnect,
+  onRetry,
   onDisconnect,
   onSignInAgain,
   onMonthsChange,
@@ -184,12 +193,17 @@ export function CyclesView({
           onDelete={onDeleteTeam && ((id) => run(onDeleteTeam(id)))}
         />
       )}
+      {connected?.failure && (
+        <RefreshFailed message={connected.failure} busy={connected.refreshing} onRetry={onRetry} />
+      )}
       <Body
         state={state}
         today={today}
         shown={shown}
         calendar={calendar}
         onConnect={onConnect}
+        onReconnect={onReconnect}
+        onRetry={onRetry}
         onSignInAgain={onSignInAgain}
         onMonthsChange={onMonthsChange}
         onOpenDrawer={() => setDrawer(true)}
@@ -204,10 +218,22 @@ function Body({
   shown,
   calendar,
   onConnect,
+  onReconnect,
+  onRetry,
   onSignInAgain,
   onMonthsChange,
   onOpenDrawer,
-}: Pick<Props, "state" | "today" | "shown" | "onConnect" | "onSignInAgain" | "onMonthsChange"> & {
+}: Pick<
+  Props,
+  | "state"
+  | "today"
+  | "shown"
+  | "onConnect"
+  | "onReconnect"
+  | "onRetry"
+  | "onSignInAgain"
+  | "onMonthsChange"
+> & {
   calendar: RefObject<MonthCalendarHandle | null>;
   onOpenDrawer: () => void;
 }): ReactElement {
@@ -251,7 +277,12 @@ function Body({
           label="The absences could not be loaded"
           error
           text={state.message}
-        />
+        >
+          <Button onClick={onRetry}>Retry</Button>
+          <Button variant="ghost" onClick={onReconnect}>
+            Change the connection
+          </Button>
+        </StatePanel>
       );
     case "connected":
       if (shown?.length === 0) {
@@ -266,6 +297,7 @@ function Body({
           <MonthCalendar
             ref={calendar}
             absences={state.absences}
+            coverage={state.coverage}
             shown={shown ? new Set(shown) : null}
             today={today}
             onMonthsChange={onMonthsChange}
