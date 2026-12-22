@@ -37,6 +37,9 @@ export type Section = {
 /** The version of each section, as last written: { prefix: version }. */
 export const VERSIONS_KEY = "#core-nexus/storage-versions";
 
+/** The start of every key the app writes, in localStorage and sessionStorage. */
+export const APP_PREFIXES = ["#core-nexus/", "core-nexus:"] as const;
+
 /** A value encrypted by @efficimo/cipher (AES-GCM, RSA-OAEP): base64. */
 const sealed = z
   .string()
@@ -88,6 +91,13 @@ export const SECTIONS: readonly Section[] = [
     prefix: "#core-nexus/cycles/",
     version: 1,
     rules: [[/^shown$/, names]],
+  },
+  {
+    // implants/pixel-forge/core/draft.ts: the drawing in progress. Only its
+    // outline is checked: parseDraft reads the rest, and copes with it.
+    prefix: "core-nexus:pixel-forge:draft",
+    version: 1,
+    rules: [[/^$/, json(z.looseObject({ v: z.number() }))]],
   },
 ];
 

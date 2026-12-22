@@ -1,7 +1,17 @@
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { z } from "zod";
+import { createDoc } from "../implants/pixel-forge/core/doc";
+import { DRAFT_KEY, serializeDraft } from "../implants/pixel-forge/core/draft";
+import { writeShown } from "../integrations/payfit/shown";
 import {
+  writeCardFields,
+  writeDialogFields,
+  writeSelectedBoard,
+} from "../integrations/youtrack/cardFields";
+import {
+  APP_PREFIXES,
   matches,
   pruneStorage,
   SECTIONS,
@@ -27,9 +37,71 @@ function memory(
 }
 
 const SEALED = "q83vEjRWeJCrze8SNFZ4kKvN7xI0VniQq83vEjRWeJA=";
+const DRAFT = { doc: createDoc(16, 16), format: "16", layer: "accessory", name: "duck" } as const;
 const youtrack = SECTIONS.find((s) => s.prefix === "#core-nexus/youtrack/")!;
 
+/** The keys a new build erases on purpose; any other needs a section. */
+const ERASED = [
+  // Signs out.
+  "#core-nexus/data-key",
+  "#core-nexus/user-email",
+  "#core-nexus/user-kid",
+  // Written again by the cleanup itself.
+  "#core-nexus/build-id",
+  VERSIONS_KEY,
+];
+
+/** The storage keys written in the source: up to the first `${` for a template. */
+function sourceKeys(): Set<string> {
+  const src = new URL("..", import.meta.url);
+  const start = new RegExp(`["'\`]((?:${APP_PREFIXES.join("|")})[^"'\`$]*)`, "g");
+  return new Set(
+    readdirSync(src, { recursive: true, encoding: "utf8" })
+      .filter((f) => /\.tsx?$/.test(f) && !/\.(test|stories)\.tsx?$/.test(f))
+      .filter((f) => !f.startsWith("storage/"))
+      .flatMap((f) => [...readFileSync(new URL(f, src), "utf8").matchAll(start)])
+      .map((m) => m[1] ?? ""),
+  );
+}
+
 describe("sections", () => {
+  it("covers every storage key of the source, or erases it on purpose", () => {
+    const keys = sourceKeys();
+    assert.ok(keys.has(DRAFT_KEY) && keys.has("#core-nexus/data-key"));
+    const covered = (key: string) =>
+      SECTIONS.some(({ prefix }) =>
+        // "#core-nexus/youtrack" too: the constant a template completes.
+        prefix.endsWith("/") ? `${key}/`.startsWith(prefix) : key === prefix,
+      );
+    assert.deepEqual(
+      [...keys].filter((k) => !covered(k) && !ERASED.includes(k)),
+      [],
+      "add a section to sections.ts, or the key to ERASED",
+    );
+    assert.deepEqual(ERASED.filter(covered), []);
+  });
+
+  it("keeps what the app's own writers store", () => {
+    const s = memory({});
+    writeShown(["Ada"], s);
+    writeCardFields("102-39", ["Type"], s);
+    writeDialogFields("102-39", [], s);
+    writeSelectedBoard("102-39", s);
+    s.setItem(DRAFT_KEY, serializeDraft(DRAFT));
+    const before = s.dump();
+    assert.deepEqual(pruneStorage(s), { migrated: [], erased: [] });
+    const { [VERSIONS_KEY]: _, ...after } = s.dump();
+    assert.deepEqual(after, before);
+  });
+
+  it("erases a draft that is not one", () => {
+    for (const bad of ["{", "null", '"duck"', "{}"]) {
+      const s = memory({ [DRAFT_KEY]: bad });
+      assert.deepEqual(pruneStorage(s).erased, [DRAFT_KEY]);
+      assert.deepEqual(Object.keys(s.dump()), [VERSIONS_KEY]);
+    }
+  });
+
   it("keeps valid sections, erases the session", () => {
     const s = memory({
       "#core-nexus/phosphor": "amber",
