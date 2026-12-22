@@ -340,13 +340,22 @@ export function clipPath(r: number, inset = 0): string {
  * Variables of a frame of radius `r` (outer silhouette and inner one, inside
  * the stroke), to set in `style` or on the root.
  */
-export function clipVars(r: number): Record<FrameVar, string> {
-  return {
-    "--clip-out": clipPath(r, 0),
-    "--clip-in": clipPath(r, 1),
-    "--dots-stroke": dotsStroke(r),
-  };
+export function clipVars(r: number): Readonly<Record<FrameVar, string>> {
+  const k = clamp(r, PIXEL_LIMITS.r);
+  let vars = CLIP_VARS.get(k);
+  if (!vars) {
+    vars = {
+      "--clip-out": clipPath(k, 0),
+      "--clip-in": clipPath(k, 1),
+      "--dots-stroke": dotsStroke(k),
+    };
+    CLIP_VARS.set(k, vars);
+  }
+  return vars;
 }
+
+/** {@link clipVars} per radius: asked by every frame on every render, seven at most. */
+const CLIP_VARS = new Map<number, Readonly<Record<FrameVar, string>>>();
 
 /** The variables a frame of a given radius sets: its silhouettes and its dotted stroke. */
 export type FrameVar = "--clip-out" | "--clip-in" | "--dots-stroke";

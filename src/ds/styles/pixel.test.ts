@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   clipPath,
+  clipVars,
   fitRadius,
   HATCH_TYPES,
   type HatchType,
@@ -63,6 +64,14 @@ test("clipPath: a right angle is no polygon, the radius is bounded", () => {
   assert.equal(clipPath(0, 1), "inset(calc(1 * var(--px)))");
   assert.equal(clipPath(99), clipPath(PIXEL_LIMITS.r[1]));
   assert.equal(clipPath(-3), "none");
+});
+
+test("clipVars: one computation per radius, bounded like clipPath", () => {
+  assert.equal(clipVars(3), clipVars(3));
+  assert.equal(clipVars(99), clipVars(PIXEL_LIMITS.r[1]));
+  assert.notEqual(clipVars(2), clipVars(3));
+  assert.equal(clipVars(3)["--clip-out"], clipPath(3));
+  assert.equal(clipVars(3)["--clip-in"], clipPath(3, 1));
 });
 
 test("fitRadius: each side keeps a straight pixel, stroke included", () => {
