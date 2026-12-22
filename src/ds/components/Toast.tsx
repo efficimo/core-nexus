@@ -165,15 +165,8 @@ function ToastItem({
 }): ReactElement {
   const { id, title, body, tone, action, duration, leaving } = entry;
   const ref = useRef<HTMLDivElement>(null);
-  const [on, setOn] = useState(false);
   const [entered, setEntered] = useState(false);
   const [paused, setPaused] = useState(false);
-
-  // Mounted closed, then opened: the Crt plays its switch-on.
-  useEffect(() => {
-    const raf = requestAnimationFrame(() => setOn(true));
-    return () => cancelAnimationFrame(raf);
-  }, []);
 
   // Leaving: the dither fade, then out of the store.
   useEffect(() => {
@@ -238,7 +231,7 @@ function ToastItem({
         if (!e.currentTarget.contains(e.relatedTarget)) setPaused(false);
       }}
     >
-      <Crt open={on} radius={radius} onOpened={() => setEntered(true)}>
+      <Crt open appear radius={radius} onOpened={() => setEntered(true)}>
         <Frame
           role="group"
           aria-label={title}

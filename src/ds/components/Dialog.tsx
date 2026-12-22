@@ -1,4 +1,4 @@
-import { type ReactElement, type ReactNode, useState } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { cx } from "../utils/cx";
 import { Crt } from "./Crt";
 import {
@@ -76,16 +76,9 @@ function DialogPanel({
   onEntered: () => void;
   children: ReactNode;
 }): ReactElement {
-  // Mounted closed, then opened: the Crt plays its switch-on.
-  const [on, setOn] = useState(false);
   return (
-    <div
-      className="pointer-events-none absolute inset-0 flex items-center justify-center p-6"
-      ref={(el) => {
-        if (el && !on) requestAnimationFrame(() => setOn(true));
-      }}
-    >
-      <Crt open={on} radius={radius} onOpened={onEntered} className="pointer-events-auto">
+    <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
+      <Crt open appear radius={radius} onOpened={onEntered} className="pointer-events-auto">
         <Frame
           radius={radius}
           className={cx("flex max-h-[calc(100vh-48px)] flex-col", className)}
