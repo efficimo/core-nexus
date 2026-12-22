@@ -102,6 +102,15 @@ describe("sections", () => {
     }
   });
 
+  it("leaves the keys of the origin's other sites", () => {
+    const s = memory({ "other-app": "x", "core-nexus-demo": "y", "#core-nexus/old": "z" });
+    pruneStorage(s);
+    assert.deepEqual(
+      Object.keys(s.dump()).sort(),
+      ["core-nexus-demo", "other-app", VERSIONS_KEY].sort(),
+    );
+  });
+
   it("keeps valid sections, erases the session", () => {
     const s = memory({
       "#core-nexus/phosphor": "amber",

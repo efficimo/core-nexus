@@ -10,7 +10,8 @@ import { PHOSPHORS } from "../ds/styles/phosphors";
  * format it knows (or a newer one, after a rollback) is erased whole, and
  * the user reconnects or chooses again.
  * What belongs to no section (the data key, the signed-in user) is erased:
- * a new build signs out.
+ * a new build signs out. Keys that are not the app's are never touched: the
+ * origin (efficimo.github.io) is shared with other sites.
  */
 
 export type SectionStorage = Pick<Storage, "length" | "key" | "getItem" | "setItem" | "removeItem">;
@@ -106,6 +107,13 @@ const keysOf = (storage: SectionStorage): string[] =>
     (k): k is string => k !== null,
   );
 
+/** Erases the app's entries, and only them. */
+export function clearAppKeys(storage: SectionStorage): void {
+  for (const key of keysOf(storage)) {
+    if (APP_PREFIXES.some((p) => key.startsWith(p))) storage.removeItem(key);
+  }
+}
+
 const owns = (section: Section, key: string): boolean =>
   section.prefix.endsWith("/") ? key.startsWith(section.prefix) : key === section.prefix;
 
@@ -156,8 +164,8 @@ export type PruneResult = { migrated: string[]; erased: string[] };
 
 /**
  * Brings each section to its current version (kept, or migrated), erases
- * the ones that match no known format, and every key outside a section;
- * then records the versions. Data stored before versions existed counts as
+ * the ones that match no known format, and every key of the app outside a
+ * section; then records the versions. Data stored before versions existed counts as
  * version 1.
  */
 export function pruneStorage(
@@ -178,7 +186,7 @@ export function pruneStorage(
       if (from !== section.version) result.migrated.push(section.prefix);
     }
   }
-  for (const key of keysOf(storage)) storage.removeItem(key);
+  clearAppKeys(storage);
   for (const [section, entries] of upgraded) {
     for (const [key, value] of Object.entries(entries))
       storage.setItem(section.prefix + key, value);

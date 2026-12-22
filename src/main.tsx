@@ -13,7 +13,7 @@ window.addEventListener("vite:preloadError", () => {
   window.location.reload();
 });
 
-await checkBuildVersion();
+await checkBuildVersion(import.meta.env.BASE_URL);
 void loadFonts();
 const queryClient = new QueryClient();
 
