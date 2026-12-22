@@ -35,6 +35,15 @@ export {
   type DialogTone,
 } from "./Dialog";
 export { DRAWER_SIDES, Drawer, type DrawerProps, type DrawerSide } from "./Drawer";
+export {
+  EDGE_CARD_ALIGNS,
+  EDGE_CARD_SIDES,
+  EdgeCard,
+  type EdgeCardAlign,
+  type EdgeCardProps,
+  type EdgeCardSide,
+} from "./EdgeCard";
+export { EdgeDock, type EdgeDockProps } from "./EdgeDock";
 export { EmptyState } from "./EmptyState";
 export { Field, useFieldControl } from "./Field";
 export { IconButton } from "./IconButton";
