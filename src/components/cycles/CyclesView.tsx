@@ -52,7 +52,7 @@ type Props = {
   onSignInAgain?: () => void;
   /** The calendar drew other months: the page fetches their absences. */
   onMonthsChange?: (first: Month, last: Month) => void;
-  /** What the subscription link of what is shown holds, for its dialog. */
+  /** What the subscription link of what is shown holds, for its dialog; null: no link (no one shown). */
   subscription?: SubscriptionDraft | null;
   /** Copies the calendar-app subscription URL of what is shown, with this calendar name. */
   onCopySubscription?: (name: string) => Promise<void>;
@@ -117,6 +117,7 @@ export function CyclesView({
                 size="sm"
                 variant="ghost"
                 aria-haspopup="dialog"
+                disabled={!subscription}
                 onClick={() => setSubscribing(true)}
               >
                 Copy the ICS link

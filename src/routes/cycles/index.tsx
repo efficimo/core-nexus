@@ -17,7 +17,6 @@ import {
   readShown,
   saveTeam,
   subscriptionUrl,
-  type Teams,
   teamsQueryOptions,
   usePayfit,
   WorkerAuthError,
@@ -25,6 +24,7 @@ import {
   writeShown,
 } from "@core-nexus/integrations/payfit";
 import { coverageOf } from "@core-nexus/integrations/payfit/coverage";
+import { describeSubscription, subscriptionOf } from "@core-nexus/integrations/payfit/subscription";
 import { type UseQueryResult, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useMemo, useState } from "react";
@@ -32,28 +32,6 @@ import { useCallback, useMemo, useState } from "react";
 export const Route = createFileRoute("/cycles/")({
   component: Cycles,
 });
-
-/**
- * What the subscription URL asks for: everyone; else, when the people shown
- * are exactly some teams (as far as the feed knows them), those teams, so
- * the subscription follows their changes; else the names.
- */
-function subscriptionOf(
-  shown: readonly string[] | null,
-  people: readonly string[],
-  teams: Teams,
-): { teams?: string[]; people?: string[] } {
-  if (shown === null) return {};
-  const want = new Set(shown);
-  const known = (id: string) => (teams[id] ?? []).filter((m) => people.includes(m));
-  const whole = Object.keys(teams).filter((id) => {
-    const m = known(id);
-    return m.length > 0 && m.every((p) => want.has(p));
-  });
-  const covered = new Set(whole.flatMap(known));
-  if (whole.length > 0 && covered.size === want.size) return { teams: whole.sort() };
-  return { people: [...shown].sort((a, b) => a.localeCompare(b, "fr")) };
-}
 
 function Cycles() {
   const worker = usePayfit();
@@ -152,17 +130,11 @@ function Cycles() {
     await refreshTeams();
     toast({ title: `Team ${id} deleted`, tone: "success" });
   };
-  // What the subscription link holds for the people shown, and a name to start from.
+  // What the subscription link holds for the people shown, and a name to start from; null: no one.
   const subscription = useMemo(() => {
     if (!people.data) return null;
     const what = subscriptionOf(shown, people.data, teams.data ?? {});
-    const summary = what.teams
-      ? `${what.teams.length === 1 ? "The team" : "The teams"} ${what.teams.join(", ")}: the link follows their changes.`
-      : what.people
-        ? `The ${what.people.length} people shown, by name.`
-        : "Everyone in the feed, newcomers included.";
-    const defaultName = what.teams ? `Absences ${what.teams.join(", ")}` : "Absences PayFit";
-    return { what, draft: { summary, defaultName } };
+    return what && { what, draft: describeSubscription(what) };
   }, [shown, people.data, teams.data]);
   const onCopySubscription = async (name: string) => {
     if (!worker.config || !subscription) return;

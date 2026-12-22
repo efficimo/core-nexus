@@ -69,10 +69,14 @@ const meta = {
         onDisconnect={() => {}}
         onReconnect={() => {}}
         onRetry={() => {}}
-        subscription={{
-          summary: "The team kernel: the link follows their changes.",
-          defaultName: "Absences kernel",
-        }}
+        subscription={
+          shown?.length === 0
+            ? null
+            : {
+                summary: "The team kernel: the link follows their changes.",
+                defaultName: "Absences kernel",
+              }
+        }
         onCopySubscription={async (name) => {
           toast({ title: "ICS link copied", body: name, tone: "success" });
         }}
