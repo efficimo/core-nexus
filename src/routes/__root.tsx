@@ -1,4 +1,5 @@
 import { AppShell } from "@core-nexus/components/layout/AppShell";
+import { ToastRegion } from "@core-nexus/ds";
 import { LocalStorage } from "@efficimo/storage";
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, Outlet, redirect, useLocation } from "@tanstack/react-router";
@@ -17,20 +18,17 @@ function RootComponent() {
   const location = useLocation();
   const isLogin = location.pathname.startsWith("/login");
 
-  if (isLogin) {
-    return (
-      <>
-        <Outlet />
-        <TanStackRouterDevtools />
-      </>
-    );
-  }
-
   return (
     <>
-      <AppShell>
+      {isLogin ? (
         <Outlet />
-      </AppShell>
+      ) : (
+        <AppShell>
+          <Outlet />
+        </AppShell>
+      )}
+      {/* The one region of the app: toast(), from any page, shows here. */}
+      <ToastRegion />
       <TanStackRouterDevtools />
     </>
   );
