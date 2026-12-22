@@ -30,7 +30,7 @@ async function isServerReachable(baseUrl: string): Promise<boolean> {
   }
 }
 
-/** The integrations' keys go like at sign-out; the next sign-in reopens the connections. */
+/** The session's keys go like at sign-out; the next sign-in reopens the connections. */
 function deleteSessionDatabases(): void {
   try {
     for (const name of SESSION_DATABASES) indexedDB.deleteDatabase(name);

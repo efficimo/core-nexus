@@ -47,8 +47,14 @@ export const PAYFIT: Integration = {
   sessionDatabase: "core-nexus-session-payfit",
 };
 
+/** Where a key waits for the session. */
+export type SessionSlot = Pick<Integration, "name" | "sessionDatabase">;
+
+/** The key of the app's own data (data/session.ts), kept the same way. */
+export const DATA: SessionSlot = { name: "data", sessionDatabase: "core-nexus-session-data" };
+
 /** Every session database, deleted when the session ends. */
-export const SESSION_DATABASES = [YOUTRACK, PAYFIT].map((i) => i.sessionDatabase);
+export const SESSION_DATABASES = [DATA, YOUTRACK, PAYFIT].map((i) => i.sessionDatabase);
 
 /**
  * The entry holding the signed-in user's id (userIdOf), for a reload. Named
@@ -146,7 +152,7 @@ export async function unlockOrRenewTokenKey(
 
 /* ── The key, for the session ─────────────────────────────────────────── */
 
-function sessionKeys(integration: Integration, userId: string): IndexedDbKeyStore<CryptoKey> {
+function sessionKeys(integration: SessionSlot, userId: string): IndexedDbKeyStore<CryptoKey> {
   return new IndexedDbKeyStore<CryptoKey>({
     databaseName: integration.sessionDatabase,
     objectStoreName: integration.name,
@@ -157,7 +163,7 @@ function sessionKeys(integration: Integration, userId: string): IndexedDbKeyStor
 
 /** The key kept for the session; null when there is none, or no IndexedDB. */
 export function readSessionKey(
-  integration: Integration,
+  integration: SessionSlot,
   userId: string,
 ): Promise<CryptoKey | null> {
   return sessionKeys(integration, userId)
@@ -167,7 +173,7 @@ export function readSessionKey(
 
 /** Keeps the key for the session, in place of any other. Without IndexedDB, a reload signs out. */
 export async function keepSessionKey(
-  integration: Integration,
+  integration: SessionSlot,
   userId: string,
   key: CryptoKey,
 ): Promise<void> {
@@ -178,7 +184,7 @@ export async function keepSessionKey(
     .catch(() => undefined);
 }
 
-export function dropSessionKeys(integration: Integration): void {
+export function dropSessionKeys(integration: SessionSlot): void {
   if (typeof indexedDB !== "undefined") indexedDB.deleteDatabase(integration.sessionDatabase);
 }
 

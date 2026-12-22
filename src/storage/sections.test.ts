@@ -43,7 +43,6 @@ const youtrack = SECTIONS.find((s) => s.prefix === "#core-nexus/youtrack/")!;
 /** The keys a new build erases on purpose; any other needs a section. */
 const ERASED = [
   // Signs out.
-  "#core-nexus/data-key",
   "#core-nexus/user-email",
   "#core-nexus/user-kid",
   // Written again by the cleanup itself.
@@ -72,7 +71,7 @@ const CURRENT = JSON.stringify(Object.fromEntries(SECTIONS.map((x) => [x.prefix,
 describe("sections", () => {
   it("covers every storage key of the source, or erases it on purpose", () => {
     const keys = sourceKeys();
-    assert.ok(keys.has(DRAFT_KEY) && keys.has("#core-nexus/data-key"));
+    assert.ok(keys.has(DRAFT_KEY) && keys.has("#core-nexus/user-email"));
     const covered = (key: string) =>
       SECTIONS.some(({ prefix }) =>
         // "#core-nexus/youtrack" too: the constant a template completes.
