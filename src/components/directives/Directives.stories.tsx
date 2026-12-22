@@ -106,6 +106,13 @@ const BOARD: Board = {
       collapsed: true,
       cells: { open: { count: 3, cards: [] } },
     },
+    {
+      id: "l4",
+      issueId: "nx-4",
+      title: "🧊 [VEILLE] Lane sans ticket",
+      collapsed: false,
+      cells: { open: { count: 0, cards: [] }, progress: { count: 0, cards: [] } },
+    },
   ],
 };
 
