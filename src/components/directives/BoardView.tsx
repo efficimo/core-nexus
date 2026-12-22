@@ -218,34 +218,50 @@ function ColumnEdge(): ReactElement {
 
 /**
  * A swimlane's title, at the top of its frame: the fold toggle and the title; the story's id opens its
- * dialog, as a card does.
+ * dialog, as a card does. Without a card there is nothing to unfold: the title alone, no toggle.
  */
 function LaneHeader({
   lane,
+  count,
   open,
   onToggle,
   onOpenIssue,
 }: {
   lane: BoardLane;
+  count: number;
   open: boolean;
   onToggle: () => void;
   onOpenIssue?: (card: Card) => void;
 }): ReactElement {
-  const count = Object.values(lane.cells).reduce((n, c) => n + c.count, 0);
   const story = lane.issueId;
+  const empty = count === 0;
+  const title = (
+    <>
+      {/* Hidden, not gone, on an empty lane: the titles stay aligned. */}
+      <PixelIcon
+        def={ICONS[open ? "minus" : "plus"]}
+        scale={2}
+        className={cx("shrink-0", empty && "invisible")}
+      />
+      <span className="truncate font-bold">{lane.title}</span>
+      <span className="shrink-0 opacity-70">· {count}</span>
+    </>
+  );
   return (
     <div className="flex items-center gap-3 text-[16px]">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-label={`${open ? "Fold" : "Unfold"} ${lane.title}`}
-        onClick={onToggle}
-        className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
-      >
-        <PixelIcon def={ICONS[open ? "minus" : "plus"]} scale={2} className="shrink-0" />
-        <span className="truncate font-bold">{lane.title}</span>
-        <span className="shrink-0 opacity-70">· {count}</span>
-      </button>
+      {empty ? (
+        <div className="flex min-w-0 flex-1 items-center gap-3">{title}</div>
+      ) : (
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-label={`${open ? "Fold" : "Unfold"} ${lane.title}`}
+          onClick={onToggle}
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
+        >
+          {title}
+        </button>
+      )}
       {story &&
         (onOpenIssue ? (
           <button
@@ -305,7 +321,10 @@ export function BoardView({ board, youtrackUrl, cardFields, onOpenIssue }: Props
           ))}
         </div>
         {board.lanes.map((lane) => {
-          const open = !folded[lane.id];
+          const count = Object.values(lane.cells).reduce((n, c) => n + c.count, 0);
+          const unfolded = !folded[lane.id];
+          // An empty lane has no body, once its last card has switched off.
+          const open = unfolded && (count > 0 || ghosts.some((g) => g.laneId === lane.id));
           return (
             <Frame
               as="section"
@@ -315,8 +334,9 @@ export function BoardView({ board, youtrackUrl, cardFields, onOpenIssue }: Props
             >
               <LaneHeader
                 lane={lane}
+                count={count}
                 open={open}
-                onToggle={() => setFolded((f) => ({ ...f, [lane.id]: open }))}
+                onToggle={() => setFolded((f) => ({ ...f, [lane.id]: unfolded }))}
                 onOpenIssue={onOpenIssue}
               />
               {open && (
