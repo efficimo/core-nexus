@@ -5,7 +5,7 @@ import { CyclesIcon } from "@core-nexus/components/icons/navIcons";
 import { Button, ICONS, Loader, Panel, PixelIcon } from "@core-nexus/ds";
 import type { Absence, Day, Month, Teams } from "@core-nexus/integrations/payfit";
 import type { Coverage } from "@core-nexus/integrations/payfit/coverage";
-import { type ReactElement, type RefObject, useRef, useState } from "react";
+import { type ReactElement, type RefObject, useMemo, useRef, useState } from "react";
 import { MonthCalendar, type MonthCalendarHandle } from "./MonthCalendar";
 import { PeopleDrawer } from "./PeopleDrawer";
 import { SubscriptionDialog, type SubscriptionDraft } from "./SubscriptionDialog";
@@ -239,6 +239,7 @@ function Body({
   calendar: RefObject<MonthCalendarHandle | null>;
   onOpenDrawer: () => void;
 }): ReactElement {
+  const shownSet = useMemo(() => (shown ? new Set(shown) : null), [shown]);
   switch (state.kind) {
     case "loading":
       return (
@@ -300,7 +301,7 @@ function Body({
             ref={calendar}
             absences={state.absences}
             coverage={state.coverage}
-            shown={shown ? new Set(shown) : null}
+            shown={shownSet}
             today={today}
             onMonthsChange={onMonthsChange}
           />

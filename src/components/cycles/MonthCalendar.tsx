@@ -18,6 +18,7 @@ import {
 } from "@core-nexus/integrations/payfit/coverage";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
+  memo,
   type ReactElement,
   type Ref,
   useEffect,
@@ -29,15 +30,16 @@ import {
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 
-const monthTitle = (month: Month) =>
-  new Date(`${month}-01T00:00:00`).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+// Built once: a formatter costs far more than what it formats, and a month asks for thirty.
+const MONTH_FORMAT = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" });
+const DAY_FORMAT = new Intl.DateTimeFormat("en-GB", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
 
-const dayTitle = (day: Day) =>
-  new Date(`${day}T00:00:00`).toLocaleDateString("en-GB", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  });
+const monthTitle = (month: Month) => MONTH_FORMAT.format(new Date(`${month}-01T00:00:00`));
+const dayTitle = (day: Day) => DAY_FORMAT.format(new Date(`${day}T00:00:00`));
 
 /** A month whose absences are not there says so: empty, it would read "no one is away". */
 const STATUS_TEXT = { loading: "Loading", failed: "Not loaded" } as const;
@@ -166,7 +168,8 @@ function MonthTitle({
   );
 }
 
-function MonthBlock({
+/** Memoised: scrolling renders the calendar at each step, not the months already drawn. */
+const MonthBlock = memo(function MonthBlock({
   month,
   byDay,
   today,
@@ -222,7 +225,7 @@ function MonthBlock({
       </table>
     </section>
   );
-}
+});
 
 /**
  * The absences, month after month, in one endless scrolling column: a week
