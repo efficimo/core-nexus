@@ -4,7 +4,7 @@
  * chaque utilisateur par sa clé publique. Aucune copie sur GitHub : le dépôt
  * est public, et le mot de passe d'un utilisateur suffit à la retrouver.
  */
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { AESVault, FileCipher, RSAKeyPair } from "@efficimo/cipher";
 import type { UserEntry } from "../../src/user-vault";
@@ -32,7 +32,10 @@ export function findEncryptedFiles(dir: string): string[] {
 }
 
 const readText = (file: string) => readFileSync(file, "utf-8").trim();
-const writeSecret = (file: string, key: string) => writeFileSync(file, `${key}\n`, { mode: 0o600 });
+function writeSecret(file: string, key: string) {
+  writeFileSync(file, `${key}\n`, { mode: 0o600 });
+  chmodSync(file, 0o600); // `mode` ne vaut que pour un fichier créé
+}
 const writeJson = (file: string, value: unknown) =>
   writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
 
