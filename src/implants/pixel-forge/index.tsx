@@ -7,8 +7,9 @@ import { GRID_LIMITS, litCount, type Point } from "./core/grid";
 import { canRedo, canUndo } from "./core/history";
 import { ZOOM } from "./core/state";
 import { TOOLS, type Tool } from "./core/tools";
+import { readGrid } from "./core/txt";
 import { GridCanvas } from "./GridCanvas";
-import { ControlBar, ExportTab, type Imported, ImportTab, readGrid } from "./panels";
+import { ControlBar, ExportTab, ImportTab } from "./panels";
 import { TEMPLATES, templateStart } from "./templates";
 import { useForge } from "./useForge";
 import { useGridZoom } from "./useGridZoom";
@@ -91,8 +92,17 @@ export default function PixelForge(): ReactElement {
     return () => window.removeEventListener("keydown", onKey);
   }, [dispatch, mirror, showGrid, zoom, zoomTo]);
 
-  const onImport = ({ grid, name: n }: Imported) => {
-    setImportError({ error: "", attempts: 0 });
+  // The one place of an import error: the Import tab, opened to show it.
+  const refuse = (error: string) => {
+    setImportError((s) => ({ error, attempts: s.attempts + 1 }));
+    setTab("import");
+  };
+
+  const load = (text: string, n: string, from = "") => {
+    const r = readGrid(text);
+    if (!r.ok) return refuse(from + r.error);
+    const { grid } = r;
+    setImportError((s) => ({ ...s, error: "" }));
     dispatch({
       type: "start",
       start: {
@@ -108,15 +118,22 @@ export default function PixelForge(): ReactElement {
     });
   };
 
-  const onDrop = async (e: DragEvent<HTMLDivElement>) => {
+  const loadFile = async (f: File) => {
+    let text: string;
+    try {
+      text = await f.text();
+    } catch {
+      // A folder, or a file removed since.
+      return refuse(`${f.name}: this file cannot be read.`);
+    }
+    load(text, f.name.replace(/\.(txt|json)$/i, ""), `${f.name}: `);
+  };
+
+  const onDrop = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setDropping(false);
     const f = e.dataTransfer.files[0];
-    if (!f) return;
-    const r = readGrid(await f.text());
-    if ("error" in r)
-      setImportError((s) => ({ error: `${f.name}: ${r.error}`, attempts: s.attempts + 1 }));
-    else onImport({ grid: r.grid, name: f.name.replace(/\.(txt|json)$/i, "") });
+    if (f) loadFile(f);
   };
 
   const setFormat = (id: FormatId) => {
@@ -373,7 +390,8 @@ export default function PixelForge(): ReactElement {
             </Tabs.Panel>
             <Tabs.Panel className="overflow-y-auto" value="import">
               <ImportTab
-                onImport={onImport}
+                onLoad={load}
+                onFile={loadFile}
                 error={importError.error}
                 attempts={importError.attempts}
               />

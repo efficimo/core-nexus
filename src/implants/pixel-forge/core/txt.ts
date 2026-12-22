@@ -51,6 +51,24 @@ export function toIconJson(g: Grid): IconJson {
   return { w: g.w, h: g.h, rows: toRows(g) };
 }
 
+/**
+ * Reads a `.txt` grid, or the app's JSON icon (`{ w, h, rows }`), from
+ * pasted, opened or dropped text.
+ */
+export function readGrid(text: string): TxtResult {
+  const trimmed = text.trim();
+  if (!trimmed.startsWith("{")) return parseTxt(text);
+  try {
+    const { rows } = JSON.parse(trimmed) as { rows?: unknown };
+    if (Array.isArray(rows) && rows.every((r) => typeof r === "string")) {
+      return parseTxt(rows.join("\n"));
+    }
+    return { ok: false, error: "This JSON has no rows." };
+  } catch {
+    return { ok: false, error: "This is not valid JSON." };
+  }
+}
+
 /** The grid of a stored icon, after the same checks as a `.txt`. */
 export function fromIconJson(def: IconJson): TxtResult {
   if (def.rows.length !== def.h || def.rows.some((r) => r.length !== def.w)) {

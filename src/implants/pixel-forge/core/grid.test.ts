@@ -19,7 +19,7 @@ import {
 } from "./grid";
 import { commit, createHistory, HISTORY_LIMIT, redo, replace, undo } from "./history";
 import { bresenham, floodFill, floodRegion, rectCells } from "./ops";
-import { fromIconJson, parseTxt, toIconJson, toTxt } from "./txt";
+import { fromIconJson, parseTxt, readGrid, toIconJson, toTxt } from "./txt";
 
 function load(name: "duck-80" | "duck-24"): Grid {
   const r = parseTxt(templateText(name));
@@ -63,6 +63,22 @@ describe(".txt", () => {
     assert.ok(!bad.ok && /Row 2, column 2/.test(bad.error));
     const big = parseTxt(`${"#".repeat(129)}\n`);
     assert.ok(!big.ok && /129 × 1/.test(big.error));
+  });
+
+  test("an import reads a .txt or a JSON icon, and says what is wrong", () => {
+    const rows = [".#", "#."];
+    for (const text of ["\n.#\n#.\n", ` ${JSON.stringify({ w: 2, h: 2, rows })}`]) {
+      const r = readGrid(text);
+      assert.ok(r.ok);
+      assert.deepEqual(toRows(r.grid), rows);
+    }
+    const error = (text: string) => {
+      const r = readGrid(text);
+      return r.ok ? "" : r.error;
+    };
+    assert.match(error("{"), /not valid JSON/);
+    assert.match(error('{"rows":[1]}'), /no rows/);
+    assert.match(error("hello"), /only “#” and “.”/);
   });
 
   test("the stored JSON icon round-trips", () => {
