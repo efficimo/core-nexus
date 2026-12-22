@@ -31,7 +31,20 @@ export function guessUnit(n: number): Unit {
   return "ns";
 }
 
-const PER_MS: Record<Unit, number> = { s: 1 / 1000, ms: 1, µs: 1000, ns: 1_000_000 };
+/** Places the decimal point moves right to read a number of the unit in milliseconds. */
+const SHIFT: Record<Unit, number> = { s: 3, ms: 0, µs: -3, ns: -6 };
+
+/**
+ * The digits of an epoch number in whole milliseconds, the rest dropped.
+ * Moved as text: 1709283600.123 × 1000 gives …122.99 in floating point.
+ */
+function toMs(sign: string, whole: string, fraction: string, unit: Unit): number {
+  const shift = SHIFT[unit];
+  const digits =
+    shift < 0 ? whole.slice(0, shift) : whole + fraction.slice(0, shift).padEnd(shift, "0");
+  const ms = Number(digits);
+  return sign && ms !== 0 ? -ms : ms;
+}
 
 /**
  * Reads an epoch number (unit guessed or forced), "now", or a date text
@@ -42,10 +55,11 @@ export function parseInstant(input: string, now: number, unit?: Unit): Result<In
   const text = input.trim();
   if (!text) return fail("Type a timestamp or a date");
   if (/^now$/i.test(text)) return ok({ ms: now, read: "now" });
-  if (/^-?\d+(\.\d+)?$/.test(text)) {
-    const n = Number(text);
-    const u = unit ?? guessUnit(n);
-    const ms = Math.trunc(n / PER_MS[u]);
+  const number = text.match(/^(-?)(\d+)(?:\.(\d+))?$/);
+  if (number) {
+    const [, sign = "", whole = "", fraction = ""] = number;
+    const u = unit ?? guessUnit(Number(text));
+    const ms = toMs(sign, whole, fraction, u);
     if (!Number.isFinite(ms) || Math.abs(ms) > 8.64e15) return fail("Out of the range of dates");
     return ok({ ms, read: u });
   }
@@ -84,12 +98,19 @@ export function offset(ms: number, timeZone: string): string {
   return o === "" ? "+00:00" : o;
 }
 
+/** A year of ISO 8601: four digits, or a sign and six outside 0 to 9999 (year 0 is 1 BC). */
+function isoYear(year: number): string {
+  if (year >= 0 && year <= 9999) return String(year).padStart(4, "0");
+  return `${year < 0 ? "-" : "+"}${String(Math.abs(year)).padStart(6, "0")}`;
+}
+
 /** The instant in the zone, as an ISO 8601 text with its offset: 2024-03-01T10:00:00.000+01:00. */
 export function isoInZone(ms: number, timeZone: string): string {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat("en-CA", {
       timeZone,
       hourCycle: "h23",
+      era: "short",
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
@@ -100,8 +121,31 @@ export function isoInZone(ms: number, timeZone: string): string {
       .formatToParts(ms)
       .map((p) => [p.type, p.value]),
   );
+  // The calendar counts 1 BC, 1 AD; ISO 8601 counts 0, 1.
+  const year = parts.era?.startsWith("B") ? 1 - Number(parts.year) : Number(parts.year);
   const millis = String(((ms % 1000) + 1000) % 1000).padStart(3, "0");
-  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}.${millis}${offset(ms, timeZone)}`;
+  return `${isoYear(year)}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}.${millis}${offset(ms, timeZone)}`;
+}
+
+/** The date in full in the zone; the era is told where the year alone would mislead (before 100). */
+function localDate(ms: number, timeZone: string): string {
+  const early = ms < Date.UTC(100, 0, 1);
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    ...(early
+      ? {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+          era: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          timeZoneName: "short",
+        }
+      : { dateStyle: "full", timeStyle: "long" }),
+  }).format(ms);
 }
 
 /** Every reading of the instant, for the result table. */
@@ -114,11 +158,7 @@ export function describeInstant(ms: number, now: number, timeZone: string): Row[
     { label: `ISO 8601 (${timeZone})`, value: isoInZone(ms, timeZone) },
     {
       label: `Local (${timeZone})`,
-      value: new Intl.DateTimeFormat("en-GB", {
-        timeZone,
-        dateStyle: "full",
-        timeStyle: "long",
-      }).format(date),
+      value: localDate(ms, timeZone),
     },
     { label: "RFC 7231 (HTTP)", value: date.toUTCString() },
     { label: "Relative", value: relative(ms, now) },

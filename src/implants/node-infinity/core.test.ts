@@ -21,6 +21,20 @@ describe("parseInstant", () => {
     });
   });
 
+  test("the digits below the second are exact, the ones below the ms dropped", () => {
+    const ms = (text: string, unit?: "s" | "ms" | "µs" | "ns") => {
+      const r = parseInstant(text, 0, unit);
+      return r.ok ? r.value.ms : r.error;
+    };
+    assert.equal(ms("1709283600.123"), NOW + 123);
+    assert.equal(ms("1709283600.1239"), NOW + 123);
+    assert.equal(ms("1709283600.5"), NOW + 500);
+    assert.equal(ms("-1.001"), -1001);
+    assert.equal(ms("12.9", "ms"), 12);
+    assert.equal(ms("999", "µs"), 0);
+    assert.equal(ms("-999", "ns"), 0);
+  });
+
   test("a forced unit wins; negatives are before 1970", () => {
     assert.deepEqual(parseInstant("1709283600", NOW, "ms"), {
       ok: true,
@@ -63,6 +77,18 @@ describe("readings", () => {
       isoInZone(Date.UTC(2024, 0, 1, 0, 0), "America/New_York"),
       "2023-12-31T19:00:00.000-05:00",
     );
+  });
+
+  test("years before 1000, before our era and after 9999", () => {
+    const at = (year: number) => new Date(0).setUTCFullYear(year, 2, 15);
+    assert.equal(isoInZone(at(50), "UTC"), "0050-03-15T00:00:00.000+00:00");
+    assert.equal(isoInZone(at(0), "UTC"), "0000-03-15T00:00:00.000+00:00");
+    assert.equal(isoInZone(at(-43), "UTC"), "-000043-03-15T00:00:00.000+00:00");
+    assert.equal(isoInZone(at(12345), "UTC"), "+012345-03-15T00:00:00.000+00:00");
+    const local = (year: number) => describeInstant(at(year), NOW, "UTC")[4]?.value ?? "";
+    assert.match(local(50), /15 March 50 AD/);
+    assert.match(local(-43), /15 March 44 BC/);
+    assert.match(local(2024), /15 March 2024 at/);
   });
 
   test("the table", () => {
