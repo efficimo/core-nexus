@@ -84,7 +84,9 @@ Once connected, *Copy configuration* and *Download*
 and paste on another machine. It holds configuration only.
 
 The OAuth scope is YouTrack's service id in Hub; the app reads it, with Hub's
-address, from the instance's `/api/config`, nothing to enter.
+address, from the instance's `/api/config`, nothing to enter. That address,
+relative (`/hub`) or absolute, must follow the rules of the instance URL
+(https, or http on localhost); any other is refused before leaving.
 
 ## How the connection is kept
 
@@ -96,8 +98,14 @@ address, from the instance's `/api/config`, nothing to enter.
   master key; the instance URL is not kept in clear either. That key is
   stored wrapped by the user's RSA key (RSA-OAEP over the key, never over the
   token), whose private half only the user's password unlocks at sign-in.
-  Entries: `#core-nexus/youtrack/<kid>/key` and
-  `#core-nexus/youtrack/<kid>/connection`.
+  Entries: `#core-nexus/youtrack/<user>/key` and
+  `#core-nexus/youtrack/<user>/connection`, where `<user>` is a fingerprint
+  of the user's RSA public key (SHA-256, 128 bits, base64url): their own,
+  unlike the `kid` of `users.json`, which names the shared master key, and
+  unchanged by a rotation of that key or a new password. PayFit's worker
+  connection is kept the same way, by its own key (`src/integrations/session.ts`).
+- Should the stored key no longer open at sign-in, it is replaced and the
+  connection it sealed erased: the page then says to connect again.
 - Between leaving for Hub and the callback, the instance, Hub, the PKCE
   verifier and the state wait in `sessionStorage`, erased on return.
 - For the session, the unwrapped key (non-extractable) waits in IndexedDB
@@ -107,6 +115,10 @@ address, from the instance's `/api/config`, nothing to enter.
 - Each refresh token Hub hands back is re-encrypted over the old one. One that
   Hub refuses (expired, revoked) is dropped; the instance stays, so
   *Connect YouTrack* opens prefilled.
+- **Several tabs** share the stored connection. One tab refreshes at a time
+  (Web Locks), from the refresh token then stored. Disconnecting or logging
+  out in one tab reaches the others (`storage` event); an answer still on its
+  way when that happens is dropped.
 - When connected, the page header offers **Reconnect** and **Disconnect
   YouTrack**; in error, Reconnect only.
 - **Reconnect** drops the current connection (token, cache) and reopens the

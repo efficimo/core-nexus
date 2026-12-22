@@ -14,7 +14,7 @@ import { z } from "zod";
  */
 export function redirectUri(
   origin = typeof location === "undefined" ? "" : location.origin,
-  base: string = import.meta.env.BASE_URL ?? "/",
+  base: string = import.meta.env?.BASE_URL ?? "/",
 ): string {
   return `${origin}${base.replace(/\/?$/, "/")}youtrack/callback`;
 }

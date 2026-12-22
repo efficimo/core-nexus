@@ -13,8 +13,9 @@ import {
   Tag,
 } from "@core-nexus/ds";
 import { unlockPayfit } from "@core-nexus/integrations/payfit";
+import { userIdOf } from "@core-nexus/integrations/session";
 import { unlockYouTrack } from "@core-nexus/integrations/youtrack";
-import { type UserEntry, unlockKeyPair } from "@core-nexus/user-vault";
+import { type RSAKeyPair, type UserEntry, unlockKeyPair } from "@core-nexus/user-vault";
 import { LocalStorage } from "@efficimo/storage";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useState } from "react";
@@ -88,12 +89,12 @@ function Login() {
     }
   }, [navigate]);
 
-  const fail = (message: string) => {
+  const logError = (text: string) =>
+    setLog((l) => [...l, { id: `err-${l.length}`, text: ` ✕ ${text} `, tone: "inv" }]);
+  /** The credentials are wrong: the fields say so too. */
+  const deny = (message: string) => {
     setErrors((n) => n + 1);
-    setLog((l) => [
-      ...l,
-      { id: `err-${l.length}`, text: ` ✕ ACCESS DENIED — ${message} `, tone: "inv" },
-    ]);
+    logError(`ACCESS DENIED — ${message}`);
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -112,19 +113,36 @@ function Login() {
     try {
       const userEntry = users[email];
       if (!userEntry) {
-        fail("unknown email");
+        deny("unknown email");
         return;
       }
 
-      const pair = await unlockKeyPair(userEntry as UserEntry, password);
+      let pair: RSAKeyPair;
+      try {
+        pair = await unlockKeyPair(userEntry as UserEntry, password);
+      } catch (e) {
+        // What WebCrypto throws when the password does not decrypt the private key.
+        if (!(e instanceof DOMException && e.name === "OperationError")) throw e;
+        deny("incorrect password");
+        return;
+      }
       const vault = await pair.unwrapKey(userEntry.wrappedMasterKey);
+      const dataKey = await vault.export();
+      const userId = await userIdOf(userEntry.publicKey);
+      try {
+        LocalStorage.set("#core-nexus/user-email", email);
+        LocalStorage.set("#core-nexus/data-key", dataKey);
+      } catch {
+        LocalStorage.remove("#core-nexus/user-email");
+        LocalStorage.remove("#core-nexus/data-key");
+        logError("SIGN-IN FAILED — the browser refused to store the session (storage full or off)");
+        return;
+      }
       // The YouTrack and worker connections' keys, opened by the same RSA key;
       // a failure there never blocks the sign-in (Directives and Cycles offer
-      // to reconnect).
-      await unlockYouTrack(userEntry.kid, pair).catch(() => undefined);
-      await unlockPayfit(userEntry.kid, pair).catch(() => undefined);
-      LocalStorage.set("#core-nexus/user-email", email);
-      LocalStorage.set("#core-nexus/data-key", await vault.export());
+      // to sign in again).
+      await unlockYouTrack(userId, pair).catch(() => undefined);
+      await unlockPayfit(userId, pair).catch(() => undefined);
 
       setSuccess(true);
       setLog((l) => [
@@ -138,8 +156,9 @@ function Login() {
         { id: "next", text: "  · loading terminal…", tone: "dim" },
       ]);
       setTimeout(() => navigate({ to: "/" }), 1200);
-    } catch {
-      fail("incorrect password");
+    } catch (e) {
+      // WebCrypto's errors often carry a name and no message.
+      logError(`SIGN-IN FAILED — ${e instanceof Error ? e.message || e.name : String(e)}`);
     }
   };
 
