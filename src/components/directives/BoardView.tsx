@@ -1,12 +1,9 @@
-import { Crt, cx, Frame, flash, ICONS, PixelIcon, Tag, WAVE_TICKS } from "@core-nexus/ds";
+import { Crt, cx, Frame, ICONS, PixelIcon, pageHidden, Tag } from "@core-nexus/ds";
 import {
   type Board,
   type BoardDiff,
   type BoardLane,
   type Card,
-  cardSignature,
-  diffBoards,
-  type LeavingCard,
   linkLabel,
 } from "@core-nexus/integrations/youtrack";
 import {
@@ -19,6 +16,8 @@ import {
   useRef,
   useState,
 } from "react";
+import { addGhosts, boardChanges, drawnPlaces, type Ghost } from "./boardChanges";
+import { waveInPlace } from "./waveInPlace";
 
 /** Fixed: a long summary wraps in the card instead of widening the column. */
 const COLUMN = "240px";
@@ -124,14 +123,25 @@ function SwitchOn({ animate, children }: { animate: boolean; children: ReactNode
 
 /**
  * A card still in its place whose content changed: the wave of stars
- * crosses it, once per change (`change` is a new value each time).
+ * crosses it, once per change (`change` is a new value each time), as soon
+ * as the board is `settled`: the cards that leave hold their room until
+ * they are switched off, then the ones below move up.
  */
-function Updated({ change, children }: { change: unknown; children: ReactNode }): ReactElement {
+function Updated({
+  change,
+  settled,
+  children,
+}: {
+  change: unknown;
+  settled: boolean;
+  children: ReactNode;
+}): ReactElement {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!change) return;
-    return flash(box.current?.firstElementChild ?? null, WAVE_TICKS, { style: "stars" });
-  }, [change]);
+    const card = box.current?.firstElementChild;
+    if (!change || !settled || !card) return;
+    return waveInPlace(card);
+  }, [change, settled]);
   return <div ref={box}>{children}</div>;
 }
 
@@ -160,25 +170,33 @@ function SwitchOff({
  * that did not change; the diff says which ones switch on (new, changed,
  * moved in) and which ones switch off where they were (removed, moved out).
  */
-function useBoardChanges(board: Board): {
+function useBoardChanges(
+  board: Board,
+  folded: Readonly<Record<string, boolean>>,
+): {
   diff: BoardDiff;
-  ghosts: LeavingCard[];
-  bury: (ghost: LeavingCard) => void;
+  ghosts: Ghost[];
+  bury: (ghost: Ghost) => void;
 } {
   // The diff is known in the render that brings the new board: a card that
   // must switch on mounts unlit. Kept per board, so a second render (strict
   // mode) does not diff the board against itself.
   const memo = useRef<{ board: Board; diff: BoardDiff } | null>(null);
   if (memo.current?.board !== board) {
-    memo.current = { board, diff: diffBoards(memo.current?.board ?? null, board) };
+    memo.current = { board, diff: boardChanges(memo.current?.board ?? null, board, pageHidden()) };
   }
   const diff = memo.current.diff;
-  const [ghosts, setGhosts] = useState<LeavingCard[]>([]);
+  const [ghosts, setGhosts] = useState<Ghost[]>([]);
   // Before paint: the cards that left are back at once, to switch off there.
   useLayoutEffect(() => {
-    if (diff.leaving.length) setGhosts((g) => [...g, ...diff.leaving]);
+    if (diff.leaving.length) setGhosts((g) => addGhosts(g, diff.leaving));
   }, [diff]);
-  const bury = (ghost: LeavingCard) => setGhosts((g) => g.filter((x) => x !== ghost));
+  // A ghost no longer drawn (its lane folded, its column gone) would never end: dropped.
+  useLayoutEffect(() => {
+    const drawn = drawnPlaces(board, folded);
+    setGhosts((g) => (g.every(drawn) ? g : g.filter(drawn)));
+  }, [board, folded]);
+  const bury = (ghost: Ghost) => setGhosts((g) => g.filter((x) => x.key !== ghost.key));
   return { diff, ghosts, bury };
 }
 
@@ -255,10 +273,10 @@ function LaneHeader({
  * in their cells. Read only; each card links to its issue.
  */
 export function BoardView({ board, youtrackUrl, cardFields, onOpenIssue }: Props): ReactElement {
-  const { diff, ghosts, bury } = useBoardChanges(board);
   const [folded, setFolded] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(board.lanes.map((l) => [l.id, l.collapsed])),
   );
+  const { diff, ghosts, bury } = useBoardChanges(board, folded);
   const grid: CSSProperties = {
     display: "grid",
     gridTemplateColumns: board.columns.map((c) => (c.collapsed ? COLLAPSED : COLUMN)).join(" "),
@@ -320,10 +338,7 @@ export function BoardView({ board, youtrackUrl, cardFields, onOpenIssue }: Props
                         {ghosts
                           .filter((g) => g.laneId === lane.id && g.columnId === c.id)
                           .map((g) => (
-                            <SwitchOff
-                              key={`off:${g.card.id}:${cardSignature(g.card)}`}
-                              onGone={() => bury(g)}
-                            >
+                            <SwitchOff key={`off:${g.key}`} onGone={() => bury(g)}>
                               <CardView
                                 card={g.card}
                                 youtrackUrl={youtrackUrl}
@@ -333,7 +348,10 @@ export function BoardView({ board, youtrackUrl, cardFields, onOpenIssue }: Props
                           ))}
                         {cell?.cards.map((card) => (
                           <SwitchOn key={card.id} animate={diff.entering.has(card.id)}>
-                            <Updated change={diff.updated.has(card.id) ? diff : null}>
+                            <Updated
+                              change={diff.updated.has(card.id) ? diff : null}
+                              settled={ghosts.length === 0}
+                            >
                               <CardView
                                 card={card}
                                 youtrackUrl={youtrackUrl}
