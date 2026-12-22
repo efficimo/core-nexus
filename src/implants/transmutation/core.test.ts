@@ -20,6 +20,18 @@ describe("words", () => {
   });
 });
 
+describe("accents and marks", () => {
+  test("a decomposed text reads as the composed one", () => {
+    assert.deepEqual(words("été àLaPlage".normalize("NFD")), ["été", "à", "La", "Plage"]);
+  });
+
+  test("marks stay with their letter", () => {
+    // M̃ and x̂ have no composed form.
+    assert.deepEqual(words("M\u0303on x\u0302Y"), ["M\u0303on", "x\u0302", "Y"]);
+    assert.deepEqual(words("हिन्दी भाषा"), ["हिन्दी", "भाषा"]);
+  });
+});
+
 describe("convertCase", () => {
   const src = "parse XML_http-request v2";
   test("every case", () => {
