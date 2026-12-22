@@ -132,6 +132,29 @@
     background-color: var(--paper);
     color: var(--ink);
   }
+
+  /* The focus on an element already inverted (the open tab, the current row):
+     the dashed underline of Button, distinct from the selection. */
+  &:focus-visible {
+    text-decoration: underline dashed;
+    text-underline-offset: var(--px);
+  }
+}
+
+/* The focus of a block that inverts nothing (a tab panel): a dashed line, two
+   --px lit and two off, along its top edge, one --px below it. */
+@utility pfocus-line {
+  outline: 0;
+
+  &:focus-visible {
+    background:
+      repeating-linear-gradient(
+        90deg,
+        var(--paper) 0 calc(var(--px) * 2),
+        transparent 0 calc(var(--px) * 4)
+      )
+      0 var(--px) / 100% var(--px) no-repeat;
+  }
 }
 
 /* A label on a solid ink band, legible over a hatch or a dither. Padding
