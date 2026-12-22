@@ -25,6 +25,15 @@ describe("decodeJwt", () => {
     assert.ok(r.ok && r.value.signature === "");
   });
 
+  test("the shown text keeps the token's numbers and repeated claims", () => {
+    const payload = '{"id":12345678901234567890,"v":1.0,"id":2}';
+    const r = decodeJwt(`${b64({ alg: "none" })}.${encodeBase64(payload, true)}.`);
+    assert.ok(r.ok);
+    assert.equal(r.value.payloadText.replace(/\s/g, ""), payload);
+    assert.equal(r.value.headerText, '{\n  "alg": "none"\n}');
+    assert.deepEqual(r.value.duplicates, ["id"]);
+  });
+
   test("tells what is wrong", () => {
     assert.deepEqual(decodeJwt(""), { ok: false, error: "Paste a token" });
     assert.deepEqual(decodeJwt("a.b"), {

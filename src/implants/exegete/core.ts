@@ -1,4 +1,5 @@
 import { decodeBase64 } from "../code-kit/base64";
+import { readJson, renderJson } from "../code-kit/json";
 import { fail, ok, type Result } from "../code-kit/result";
 
 /**
@@ -10,6 +11,11 @@ import { fail, ok, type Result } from "../code-kit/result";
 export type Jwt = {
   header: Record<string, unknown>;
   payload: unknown;
+  /** The two parts indented, their numbers and repeated keys as they are in the token. */
+  headerText: string;
+  payloadText: string;
+  /** Claims written twice in the same object: parsers do not all read the same one. */
+  duplicates: string[];
   /** The third segment, base64url, untouched. */
   signature: string;
 };
@@ -22,14 +28,20 @@ export type Validity =
   | { state: "not-yet"; in: number }
   | { state: "no-exp" };
 
-function segment(part: string, name: string): Result<unknown> {
-  const text = decodeBase64(part);
-  if (!text.ok) return fail(`${name}: ${text.error}`);
+type Segment = { value: unknown; text: string; duplicates: string[] };
+
+function segment(part: string, name: string): Result<Segment> {
+  const json = decodeBase64(part);
+  if (!json.ok) return fail(`${name}: ${json.error}`);
+  let value: unknown;
   try {
-    return ok(JSON.parse(text.value));
+    value = JSON.parse(json.value);
   } catch {
     return fail(`${name}: not JSON once decoded`);
   }
+  const { root, duplicates } = readJson(json.value);
+  const text = renderJson(root, "2");
+  return text.ok ? ok({ value, text: text.value, duplicates }) : fail(`${name}: ${text.error}`);
 }
 
 /** Splits and decodes a compact JWS (`header.payload.signature`); "Bearer " is dropped. */
@@ -44,12 +56,20 @@ export function decodeJwt(input: string): Result<Jwt> {
   const [h, p, signature] = parts as [string, string, string];
   const header = segment(h, "Header");
   if (!header.ok) return header;
-  if (!header.value || typeof header.value !== "object" || Array.isArray(header.value)) {
+  const { value } = header.value;
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
     return fail("Header: not a JSON object");
   }
   const payload = segment(p, "Payload");
   if (!payload.ok) return payload;
-  return ok({ header: header.value as Record<string, unknown>, payload: payload.value, signature });
+  return ok({
+    header: value as Record<string, unknown>,
+    payload: payload.value.value,
+    headerText: header.value.text,
+    payloadText: payload.value.text,
+    duplicates: [...new Set([...header.value.duplicates, ...payload.value.duplicates])],
+    signature,
+  });
 }
 
 const TIME_LABEL = { iat: "Issued at", nbf: "Not before", exp: "Expires" } as const;

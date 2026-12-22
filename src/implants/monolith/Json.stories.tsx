@@ -24,4 +24,9 @@ export const Formatted: Story = {
   args: { initial: '{"name":"Core Nexus","implants":["json","jwt"],"local":true}' },
 };
 
+/** Numbers keep their digits; a repeated key is kept and reported. */
+export const RepeatedKeys: Story = {
+  args: { initial: '{"id":12345678901234567890,"price":1.0,"id":2}' },
+};
+
 export const Invalid: Story = { args: { initial: '{\n  "a": 1,\n  "b" 2\n}' } };

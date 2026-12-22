@@ -1,6 +1,7 @@
 import { Field, Ledger, Tag, Textarea } from "@core-nexus/ds";
 import { type ReactElement, useEffect, useMemo, useState } from "react";
 import { CodeTool, Columns, OutputPane } from "../code-kit/CodeTool";
+import { describeDuplicates } from "../code-kit/json";
 import { errorOf } from "../code-kit/result";
 import { decodeJwt, humanDuration, timeClaims, type Validity, validity } from "./core";
 
@@ -33,8 +34,6 @@ export default function JwtTool({ initial = "" }: { initial?: string }): ReactEl
 
   const result = useMemo(() => (token.trim() ? decodeJwt(token) : null), [token]);
   const jwt = result?.ok ? result.value : null;
-  const header = jwt ? JSON.stringify(jwt.header, null, 2) : "";
-  const payload = jwt ? JSON.stringify(jwt.payload, null, 2) : "";
   const times = jwt ? timeClaims(jwt.payload) : [];
 
   return (
@@ -68,10 +67,13 @@ export default function JwtTool({ initial = "" }: { initial?: string }): ReactEl
               <Tag variant="outline">alg {jwt.header.alg}</Tag>
             )}
             {jwt.header.alg === "none" && <Tag tone="error">Unsigned token (alg none)</Tag>}
+            {jwt.duplicates.length > 0 && (
+              <Tag status="warn">Repeated keys: {describeDuplicates(jwt.duplicates)}</Tag>
+            )}
           </div>
           <Columns>
-            <OutputPane label="Header" value={header} rows={8} />
-            <OutputPane label="Payload" value={payload} rows={8} />
+            <OutputPane label="Header" value={jwt.headerText} rows={8} />
+            <OutputPane label="Payload" value={jwt.payloadText} rows={8} />
           </Columns>
           {times.length > 0 && (
             <Ledger
