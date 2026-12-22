@@ -2,7 +2,7 @@ import type { Agile, Board, Card } from "@core-nexus/integrations/youtrack";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
 import { type DirectivesState, DirectivesView } from "./DirectivesView";
-import { DisconnectDialog } from "./DisconnectDialog";
+import { YouTrackDisconnectDialog } from "./YouTrackDisconnectDialog";
 import { YouTrackSettingsDrawer } from "./YouTrackSettingsDrawer";
 
 const meta = {
@@ -20,6 +20,7 @@ const meta = {
   args: {
     onConnect: () => {},
     onReconnect: () => {},
+    onRetry: () => {},
     onDisconnect: () => {},
     onSignInAgain: () => {},
   },
@@ -212,6 +213,16 @@ export const BoardFailed: Story = {
   args: { state: connected({ status: "error", message: "YouTrack answered HTTP 404." }) },
 };
 
+/** A refresh failed: the board stays, the failure is said over it. */
+export const RefreshFailed: Story = {
+  args: {
+    state: {
+      ...connected({ status: "ready", board: BOARD }),
+      failure: "YouTrack answered HTTP 502.",
+    } as DirectivesState,
+  },
+};
+
 export const NoStarredBoard: Story = {
   args: { state: { kind: "connected", favorites: [], instance: INSTANCE } },
 };
@@ -264,7 +275,7 @@ export const ConfirmDisconnect: Story = {
   render: (args) => (
     <>
       <DirectivesView {...args} />
-      <DisconnectDialog open onOpenChange={() => {}} onConfirm={() => {}} />
+      <YouTrackDisconnectDialog open onOpenChange={() => {}} onConfirm={() => {}} />
     </>
   ),
 };

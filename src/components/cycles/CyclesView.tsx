@@ -1,7 +1,11 @@
+import { errorMessage } from "@core-nexus/components/domain/errorMessage";
+import { RefreshFailed } from "@core-nexus/components/domain/RefreshFailed";
+import { StatePanel } from "@core-nexus/components/domain/StatePanel";
 import { CyclesIcon } from "@core-nexus/components/icons/navIcons";
-import { Button, EmptyState, ICONS, Loader, Panel, PixelIcon } from "@core-nexus/ds";
+import { Button, ICONS, Loader, Panel, PixelIcon } from "@core-nexus/ds";
 import type { Absence, Day, Month, Teams } from "@core-nexus/integrations/payfit";
-import { type ReactElement, type RefObject, useRef, useState } from "react";
+import type { Coverage } from "@core-nexus/integrations/payfit/coverage";
+import { type ReactElement, type RefObject, useMemo, useRef, useState } from "react";
 import { MonthCalendar, type MonthCalendarHandle } from "./MonthCalendar";
 import { PeopleDrawer } from "./PeopleDrawer";
 import { SubscriptionDialog, type SubscriptionDraft } from "./SubscriptionDialog";
@@ -17,6 +21,10 @@ export type CyclesState =
       kind: "connected";
       people: readonly string[];
       absences: readonly Absence[];
+      /** The months whose absences are known; undefined: all of them. */
+      coverage?: Coverage;
+      /** Something could not be fetched, for this reason: what is shown may be out of date. */
+      failure?: string | null;
       /** Fetching absences (months just scrolled to). */
       refreshing?: boolean;
       workerUrl?: string;
@@ -37,12 +45,15 @@ type Props = {
   onShownChange?: (shown: string[] | null) => void;
   onConnect?: () => void;
   onReconnect?: () => void;
+  /** Fetches again what failed. */
+  onRetry?: () => void;
+  /** Asks to confirm the disconnection. */
   onDisconnect?: () => void;
   /** Signs out of Core Nexus (locked: the worker's key needs the password). */
   onSignInAgain?: () => void;
   /** The calendar drew other months: the page fetches their absences. */
   onMonthsChange?: (first: Month, last: Month) => void;
-  /** What the subscription link of what is shown holds, for its dialog. */
+  /** What the subscription link of what is shown holds, for its dialog; null: no link (no one shown). */
   subscription?: SubscriptionDraft | null;
   /** Copies the calendar-app subscription URL of what is shown, with this calendar name. */
   onCopySubscription?: (name: string) => Promise<void>;
@@ -64,6 +75,7 @@ export function CyclesView({
   onShownChange,
   onConnect,
   onReconnect,
+  onRetry,
   onDisconnect,
   onSignInAgain,
   onMonthsChange,
@@ -86,7 +98,7 @@ export function CyclesView({
     setTeamError(null);
     job
       .then(() => setEditing(null))
-      .catch((e: unknown) => setTeamError(e instanceof Error ? e.message : String(e)))
+      .catch((e: unknown) => setTeamError(errorMessage(e)))
       .finally(() => setTeamBusy(false));
   };
 
@@ -106,6 +118,7 @@ export function CyclesView({
                 size="sm"
                 variant="ghost"
                 aria-haspopup="dialog"
+                disabled={!subscription}
                 onClick={() => setSubscribing(true)}
               >
                 Copy the ICS link
@@ -182,12 +195,17 @@ export function CyclesView({
           onDelete={onDeleteTeam && ((id) => run(onDeleteTeam(id)))}
         />
       )}
+      {connected?.failure && (
+        <RefreshFailed message={connected.failure} busy={connected.refreshing} onRetry={onRetry} />
+      )}
       <Body
         state={state}
         today={today}
         shown={shown}
         calendar={calendar}
         onConnect={onConnect}
+        onReconnect={onReconnect}
+        onRetry={onRetry}
         onSignInAgain={onSignInAgain}
         onMonthsChange={onMonthsChange}
         onOpenDrawer={() => setDrawer(true)}
@@ -202,13 +220,26 @@ function Body({
   shown,
   calendar,
   onConnect,
+  onReconnect,
+  onRetry,
   onSignInAgain,
   onMonthsChange,
   onOpenDrawer,
-}: Pick<Props, "state" | "today" | "shown" | "onConnect" | "onSignInAgain" | "onMonthsChange"> & {
+}: Pick<
+  Props,
+  | "state"
+  | "today"
+  | "shown"
+  | "onConnect"
+  | "onReconnect"
+  | "onRetry"
+  | "onSignInAgain"
+  | "onMonthsChange"
+> & {
   calendar: RefObject<MonthCalendarHandle | null>;
   onOpenDrawer: () => void;
 }): ReactElement {
+  const shownSet = useMemo(() => (shown ? new Set(shown) : null), [shown]);
   switch (state.kind) {
     case "loading":
       return (
@@ -220,42 +251,48 @@ function Body({
       );
     case "locked":
       return (
-        <Panel title="Cycles">
-          <div className="flex flex-col items-center gap-4 p-6 text-[16px]">
-            <EmptyState label="Cycles is locked" icon={<CyclesIcon />} />
-            <p className="max-w-[60ch] text-center">
-              This session was opened without the key that guards the absences' connection: it is
-              unlocked by your password. Sign in again to connect.
-            </p>
-            <Button onClick={onSignInAgain}>Sign in again</Button>
-          </div>
-        </Panel>
+        <StatePanel
+          title="Cycles"
+          icon={<CyclesIcon />}
+          label="Cycles is locked"
+          text="This session was opened without the key that guards the absences' connection: it is unlocked by your password. Sign in again to connect."
+        >
+          <Button onClick={onSignInAgain}>Sign in again</Button>
+        </StatePanel>
       );
     case "disconnected":
       return (
-        <Panel title="Cycles" status={state.error ? "error" : undefined}>
-          <div className="flex flex-col items-center gap-4 p-6">
-            <EmptyState label="The absences are not connected" icon={<CyclesIcon />} />
-            {state.error && <p className="text-[16px]">{state.error}</p>}
-            <Button onClick={onConnect}>Connect</Button>
-          </div>
-        </Panel>
+        <StatePanel
+          title="Cycles"
+          icon={<CyclesIcon />}
+          label="The absences are not connected"
+          error={!!state.error}
+          text={state.error}
+        >
+          <Button onClick={onConnect}>Connect</Button>
+        </StatePanel>
       );
     case "error":
       return (
-        <Panel title="Cycles" status="error">
-          <p className="p-4 text-[16px]">{state.message}</p>
-        </Panel>
+        <StatePanel
+          title="Cycles"
+          icon={<CyclesIcon />}
+          label="The absences could not be loaded"
+          error
+          text={state.message}
+        >
+          <Button onClick={onRetry}>Retry</Button>
+          <Button variant="ghost" onClick={onReconnect}>
+            Change the connection
+          </Button>
+        </StatePanel>
       );
     case "connected":
       if (shown?.length === 0) {
         return (
-          <Panel title="Cycles">
-            <div className="flex flex-col items-center gap-4 p-6">
-              <EmptyState label="No one is shown" icon={<CyclesIcon />} />
-              <Button onClick={onOpenDrawer}>Choose people</Button>
-            </div>
-          </Panel>
+          <StatePanel title="Cycles" icon={<CyclesIcon />} label="No one is shown">
+            <Button onClick={onOpenDrawer}>Choose people</Button>
+          </StatePanel>
         );
       }
       return (
@@ -263,7 +300,8 @@ function Body({
           <MonthCalendar
             ref={calendar}
             absences={state.absences}
-            shown={shown ? new Set(shown) : null}
+            coverage={state.coverage}
+            shown={shownSet}
             today={today}
             onMonthsChange={onMonthsChange}
           />
