@@ -1,6 +1,7 @@
 import { Button, Field, Input, Select, Tag, ToggleGroup } from "@core-nexus/ds";
 import { type ReactElement, useEffect, useMemo, useState } from "react";
 import { CodeTool, ValueList } from "../code-kit/CodeTool";
+import { errorOf } from "../code-kit/result";
 import { describeInstant, parseInstant, UNIT_LABEL, type Unit } from "./core";
 
 type UnitChoice = "auto" | Unit;
@@ -57,7 +58,7 @@ export default function TimestampTool({ initial = "" }: { initial?: string }): R
         </Button>
       </div>
       <div className="grid gap-4 @[48rem]:grid-cols-[minmax(0,1fr)_auto]">
-        <Field label="Timestamp or date" error={result && !result.ok ? result.error : undefined}>
+        <Field label="Timestamp or date" error={errorOf(result)}>
           <Input
             value={text}
             onChange={(e) => setText(e.target.value)}

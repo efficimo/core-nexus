@@ -4,12 +4,22 @@
  * Request), separators (space, _, -, ., /); digits stay with the word
  * they follow (v2, utf8) or lead (2fa). Each line is
  * converted on its own, so a list of names converts in one paste.
+ *
+ * A letter carries its combining marks (\p{M}): the vowels of Hindi, the
+ * accents that have no composed letter.
  */
 
-const WORD = /\p{Lu}+(?!\p{Ll})\p{N}*|\p{Lu}?\p{Ll}+\p{N}*|\p{Lo}+\p{N}*|\p{N}+\p{Ll}*/gu;
+const LU = "(?:\\p{Lu}\\p{M}*)";
+const LL = "(?:\\p{Ll}\\p{M}*)";
+const LO = "(?:\\p{Lo}\\p{M}*)";
+const WORD = new RegExp(
+  `${LU}+(?!\\p{M}*\\p{Ll})\\p{N}*|${LU}?${LL}+\\p{N}*|${LO}+\\p{N}*|\\p{N}+${LL}*`,
+  "gu",
+);
 
+/** The words of a text, in composed form (NFC): "é" typed as "e" and an accent is one letter. */
 export function words(text: string): string[] {
-  return text.match(WORD) ?? [];
+  return text.normalize("NFC").match(WORD) ?? [];
 }
 
 const lower = (w: string) => w.toLowerCase();

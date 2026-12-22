@@ -1,3 +1,5 @@
+import { hexToBytes } from "../code-kit/hex";
+
 /**
  * UUIDs of RFC 9562: v4 (random) and v7 (Unix time in ms, then random:
  * sortable, the one to pick for database keys). Randomness comes from
@@ -83,7 +85,7 @@ export function inspectUuid(input: string): Inspection {
     .toLowerCase();
   if (!/^[0-9a-f]{32}$/.test(hex))
     return { ok: false, error: "Not a UUID: 32 hex digits expected" };
-  const canonical = format(Uint8Array.from(hex.match(/../g)!, (h) => Number.parseInt(h, 16)));
+  const canonical = format(hexToBytes(hex));
   if (/^0+$/.test(hex)) return { ok: true, canonical, version: 0, variant: "NCS", special: "nil" };
   if (/^f+$/.test(hex))
     return { ok: true, canonical, version: 15, variant: "Future", special: "max" };

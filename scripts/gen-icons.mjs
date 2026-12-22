@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * Generates the favicon and the SPA / PWA icons from the pixel grids
- * (scripts/icons/duck-80.txt, the 46 x 46 duck anchored at (17, 17), and
- * duck-24.txt, redrawn by hand for small sizes; copies of the logo sources).
+ * of Pixel Forge (src/implants/pixel-forge/templates: duck-80.txt, the 46 x 46
+ * duck anchored at (17, 17), and duck-24.txt, redrawn by hand for small sizes;
+ * copies of the logo sources), which the logo and the forge read too.
  *
  * One set per phosphor (src/ds/styles/phosphors.ts): white at the root of
  * public/ (the default), the others under public/icons/<phosphor>/, with
@@ -28,10 +29,11 @@ import { PHOSPHORS } from "../src/ds/styles/phosphors.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(HERE, "..", "public");
+const GRIDS = join(HERE, "..", "src", "implants", "pixel-forge", "templates");
 
 /** A grid of booleans, cropped to its lit cells. */
 function readGrid(file) {
-  const rows = readFileSync(join(HERE, "icons", file), "utf8")
+  const rows = readFileSync(join(GRIDS, file), "utf8")
     .split("\n")
     .filter((l) => l.trim());
   const lit = [];

@@ -1,4 +1,4 @@
-import { Button, Field, Panel, Tag } from "@core-nexus/ds";
+import { Button, Field, Panel, Tag, Textarea } from "@core-nexus/ds";
 import { type ReactElement, type ReactNode, useEffect, useRef, useState } from "react";
 
 type Props = {
@@ -60,6 +60,49 @@ export function Pane({
       </Field>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
+  );
+}
+
+/** Two columns (an input and its output) from 48rem of the tool's width, stacked below. */
+export function Columns({ children }: { children: ReactNode }): ReactElement {
+  return <div className="grid gap-4 @[48rem]:grid-cols-2">{children}</div>;
+}
+
+/** A computed text: read-only, with its copy button, after the tool's own `actions`. */
+export function OutputPane({
+  label,
+  value,
+  rows,
+  placeholder,
+  actions,
+  copyLabel,
+}: {
+  label: string;
+  value: string;
+  rows: number;
+  placeholder?: string;
+  actions?: ReactNode;
+  copyLabel?: string;
+}): ReactElement {
+  return (
+    <Pane
+      label={label}
+      actions={
+        <>
+          {actions}
+          <CopyButton text={value} label={copyLabel} />
+        </>
+      }
+    >
+      <Textarea
+        mono
+        readOnly
+        resize="vertical"
+        rows={rows}
+        value={value}
+        placeholder={placeholder}
+      />
+    </Pane>
   );
 }
 

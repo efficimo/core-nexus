@@ -25,6 +25,15 @@ describe("decodeJwt", () => {
     assert.ok(r.ok && r.value.signature === "");
   });
 
+  test("the shown text keeps the token's numbers and repeated claims", () => {
+    const payload = '{"id":12345678901234567890,"v":1.0,"id":2}';
+    const r = decodeJwt(`${b64({ alg: "none" })}.${encodeBase64(payload, true)}.`);
+    assert.ok(r.ok);
+    assert.equal(r.value.payloadText.replace(/\s/g, ""), payload);
+    assert.equal(r.value.headerText, '{\n  "alg": "none"\n}');
+    assert.deepEqual(r.value.duplicates, ["id"]);
+  });
+
   test("tells what is wrong", () => {
     assert.deepEqual(decodeJwt(""), { ok: false, error: "Paste a token" });
     assert.deepEqual(decodeJwt("a.b"), {
@@ -64,6 +73,15 @@ describe("time claims", () => {
     assert.deepEqual(validity(payload, 1_700_000_600 * s), { state: "valid", expiresIn: 3000 * s });
     assert.deepEqual(validity(payload, 1_700_003_601 * s), { state: "expired", since: 1 * s });
     assert.deepEqual(validity({}, 0), { state: "no-exp" });
+  });
+
+  test("a claim out of the range of dates is said so, not current", () => {
+    assert.deepEqual(validity({ exp: 1e300 }, 0), { state: "out-of-range", claim: "exp" });
+    assert.deepEqual(validity(JSON.parse('{"exp":1e400}'), 0), {
+      state: "out-of-range",
+      claim: "exp",
+    });
+    assert.deepEqual(validity({ nbf: 1e300, exp: 10 }, 0), { state: "out-of-range", claim: "nbf" });
   });
 
   test("durations read in two units", () => {

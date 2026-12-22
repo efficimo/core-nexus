@@ -22,6 +22,11 @@ export type Match = {
   named: Record<string, string | undefined>;
 };
 
+/** The end of a literal: only flags, each once. `/api/v1/users` is a path, not a literal. */
+function isFlags(text: string): boolean {
+  return /^[dgimsuvy]*$/.test(text) && new Set(text).size === text.length;
+}
+
 /**
  * Compiles a pattern typed without its slashes. A pasted literal
  * (`/ab+c/gi`) is read as such: its flags join the chosen ones.
@@ -30,7 +35,7 @@ export function compile(pattern: string, flags: string): Result<RegExp> {
   let source = pattern;
   let all = flags;
   const literal = pattern.match(/^\/(.*)\/([a-z]*)$/s);
-  if (literal) {
+  if (literal && isFlags(literal[2]!)) {
     source = literal[1]!;
     all += literal[2];
   }
@@ -61,6 +66,30 @@ export function findMatches(
     });
   }
   return { matches, truncated: false };
+}
+
+/** A search to run: plain data, so it can be posted to the worker. */
+export type Job = {
+  source: string;
+  flags: string;
+  text: string;
+  /** Also gives the text with every match replaced by this. */
+  replacement?: string;
+};
+
+export type Found = { matches: Match[]; truncated: boolean; replaced?: string };
+
+/** Runs a job. What the engine throws (a result too long, too much recursion) is its error. */
+export function search({ source, flags, text, replacement }: Job): Result<Found> {
+  try {
+    const re = new RegExp(source, flags);
+    const found = findMatches(re, text);
+    return ok(
+      replacement === undefined ? found : { ...found, replaced: replaceAll(re, text, replacement) },
+    );
+  } catch (e) {
+    return fail(messageOf(e));
+  }
 }
 
 export type Segment = { text: string; match?: number };

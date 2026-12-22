@@ -1,6 +1,7 @@
 import { Button, Field, Textarea, ToggleGroup } from "@core-nexus/ds";
 import { type ReactElement, useMemo, useState } from "react";
-import { CodeTool, CopyButton, Pane } from "../code-kit/CodeTool";
+import { CodeTool, Columns, OutputPane } from "../code-kit/CodeTool";
+import { errorOf } from "../code-kit/result";
 import { CODEC_HINT, CODEC_LABEL, CODECS, type Codec, decode, encode } from "./core";
 
 type Direction = "encode" | "decode";
@@ -53,11 +54,8 @@ export default function EncodeTool({
         </div>
         <p className="text-[16px] leading-snug">{CODEC_HINT[codec]}</p>
       </div>
-      <div className="grid gap-4 @[48rem]:grid-cols-2">
-        <Field
-          label={direction === "encode" ? "Text" : "Encoded"}
-          error={result && !result.ok ? result.error : undefined}
-        >
+      <Columns>
+        <Field label={direction === "encode" ? "Text" : "Encoded"} error={errorOf(result)}>
           <Textarea
             mono
             resize="vertical"
@@ -67,28 +65,26 @@ export default function EncodeTool({
             placeholder={direction === "encode" ? "Text to encode" : "Text to decode"}
           />
         </Field>
-        <Pane
+        <OutputPane
           label={direction === "encode" ? "Encoded" : "Text"}
+          value={output}
+          rows={12}
+          placeholder="Result"
           actions={
-            <div className="flex gap-2">
-              <Button
-                size="sm"
-                disabled={!output}
-                title="Put the result in the input and switch the direction"
-                onClick={() => {
-                  setText(output);
-                  setDirection(direction === "encode" ? "decode" : "encode");
-                }}
-              >
-                Swap
-              </Button>
-              <CopyButton text={output} />
-            </div>
+            <Button
+              size="sm"
+              disabled={!output}
+              title="Put the result in the input and switch the direction"
+              onClick={() => {
+                setText(output);
+                setDirection(direction === "encode" ? "decode" : "encode");
+              }}
+            >
+              Swap
+            </Button>
           }
-        >
-          <Textarea mono readOnly resize="vertical" rows={12} value={output} placeholder="Result" />
-        </Pane>
-      </div>
+        />
+      </Columns>
     </CodeTool>
   );
 }

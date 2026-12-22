@@ -1,7 +1,9 @@
 import { Button, Tag, Textarea, ToggleGroup } from "@core-nexus/ds";
 import { type ReactElement, useMemo, useState } from "react";
-import { CodeTool, CopyButton, Pane } from "../code-kit/CodeTool";
-import { describeError, type Indent, jsonStats, parseJson, renderJson } from "./core";
+import { CodeTool, Columns, OutputPane, Pane } from "../code-kit/CodeTool";
+import { describeDuplicates, type Indent, renderJson } from "../code-kit/json";
+import { errorOf } from "../code-kit/result";
+import { describeError, jsonStats, parseJson } from "./core";
 
 const INDENT_OPTIONS: readonly { value: Indent; label: string }[] = [
   { value: "2", label: "2 spaces" },
@@ -19,17 +21,19 @@ export default function JsonTool({ initial = "" }: { initial?: string }): ReactE
   const [sort, setSort] = useState(false);
 
   const parsed = useMemo(() => (text.trim() ? parseJson(text) : null), [text]);
-  const output = useMemo(
-    () => (parsed?.ok ? renderJson(parsed.value, indent, sort) : ""),
+  const rendered = useMemo(
+    () => (parsed?.ok ? renderJson(parsed.doc.root, indent, sort) : null),
     [parsed, indent, sort],
   );
-  const stats = parsed?.ok ? jsonStats(parsed.value, text) : null;
+  const stats = useMemo(() => (parsed?.ok ? jsonStats(parsed.doc, text) : null), [parsed, text]);
+  const duplicates = parsed?.ok ? parsed.doc.duplicates : [];
+  const error = parsed && !parsed.ok ? describeError(parsed.error) : errorOf(rendered);
 
   return (
     <CodeTool
       title="Monolith · JSON"
       intro="Format, minify and validate JSON."
-      status={parsed ? (parsed.ok ? "ok" : "error") : undefined}
+      status={error ? "error" : duplicates.length > 0 ? "warn" : parsed ? "ok" : undefined}
     >
       <div className="flex flex-wrap items-center gap-3">
         <ToggleGroup
@@ -47,10 +51,10 @@ export default function JsonTool({ initial = "" }: { initial?: string }): ReactE
           Sort keys
         </Button>
       </div>
-      <div className="grid gap-4 @[48rem]:grid-cols-2">
+      <Columns>
         <Pane
           label="Input"
-          error={parsed && !parsed.ok ? describeError(parsed.error) : undefined}
+          error={error}
           actions={
             <Button size="sm" onClick={() => setText(text ? "" : SAMPLE)}>
               {text ? "Clear" : "Sample"}
@@ -66,20 +70,21 @@ export default function JsonTool({ initial = "" }: { initial?: string }): ReactE
             placeholder="Paste JSON here"
           />
         </Pane>
-        <Pane label="Output" actions={<CopyButton text={output} />}>
-          <Textarea
-            mono
-            readOnly
-            resize="vertical"
-            rows={16}
-            value={output}
-            placeholder="The formatted JSON"
-          />
-        </Pane>
-      </div>
+        <OutputPane
+          label="Output"
+          value={rendered?.ok ? rendered.value : ""}
+          rows={16}
+          placeholder="The formatted JSON"
+        />
+      </Columns>
       {stats && (
         <div className="flex flex-wrap gap-2">
           <Tag status="ok">Valid</Tag>
+          {duplicates.length > 0 && (
+            <Tag status="warn">
+              Repeated keys: {describeDuplicates(duplicates)} (kept here; a parser reads the last)
+            </Tag>
+          )}
           <Tag variant="outline">Root: {stats.kind}</Tag>
           <Tag variant="outline">{stats.keys} keys</Tag>
           <Tag variant="outline">Depth {stats.depth}</Tag>

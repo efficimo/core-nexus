@@ -27,6 +27,14 @@ describe("Base64", () => {
       ok: false,
       error: 'Invalid character "*" at position 3',
     });
+    assert.deepEqual(base64ToBytes("aMOp\nbG😀v"), {
+      ok: false,
+      error: 'Invalid character "😀" at line 2, column 3',
+    });
+    assert.deepEqual(base64ToBytes("ab cd*\n"), {
+      ok: false,
+      error: 'Invalid character "*" at position 6',
+    });
     assert.equal(base64ToBytes("ab=cd").ok, false);
     assert.equal(base64ToBytes("abcde").ok, false);
     const bin = decodeBase64("/w==");
