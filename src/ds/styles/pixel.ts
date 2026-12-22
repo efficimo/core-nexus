@@ -1,4 +1,3 @@
-import { gridPath, type PixelCursor, pixelCursor } from "../components/icons/pixelIcon";
 import { PHOSPHORS, type Phosphor } from "./phosphors";
 
 export { PHOSPHORS, type Phosphor };
@@ -249,68 +248,6 @@ export function scanlines(
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 0 0 / ${u(w)} ${u(h)} repeat`;
 }
 
-/* ── Cursors in the phosphor ──────────────────────────────────────────── */
-
-// The pixel cursors as text grids (assets/cursors/*.txt, read by
-// pixelCursor(): `#` ink, `o` paper, `.` transparent, after a `hotspot x y`
-// line). The SVG files next to them are drawn in white; another phosphor
-// redraws them here.
-const CURSOR_GRIDS = import.meta.glob<string>("../assets/cursors/*.txt", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-});
-
-function cursorSvg(
-  cursor: PixelCursor,
-  colors: { ink: string; paper: string },
-  scale: number,
-): string {
-  const { w, h } = cursor.ink;
-  const layers = [
-    [cursor.ink, colors.ink],
-    [cursor.paper, colors.paper],
-  ] as const;
-  const paths = layers.map(([def, fill]) => `<path fill="${fill}" d="${gridPath(def.rows)}"/>`);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w * scale}" height="${h * scale}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges">${paths.join("")}</svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-}
-
-/**
- * Sets the --cursor-* tokens to cursors drawn in the phosphor, through a
- * style element: `:root:not(.cursor-system)` outside forced colors, so the
- * system cursors (Storybook switch, forced colors) still win. White: the
- * rule is removed, the SVG files of tokens.css serve.
- */
-function applyCursors(colors: { ink: string; paper: string }): void {
-  if (typeof document === "undefined") return;
-  const id = "pixel-cursors";
-  let el = document.getElementById(id);
-  if (colors === PHOSPHORS.white) {
-    el?.remove();
-    return;
-  }
-  const decls: string[] = [];
-  for (const [path, text] of Object.entries(CURSOR_GRIDS)) {
-    const name = path
-      .split("/")
-      .pop()
-      ?.replace(/\.txt$/, "");
-    if (!name) continue;
-    const cursor = pixelCursor(text);
-    const [x, y] = cursor.hotspot;
-    decls.push(
-      `--cursor-${name}: image-set(${cursorSvg(cursor, colors, 1)} 1x, ${cursorSvg(cursor, colors, 2)} 2x) ${x} ${y}, ${name};`,
-    );
-  }
-  if (!el) {
-    el = document.createElement("style");
-    el.id = id;
-    document.head.append(el);
-  }
-  el.textContent = `@media not (forced-colors: active) { :root:not(.cursor-system), :root:not(.cursor-system) [data-phosphor] { ${decls.join(" ")} } }`;
-}
-
 /** Lit cells of a hatch, in --px from the element's corner: the same lines as its tile. */
 export function hatchLit(type: HatchType, n: number, w: number): (x: number, y: number) => boolean {
   return HATCH_SHAPES[type](n, w).lit;
@@ -351,7 +288,8 @@ export function normalize(style: Partial<PixelStyle>): PixelStyle {
 
 /**
  * Sets the style variables on the root. Called once at application startup,
- * and on every setting change in Storybook.
+ * and on every setting change in Storybook. The cursors are set apart
+ * (applyCursors, cursors.ts): they read files, which this module must not.
  */
 export function applyPixelStyle(
   style: Partial<PixelStyle> = {},
@@ -368,7 +306,6 @@ export function applyPixelStyle(
   if (root !== document.documentElement) root.dataset.phosphor = custom ? "custom" : s.phosphor;
   st.setProperty("--ink", colors.ink);
   st.setProperty("--paper", colors.paper);
-  if (root === document.documentElement) applyCursors(colors);
   st.setProperty("--r", String(s.r));
   for (const [k, v] of Object.entries(clipVars(s.r))) st.setProperty(k, v);
   st.setProperty("--hatch-n", String(s.n));

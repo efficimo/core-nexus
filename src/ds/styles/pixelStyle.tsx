@@ -7,12 +7,14 @@ import {
   useLayoutEffect,
   useMemo,
 } from "react";
+import { applyCursors } from "./cursors";
 import {
   applyPixelStyle,
   clipVars,
   type FrameVar,
   fitRadius,
   normalize,
+  PHOSPHORS,
   PIXEL_DEFAULTS,
   type PixelStyle,
 } from "./pixel";
@@ -125,6 +127,7 @@ export function PixelStyleProvider({
       waveStarStagger,
       phosphor,
     });
+    applyCursors(PHOSPHORS[phosphor]);
   }, [r, n, w, type, waveHatch, waveStyle, waveStarStep, waveStarStagger, phosphor]);
   return <PixelStyleContext.Provider value={theme}>{children}</PixelStyleContext.Provider>;
 }
