@@ -1,11 +1,11 @@
-import type { ButtonHTMLAttributes, ReactElement, ReactNode } from "react";
+import type { ComponentPropsWithRef, ReactElement, ReactNode } from "react";
 import { type Glint, playGlintProp, playWave, type Wave } from "../styles/motion";
 import { type PaletteFill, paletteFill } from "../styles/palette";
 import { cx } from "../utils/cx";
 import { CountdownRing, RING_RADIUS, ringSize } from "./primitives/CountdownRing";
 import { Frame } from "./primitives/Frame";
 
-type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "aria-label"> & {
+type Props = Omit<ComponentPropsWithRef<"button">, "children" | "aria-label"> & {
   /** The icon alone carries no name: the label is required. */
   "aria-label": string;
   /** A pixel icon (currentColor). */
