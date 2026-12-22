@@ -9,10 +9,20 @@ import { type Absence, type Day, parseAbsences } from "./ics";
  * calendar apps, which cannot send a header.
  */
 
+/** The worker answered, but not with what was asked; with the HTTP status. */
+export class WorkerError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
 /** The worker refused the read token: it changed, or was mistyped. */
-export class WorkerAuthError extends Error {
+export class WorkerAuthError extends WorkerError {
   constructor() {
-    super("The worker refused the token: copy it again from the Vault.");
+    super("The worker refused the token: copy it again from the Vault.", 401);
   }
 }
 
@@ -40,20 +50,39 @@ async function call(
     throw new Error("The worker cannot be reached: network, or this origin is not allowed (CORS).");
   }
   if (res.status === 401) {
-    if (admin) throw new Error("The worker refused the admin token: copy it again from the Vault.");
+    if (admin) {
+      throw new WorkerError(
+        "The worker refused the admin token: copy it again from the Vault.",
+        res.status,
+      );
+    }
     throw new WorkerAuthError();
   }
   if (!res.ok) {
     const detail = (await res.text().catch(() => "")).slice(0, 200);
-    throw new Error(`The worker answered ${res.status}${detail ? `: ${detail}` : "."}`);
+    throw new WorkerError(
+      `The worker answered ${res.status}${detail ? `: ${detail}` : "."}`,
+      res.status,
+    );
   }
   return res;
 }
 
+async function callJson<T>(config: WorkerConfig, path: string, schema: z.ZodType<T>): Promise<T> {
+  const res = await call(config, path);
+  const parsed = schema.safeParse(await res.json().catch(() => null));
+  if (!parsed.success) {
+    throw new WorkerError(
+      "The worker's answer is not in the expected format: check its URL.",
+      res.status,
+    );
+  }
+  return parsed.data;
+}
+
 /** Every person of the feed, sorted. */
-export async function fetchPeople(config: WorkerConfig): Promise<string[]> {
-  const res = await call(config, "/people");
-  return z.array(z.string()).parse(await res.json());
+export function fetchPeople(config: WorkerConfig): Promise<string[]> {
+  return callJson(config, "/people", z.array(z.string()));
 }
 
 /** Everyone's absences touching the days from `from` to `to`; the calendar filters by person. */
@@ -70,9 +99,9 @@ const teamsSchema = z.record(z.string(), z.array(z.string()));
 /** The teams; none when the worker has no team storage (503). */
 export async function fetchTeams(config: WorkerConfig): Promise<Teams> {
   try {
-    return teamsSchema.parse(await (await call(config, "/teams")).json());
+    return await callJson(config, "/teams", teamsSchema);
   } catch (e) {
-    if (e instanceof Error && e.message.startsWith("The worker answered 503")) return {};
+    if (e instanceof WorkerError && e.status === 503) return {};
     throw e;
   }
 }
@@ -89,7 +118,9 @@ export async function saveTeam(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(members),
   });
-  const body = z.object({ notInFeed: z.array(z.string()) }).safeParse(await res.json());
+  const body = z
+    .object({ notInFeed: z.array(z.string()) })
+    .safeParse(await res.json().catch(() => null));
   return { notInFeed: body.success ? body.data.notInFeed : [] };
 }
 
