@@ -89,6 +89,12 @@ async function encryptAll() {
 }
 
 async function verifyAll() {
+  // Un worktree neuf n'a ni la cle ni les donnees dechiffrees : rien a comparer.
+  if (!findEncryptedFiles(dataDir).some((f) => existsSync(toDecryptedPath(f)))) {
+    console.log("Aucune donnee dechiffree : rien a verifier.");
+    return;
+  }
+
   const { file } = await loadVault();
   const encFiles = findEncryptedFiles(dataDir);
   let ok = 0;

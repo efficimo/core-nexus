@@ -8,7 +8,7 @@ on:
 
 jobs:
   biome:
-    name: Biome Check
+    name: Check, types and tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -21,3 +21,8 @@ jobs:
       - run: npm ci --legacy-peer-deps
 
       - run: npm run check
+
+      # The build writes src/routeTree.gen.ts, which the types need.
+      - run: npm run build
+
+      - run: npm test
