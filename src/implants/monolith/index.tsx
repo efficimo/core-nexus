@@ -1,6 +1,6 @@
 import { Button, Tag, Textarea, ToggleGroup } from "@core-nexus/ds";
 import { type ReactElement, useMemo, useState } from "react";
-import { CodeTool, CopyButton, Pane } from "../code-kit/CodeTool";
+import { CodeTool, Columns, OutputPane, Pane } from "../code-kit/CodeTool";
 import { describeError, type Indent, jsonStats, parseJson, renderJson } from "./core";
 
 const INDENT_OPTIONS: readonly { value: Indent; label: string }[] = [
@@ -47,7 +47,7 @@ export default function JsonTool({ initial = "" }: { initial?: string }): ReactE
           Sort keys
         </Button>
       </div>
-      <div className="grid gap-4 @[48rem]:grid-cols-2">
+      <Columns>
         <Pane
           label="Input"
           error={parsed && !parsed.ok ? describeError(parsed.error) : undefined}
@@ -66,17 +66,8 @@ export default function JsonTool({ initial = "" }: { initial?: string }): ReactE
             placeholder="Paste JSON here"
           />
         </Pane>
-        <Pane label="Output" actions={<CopyButton text={output} />}>
-          <Textarea
-            mono
-            readOnly
-            resize="vertical"
-            rows={16}
-            value={output}
-            placeholder="The formatted JSON"
-          />
-        </Pane>
-      </div>
+        <OutputPane label="Output" value={output} rows={16} placeholder="The formatted JSON" />
+      </Columns>
       {stats && (
         <div className="flex flex-wrap gap-2">
           <Tag status="ok">Valid</Tag>

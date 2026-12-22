@@ -1,6 +1,7 @@
 import { Button, Field, Input, Tag, Textarea, ToggleGroup } from "@core-nexus/ds";
 import { type ReactElement, useEffect, useMemo, useRef, useState } from "react";
 import { CodeTool, ValueList } from "../code-kit/CodeTool";
+import { hexToBytes } from "../code-kit/hex";
 import { messageOf } from "../code-kit/result";
 import {
   ALGORITHMS,
@@ -52,9 +53,7 @@ export default function HashTool({ initial = "" }: { initial?: string }): ReactE
 
   const shown = useMemo(() => {
     if (!hex) return null;
-    const bytes = (h: string) =>
-      Uint8Array.from(h.match(/../g) ?? [], (x) => Number.parseInt(x, 16));
-    return ALGORITHMS.map((a) => ({ a, value: encodeDigest(bytes(hex[a]), encoding) }));
+    return ALGORITHMS.map((a) => ({ a, value: encodeDigest(hexToBytes(hex[a]), encoding) }));
   }, [hex, encoding]);
   const match = hex && expected.trim() ? matchDigest(expected, hex) : null;
 

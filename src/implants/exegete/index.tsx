@@ -1,6 +1,7 @@
 import { Field, Ledger, Tag, Textarea } from "@core-nexus/ds";
 import { type ReactElement, useEffect, useMemo, useState } from "react";
-import { CodeTool, CopyButton, Pane } from "../code-kit/CodeTool";
+import { CodeTool, Columns, OutputPane } from "../code-kit/CodeTool";
+import { errorOf } from "../code-kit/result";
 import { decodeJwt, humanDuration, timeClaims, type Validity, validity } from "./core";
 
 function ValidityTag({ v }: { v: Validity }): ReactElement {
@@ -48,7 +49,7 @@ export default function JwtTool({ initial = "" }: { initial?: string }): ReactEl
           Decoding proves nothing about who issued the token: checking it needs the issuer's key.
         </span>
       </div>
-      <Field label="Token" error={result && !result.ok ? result.error : undefined}>
+      <Field label="Token" error={errorOf(result)}>
         <Textarea
           spellCheck={false}
           resize="vertical"
@@ -68,14 +69,10 @@ export default function JwtTool({ initial = "" }: { initial?: string }): ReactEl
             )}
             {jwt.header.alg === "none" && <Tag tone="error">Unsigned token (alg none)</Tag>}
           </div>
-          <div className="grid gap-4 @[48rem]:grid-cols-2">
-            <Pane label="Header" actions={<CopyButton text={header} />}>
-              <Textarea mono readOnly resize="vertical" rows={8} value={header} />
-            </Pane>
-            <Pane label="Payload" actions={<CopyButton text={payload} />}>
-              <Textarea mono readOnly resize="vertical" rows={8} value={payload} />
-            </Pane>
-          </div>
+          <Columns>
+            <OutputPane label="Header" value={header} rows={8} />
+            <OutputPane label="Payload" value={payload} rows={8} />
+          </Columns>
           {times.length > 0 && (
             <Ledger
               entries={times.map((t) => ({

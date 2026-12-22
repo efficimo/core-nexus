@@ -1,6 +1,6 @@
 import { Button, Field, Frame, Tag, Textarea } from "@core-nexus/ds";
 import { type ReactElement, useDeferredValue, useMemo, useState } from "react";
-import { CodeTool, CopyButton } from "../code-kit/CodeTool";
+import { CodeTool, Columns, CopyButton } from "../code-kit/CodeTool";
 import { diffLines, diffStats, hunks, splitLines, unifiedDiff } from "./core";
 
 const SIGN = { equal: " ", del: "-", add: "+" } as const;
@@ -39,7 +39,7 @@ export default function DiffTool({
       intro="Compare two texts line by line."
       status={result && !result.ok ? "error" : same ? "ok" : undefined}
     >
-      <div className="grid gap-4 @[48rem]:grid-cols-2">
+      <Columns>
         <Field label="Original">
           <Textarea
             mono
@@ -58,7 +58,7 @@ export default function DiffTool({
             onChange={(e) => setB(e.target.value)}
           />
         </Field>
-      </div>
+      </Columns>
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" selected={ignoreCase} onClick={() => setIgnoreCase(!ignoreCase)}>
           Ignore case

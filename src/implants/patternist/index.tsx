@@ -1,6 +1,7 @@
 import { Button, Field, Frame, Input, Tag, Textarea } from "@core-nexus/ds";
 import { type ReactElement, useDeferredValue, useMemo, useState } from "react";
-import { CodeTool, CopyButton, Pane } from "../code-kit/CodeTool";
+import { CodeTool, Columns, OutputPane } from "../code-kit/CodeTool";
+import { errorOf } from "../code-kit/result";
 import { compile, FLAGS, findMatches, MATCH_LIMIT, replaceAll, segments } from "./core";
 
 /** At most this many matches are detailed below the preview. */
@@ -60,7 +61,7 @@ export default function RegexTool({
             : undefined
       }
     >
-      <Field label="Pattern" error={compiled && !compiled.ok ? compiled.error : undefined}>
+      <Field label="Pattern" error={errorOf(compiled)}>
         <Input
           prompt="/"
           value={pattern}
@@ -86,7 +87,7 @@ export default function RegexTool({
           Replace
         </Button>
       </div>
-      <div className="grid gap-4 @[48rem]:grid-cols-2">
+      <Columns>
         <Field label="Test text">
           <Textarea
             mono
@@ -123,9 +124,9 @@ export default function RegexTool({
             </pre>
           </Frame>
         </div>
-      </div>
+      </Columns>
       {replacing && (
-        <div className="grid gap-4 @[48rem]:grid-cols-2">
+        <Columns>
           <Field label="Replacement ($1, $<name>, $&)">
             <Input
               value={replacement}
@@ -134,10 +135,8 @@ export default function RegexTool({
               placeholder="$<year>/$2"
             />
           </Field>
-          <Pane label="Result" actions={<CopyButton text={replaced} />}>
-            <Textarea mono readOnly resize="vertical" rows={6} value={replaced} />
-          </Pane>
-        </div>
+          <OutputPane label="Result" value={replaced} rows={6} />
+        </Columns>
       )}
       {found && found.matches.length > 0 && (
         <div className="flex flex-col gap-2 text-[16px] leading-tight">
