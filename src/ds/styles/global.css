@@ -704,6 +704,44 @@
   }
 }
 
+/* Card out of an edge of the screen (<EdgeCard>). Its title row merges into the
+   stroke once inverted (pinned, or under the pointer when the whole card is a
+   button); the keyboard focus underlines the title, as on Button. */
+@utility pedge {
+  z-index: 30;
+  color: var(--paper);
+
+  /* Over the tabs next to it, until it is closed again; the one under the
+     pointer over a pinned one. */
+  &:is([data-open], [data-moving]) {
+    z-index: 32;
+  }
+
+  &[data-open]:hover {
+    z-index: 33;
+  }
+
+  & .pedge-row {
+    outline: none;
+  }
+
+  &:focus-visible .pedge-row,
+  & .pedge-row:focus-visible {
+    text-decoration: underline dashed;
+    text-underline-offset: var(--px);
+  }
+
+  &.pedge-button {
+    outline: none;
+  }
+
+  &.pedge-button:is(:hover, :focus-visible) .pedge-row {
+    --ground: var(--paper);
+    background-color: var(--paper);
+    color: var(--ink);
+  }
+}
+
 /* Blinking prompt (<Input promptBlink />): the caret's blink. Kept lit
    under reduced motion. */
 .prompt-blink {
