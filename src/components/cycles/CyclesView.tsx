@@ -1,15 +1,23 @@
 import { RefreshFailed } from "@core-nexus/components/domain/RefreshFailed";
 import { StatePanel } from "@core-nexus/components/domain/StatePanel";
 import { CyclesIcon } from "@core-nexus/components/icons/navIcons";
-import { Button, ICONS, Loader, Panel, PixelIcon } from "@core-nexus/ds";
-import type { Absence, Day, Month, Teams } from "@core-nexus/integrations/payfit";
+import { Button, cx, Loader, Panel } from "@core-nexus/ds";
+import {
+  type Absence,
+  type Day,
+  type Month,
+  monthOf,
+  type Teams,
+} from "@core-nexus/integrations/payfit";
 import type { Coverage } from "@core-nexus/integrations/payfit/coverage";
 import { errorMessage } from "@core-nexus/utils/errorMessage";
 import { type ReactElement, type RefObject, useMemo, useRef, useState } from "react";
+import { CyclesDock } from "./CyclesDock";
 import { MonthCalendar, type MonthCalendarHandle } from "./MonthCalendar";
-import { PeopleDrawer } from "./PeopleDrawer";
 import { SubscriptionDialog, type SubscriptionDraft } from "./SubscriptionDialog";
 import { TeamDialog } from "./TeamDialog";
+import { TeamsDrawer } from "./TeamsDrawer";
+import { UsersDrawer } from "./UsersDrawer";
 
 /** What the Cycles page shows: one state of the worker connection. */
 export type CyclesState =
@@ -65,7 +73,8 @@ type Props = {
 
 /**
  * The Cycles page, without its data: the team's absences, month after month,
- * in one scrolling calendar; who it shows, chosen in a drawer. The route
+ * in one scrolling calendar; its actions in a dock on the right edge, that
+ * open who it shows and the teams, a drawer each. The route
  * (routes/cycles) feeds it; the stories show each state.
  */
 export function CyclesView({
@@ -85,7 +94,7 @@ export function CyclesView({
   onDeleteTeam,
 }: Props): ReactElement {
   const [subscribing, setSubscribing] = useState(false);
-  const [drawer, setDrawer] = useState(false);
+  const [drawer, setDrawer] = useState<"users" | "teams" | null>(null);
   const calendar = useRef<MonthCalendarHandle>(null);
   const connected = state.kind === "connected" ? state : null;
   // The team being edited: its id, "" for a new one, null when closed.
@@ -103,73 +112,44 @@ export function CyclesView({
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    // Connected: the tabs of the dock keep clear of the calendar and its scrollbar.
+    <div className={cx("flex flex-col gap-4", connected && "pr-12")}>
       {connected && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Button size="sm" onClick={() => calendar.current?.scrollTo(today.slice(0, 7))}>
-              Today
-            </Button>
-            {connected.refreshing && <Loader label="Updating" size={8} />}
-          </div>
-          <div className="flex items-center gap-2">
-            {onCopySubscription && (
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-haspopup="dialog"
-                disabled={!subscription}
-                onClick={() => setSubscribing(true)}
-              >
-                Copy the ICS link
-              </Button>
-            )}
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-haspopup="dialog"
-              onClick={() => setDrawer(true)}
-            >
-              <span className="flex items-center gap-2">
-                <PixelIcon def={ICONS.settings} scale={1} />
-                {shown === null ? "Everyone" : `${shown.length} shown`}
-              </span>
-            </Button>
-          </div>
-        </div>
+        <CyclesDock
+          today={today}
+          people={connected.people.length}
+          shown={shown?.length ?? null}
+          teams={Object.keys(teams).length}
+          workerUrl={connected.workerUrl}
+          onToday={() => calendar.current?.scrollTo(monthOf(today))}
+          onUsers={() => setDrawer("users")}
+          onTeams={connected.admin && onSaveTeam ? () => setDrawer("teams") : undefined}
+          onSubscribe={onCopySubscription && (subscription ? () => setSubscribing(true) : null)}
+          onReconnect={onReconnect}
+          onDisconnect={onDisconnect}
+        />
       )}
       {connected && (
-        <PeopleDrawer
-          open={drawer}
-          onOpenChange={setDrawer}
+        <UsersDrawer
+          open={drawer === "users"}
+          onOpenChange={(o) => setDrawer(o ? "users" : null)}
           people={connected.people}
           shown={shown}
           onShownChange={(s) => onShownChange?.(s)}
           teams={teams}
           teamsNote={connected.teamsNote}
-          onEditTeam={
-            connected.admin && onSaveTeam
-              ? (id) => {
-                  setTeamError(null);
-                  setEditing(id ?? "");
-                }
-              : undefined
-          }
-          workerUrl={connected.workerUrl}
-          onReconnect={
-            onReconnect &&
-            (() => {
-              setDrawer(false);
-              onReconnect();
-            })
-          }
-          onDisconnect={
-            onDisconnect &&
-            (() => {
-              setDrawer(false);
-              onDisconnect();
-            })
-          }
+        />
+      )}
+      {connected?.admin && onSaveTeam && (
+        <TeamsDrawer
+          open={drawer === "teams"}
+          onOpenChange={(o) => setDrawer(o ? "teams" : null)}
+          teams={teams}
+          note={connected.teamsNote}
+          onEdit={(id) => {
+            setTeamError(null);
+            setEditing(id ?? "");
+          }}
         />
       )}
       {connected && onCopySubscription && (
@@ -208,7 +188,7 @@ export function CyclesView({
         onRetry={onRetry}
         onSignInAgain={onSignInAgain}
         onMonthsChange={onMonthsChange}
-        onOpenDrawer={() => setDrawer(true)}
+        onOpenDrawer={() => setDrawer("users")}
       />
     </div>
   );
@@ -296,16 +276,23 @@ function Body({
         );
       }
       return (
-        <Panel title="Cycles">
-          <MonthCalendar
-            ref={calendar}
-            absences={state.absences}
-            coverage={state.coverage}
-            shown={shownSet}
-            today={today}
-            onMonthsChange={onMonthsChange}
-          />
-        </Panel>
+        <div className="relative">
+          <Panel title="Cycles">
+            <MonthCalendar
+              ref={calendar}
+              absences={state.absences}
+              coverage={state.coverage}
+              shown={shownSet}
+              today={today}
+              onMonthsChange={onMonthsChange}
+            />
+          </Panel>
+          {state.refreshing && (
+            <span className="absolute top-1 right-5">
+              <Loader label="Updating" size={8} />
+            </span>
+          )}
+        </div>
       );
   }
 }

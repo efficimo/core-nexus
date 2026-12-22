@@ -45,7 +45,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "The team's absences (the PayFit feed, through the payfit-ics-filter worker), month after month in one endless scrolling calendar (virtualised by month), opened on today's month, Today brings it back: a solid band for a day away, an outlined one, AM or PM, for half a day. Who is shown is chosen in the drawer (settings button), by team or by person, kept on this machine; with the admin token, the teams are edited there. Copy the ICS link gives the calendar-app subscription of what is shown. The names here are invented.",
+          "The team's absences (the PayFit feed, through the payfit-ics-filter worker), month after month in one endless scrolling calendar (virtualised by month), opened on today's month, Today brings it back: a solid band for a day away, an outlined one, AM or PM, for half a day. Its actions are the cards of a dock on the right edge: Today, Users (who is shown, by team or by person, kept on this machine), Teams (with the admin token: each team edited, a new one), ICS link (the calendar-app subscription of what is shown), and the worker connection. The names here are invented.",
       },
     },
   },
@@ -98,7 +98,7 @@ export const Connected: Story = {};
 
 export const SomeShown: Story = { args: { shown: ["Ada Kernel", "Bran Vertex"] } };
 
-/** With the admin token: each team has Edit, and New team opens the team dialog. */
+/** With the admin token: a Teams card, whose drawer edits each team and adds one. */
 export const Admin: Story = {
   args: {
     state: {
@@ -108,6 +108,19 @@ export const Admin: Story = {
       workerUrl: "https://worker.example.dev",
       teams: TEAMS,
       admin: true,
+    },
+  },
+};
+
+/** Months being fetched: the loader in the header of the calendar. */
+export const Refreshing: Story = {
+  args: {
+    state: {
+      kind: "connected",
+      people: PEOPLE,
+      absences: ABSENCES,
+      teams: TEAMS,
+      refreshing: true,
     },
   },
 };
