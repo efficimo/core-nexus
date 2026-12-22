@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
-import { checkBuildVersion } from "./boot";
+import { checkBuildVersion, reloadForMissingChunk } from "./boot";
 
 const BUILD_ID = "#core-nexus/build-id";
 const DATA_KEY = "#core-nexus/data-key";
@@ -139,5 +139,22 @@ describe("checkBuildVersion", () => {
 
     define("localStorage", { getItem: refuse });
     await boot();
+  });
+});
+
+describe("reloadForMissingChunk", () => {
+  it("reloads once per build", () => {
+    reloadForMissingChunk();
+    reloadForMissingChunk();
+    assert.equal(b.reloads, 1);
+    define("__BUILD_ID__", "3");
+    reloadForMissingChunk();
+    assert.equal(b.reloads, 2);
+  });
+
+  it("does not reload when it cannot remember it", () => {
+    define("sessionStorage", undefined);
+    reloadForMissingChunk();
+    assert.equal(b.reloads, 0);
   });
 });

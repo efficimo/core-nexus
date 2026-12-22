@@ -4,14 +4,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { checkBuildVersion } from "./boot";
+import { checkBuildVersion, reloadForMissingChunk } from "./boot";
 import { RouteError, RoutePending } from "./components/layout/RouteStates";
 import { routeTree } from "./routeTree.gen";
 import { AppPixelStyle } from "./store/phosphor";
 
-window.addEventListener("vite:preloadError", () => {
-  window.location.reload();
-});
+window.addEventListener("vite:preloadError", reloadForMissingChunk);
 
 await checkBuildVersion(import.meta.env.BASE_URL);
 void loadFonts();

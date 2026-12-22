@@ -49,6 +49,8 @@ const ERASED = [
   // Written again by the cleanup itself.
   "#core-nexus/build-id",
   VERSIONS_KEY,
+  // sessionStorage (src/boot.ts).
+  "#core-nexus/reloaded-build",
 ];
 
 /** The storage keys written in the source: up to the first `${` for a template. */

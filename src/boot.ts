@@ -1,6 +1,8 @@
 import { clearAppKeys, pruneStorage } from "./storage/sections";
 
 const BUILD_ID_KEY = "#core-nexus/build-id";
+/** The build whose code already reloaded this tab for a missing chunk. */
+const RELOADED_KEY = "#core-nexus/reloaded-build";
 /** The runtime cache of data/ (vite.config.ts, runtimeCaching). */
 const DATA_CACHE = "nexus-data";
 /**
@@ -77,4 +79,20 @@ export async function checkBuildVersion(baseUrl: string): Promise<void> {
   } catch (e) {
     console.error("New build: cleanup failed, tried again on the next start", e);
   }
+}
+
+/**
+ * A chunk that no longer loads: the page is older than the deployed build,
+ * and a reload brings the new one. Once per build and per tab: when the
+ * same build comes back, the chunk is really missing and the route's error
+ * shows. Without sessionStorage nothing can stop a loop: no reload.
+ */
+export function reloadForMissingChunk(): void {
+  try {
+    if (sessionStorage.getItem(RELOADED_KEY) === __BUILD_ID__) return;
+    sessionStorage.setItem(RELOADED_KEY, __BUILD_ID__);
+  } catch {
+    return;
+  }
+  window.location.reload();
 }
