@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { DRAFT_KEY, type Draft, parseDraft, serializeDraft } from "./core/draft";
 import { formatOf } from "./core/formats";
 import { createSaver } from "./core/saver";
@@ -30,10 +30,18 @@ function writeDraft(draft: Draft) {
 /** The forge's state, with its draft kept in localStorage. */
 export function useForge() {
   const [state, dispatch] = useReducer(reducer, undefined, init);
-  const { doc, format, layer, name } = state.history.present;
+  const { present } = state.history;
+  const { doc, format, layer, name } = present;
 
   const [saver] = useState(() => createSaver(writeDraft, SAVE_DELAY_MS));
-  useEffect(() => saver.save({ doc, format, layer, name }), [saver, doc, format, layer, name]);
+  // Only what changed since the forge opened: leaving the route mounts it a
+  // second time for a moment, from the draft of before the last write.
+  const seen = useRef(present);
+  useEffect(() => {
+    if (seen.current === present) return;
+    seen.current = present;
+    saver.save(present);
+  }, [saver, present]);
   // The last change is not lost when the forge or the page is left before the delay.
   useEffect(() => {
     window.addEventListener("pagehide", saver.flush);
