@@ -93,6 +93,17 @@ describe("draft", () => {
     assert.equal(parseDraft(stored("voxel", 20))?.format, "free");
   });
 
+  test("a format of another size than the grid falls back to the grid's", () => {
+    const doc = createDoc(24, 24);
+    const read = (d: typeof doc, format: "80" | "free" | "24") =>
+      parseDraft(serializeDraft({ doc: d, format, layer: "base", name: "" }))?.format;
+    assert.equal(read(doc, "80"), "24");
+    assert.equal(read(doc, "24"), "24");
+    // The free format takes any size, a preset's too.
+    assert.equal(read(doc, "free"), "free");
+    assert.equal(read(createDoc(24, 30), "24"), "free");
+  });
+
   test("garbage reads as no draft", () => {
     assert.equal(parseDraft(null), null);
     assert.equal(parseDraft("{"), null);

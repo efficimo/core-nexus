@@ -5,11 +5,12 @@ import { clearLayer, flatten, type LayerId } from "./core/doc";
 import { FORMATS, type FormatId, formatForSize } from "./core/formats";
 import { GRID_LIMITS, litCount } from "./core/grid";
 import { canRedo, canUndo } from "./core/history";
+import { ZOOM } from "./core/state";
 import { TOOLS, type Tool } from "./core/tools";
 import { GridCanvas } from "./GridCanvas";
 import { ControlBar, ExportTab, type Imported, ImportTab, readGrid } from "./panels";
 import { TEMPLATES, templateStart } from "./templates";
-import { useForge, ZOOM } from "./useForge";
+import { useForge } from "./useForge";
 import { useGridZoom } from "./useGridZoom";
 
 /** The tabs of the side panel, in this order; all stay mounted, so none loses its state. */
@@ -41,8 +42,8 @@ function typing(target: EventTarget | null): boolean {
  * draft in localStorage, the files by download.
  */
 export default function PixelForge(): ReactElement {
-  const { state, doc, dispatch, format } = useForge();
-  const { tool, layer, mirror, zoom, showGrid, showGuides, history, name } = state;
+  const { state, doc, layer, name, dispatch, format } = useForge();
+  const { tool, mirror, zoom, showGrid, showGuides, history } = state;
   const { w, h } = doc.base;
   const flat = useMemo(() => flatten(doc), [doc]);
   // What Clear would leave: the active layer emptied (the same doc when there

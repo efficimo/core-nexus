@@ -48,10 +48,12 @@ export function parseDraft(text: string | null): Draft | null {
     const accessory = fromIconJson(s.accessory);
     if (!base.ok || !accessory.ok) return null;
     if (base.grid.w !== accessory.grid.w || base.grid.h !== accessory.grid.h) return null;
-    // An unknown format (one since removed): the format of the grid's size.
-    const format = FORMATS.some((f) => f.id === s.format)
-      ? (s.format as FormatId)
-      : formatForSize(base.grid.w, base.grid.h).id;
+    const { w, h } = base.grid;
+    // An unknown format (one since removed), or one of another size than the
+    // grid: the format of the grid's size.
+    const known = FORMATS.find((f) => f.id === s.format);
+    const fits = known && (known.size === undefined || (known.size === w && known.size === h));
+    const format = fits ? known.id : formatForSize(w, h).id;
     return {
       doc: { base: base.grid, accessory: accessory.grid, baseLocked: s.baseLocked === true },
       format,

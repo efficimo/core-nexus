@@ -1,5 +1,5 @@
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef } from "react";
-import { ZOOM } from "./useForge";
+import { ZOOM } from "./core/state";
 
 /**
  * Wheel distance, in px, for one zoom step. A mouse notch (about 100 px, or
