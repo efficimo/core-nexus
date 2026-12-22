@@ -20,6 +20,7 @@ const meta = {
   args: {
     onConnect: () => {},
     onReconnect: () => {},
+    onRetry: () => {},
     onDisconnect: () => {},
     onSignInAgain: () => {},
   },
@@ -210,6 +211,16 @@ export const BoardLoading: Story = { args: { state: connected({ status: "loading
 
 export const BoardFailed: Story = {
   args: { state: connected({ status: "error", message: "YouTrack answered HTTP 404." }) },
+};
+
+/** A refresh failed: the board stays, the failure is said over it. */
+export const RefreshFailed: Story = {
+  args: {
+    state: {
+      ...connected({ status: "ready", board: BOARD }),
+      failure: "YouTrack answered HTTP 502.",
+    } as DirectivesState,
+  },
 };
 
 export const NoStarredBoard: Story = {

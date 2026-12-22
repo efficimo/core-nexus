@@ -89,7 +89,7 @@ function Directives() {
             message: describe(issue.error),
           }
         : { status: "loading", idReadable: opened.idReadable, summary: opened.summary };
-  const live = useBoardLive(selectedId, yt.status === "connected" && board.isSuccess, () => {
+  const live = useBoardLive(selectedId, yt.status === "connected" && !!board.data, () => {
     void board.refetch();
     // The open detail follows the board.
     if (opened) void issue.refetch();
@@ -137,6 +137,14 @@ function Directives() {
     forget();
   };
 
+  const refreshError = (board.data && board.error) || (boards.data && boards.error);
+  const retry = () =>
+    queryClient.refetchQueries({
+      queryKey: ["youtrack"],
+      type: "active",
+      predicate: (q) => q.state.status === "error",
+    });
+
   const state: DirectivesState = (() => {
     switch (yt.status) {
       case "loading":
@@ -146,18 +154,24 @@ function Directives() {
       case "disconnected":
         return { kind: "disconnected", error: yt.error };
       case "connected":
-        if (boards.isError) return { kind: "error", message: describe(boards.error) };
-        if (!boards.data) return { kind: "loading", label: "Loading boards" };
+        // The data first: a refresh that fails leaves them on screen, and says so.
+        if (!boards.data) {
+          return boards.isError
+            ? { kind: "error", message: describe(boards.error) }
+            : { kind: "loading", label: "Loading boards" };
+        }
         return {
           kind: "connected",
           favorites,
           selectedId,
           instance: yt.instance,
-          board: board.isError
-            ? { status: "error", message: describe(board.error) }
-            : board.data
-              ? { status: "ready", board: board.data }
+          board: board.data
+            ? { status: "ready", board: board.data }
+            : board.isError
+              ? { status: "error", message: describe(board.error) }
               : { status: "loading" },
+          failure: refreshError ? describe(refreshError) : null,
+          refreshing: boards.isFetching || board.isFetching,
         };
     }
   })();
@@ -168,6 +182,7 @@ function Directives() {
         state={state}
         onConnect={openDialog}
         onReconnect={reconnect}
+        onRetry={retry}
         onDisconnect={() => setConfirming(true)}
         onSignInAgain={signOut}
         onSelectBoard={(id) => navigate({ search: { board: id } })}

@@ -1,3 +1,4 @@
+import { RefreshFailed } from "@core-nexus/components/domain/RefreshFailed";
 import { StatePanel } from "@core-nexus/components/domain/StatePanel";
 import { DirectivesIcon } from "@core-nexus/components/icons/navIcons";
 import { Button, ICONS, Loader, Panel, PixelIcon, Select, Tag } from "@core-nexus/ds";
@@ -35,6 +36,10 @@ export type DirectivesState =
       selectedId?: string;
       board?: BoardState;
       instance?: InstanceConfig | null;
+      /** The last refresh failed, for this reason: what is shown may be out of date. */
+      failure?: string | null;
+      /** Fetching the board again. */
+      refreshing?: boolean;
     };
 
 type Props = {
@@ -43,6 +48,8 @@ type Props = {
   onConnect?: () => void;
   /** Drops the current connection and opens the dialog, prefilled. */
   onReconnect?: () => void;
+  /** Fetches again what failed. */
+  onRetry?: () => void;
   /** Asks to confirm the disconnection. */
   onDisconnect?: () => void;
   /** Signs out of Core Nexus (locked: the YouTrack key needs the password). */
@@ -75,6 +82,7 @@ export function DirectivesView({
   state,
   onConnect,
   onReconnect,
+  onRetry,
   onDisconnect,
   onSignInAgain,
   onSelectBoard,
@@ -157,9 +165,13 @@ export function DirectivesView({
           onDisconnect={onDisconnect}
         />
       )}
+      {state.kind === "connected" && state.failure && (
+        <RefreshFailed message={state.failure} busy={state.refreshing} onRetry={onRetry} />
+      )}
       <Body
         state={state}
         onConnect={onConnect}
+        onRetry={onRetry}
         onSignInAgain={onSignInAgain}
         cardFields={cardFields}
         onOpenIssue={onOpenIssue}
@@ -193,10 +205,11 @@ export function DirectivesView({
 function Body({
   state,
   onConnect,
+  onRetry,
   onSignInAgain,
   cardFields,
   onOpenIssue,
-}: Pick<Props, "state" | "onConnect" | "onSignInAgain" | "onOpenIssue"> & {
+}: Pick<Props, "state" | "onConnect" | "onRetry" | "onSignInAgain" | "onOpenIssue"> & {
   cardFields: readonly string[];
 }): ReactElement {
   switch (state.kind) {
@@ -233,7 +246,9 @@ function Body({
           label="The boards could not be loaded"
           error
           text={state.message}
-        />
+        >
+          <Button onClick={onRetry}>Retry</Button>
+        </StatePanel>
       );
     case "connected":
       if (state.favorites.length === 0) {
@@ -256,7 +271,9 @@ function Body({
             label="The board could not be loaded"
             error
             text={state.board.message}
-          />
+          >
+            <Button onClick={onRetry}>Retry</Button>
+          </StatePanel>
         );
       }
       return (
