@@ -10,7 +10,8 @@ import { PHOSPHORS } from "../ds/styles/phosphors";
  * format it knows (or a newer one, after a rollback) is erased whole, and
  * the user reconnects or chooses again.
  * What belongs to no section (the data key, the signed-in user) is erased:
- * a new build signs out.
+ * a new build signs out. Keys that are not the app's are never touched: the
+ * origin (efficimo.github.io) is shared with other sites.
  */
 
 export type SectionStorage = Pick<Storage, "length" | "key" | "getItem" | "setItem" | "removeItem">;
@@ -37,6 +38,9 @@ export type Section = {
 /** The version of each section, as last written: { prefix: version }. */
 export const VERSIONS_KEY = "#core-nexus/storage-versions";
 
+/** The start of every key the app writes, in localStorage and sessionStorage. */
+export const APP_PREFIXES = ["#core-nexus/", "core-nexus:"] as const;
+
 /** A value encrypted by @efficimo/cipher (AES-GCM, RSA-OAEP): base64. */
 const sealed = z
   .string()
@@ -58,8 +62,21 @@ const json = <T>(schema: z.ZodType<T>) =>
     .pipe(schema);
 
 const names = json(z.array(z.string()));
-/** A user's kid, one path segment. */
-const KID = "[^/]+";
+/** The sealed entries of a user, by their id (integrations/session.ts, userIdOf). */
+const ownEntry = /^[\w-]{22}\/(key|connection)$/;
+
+/**
+ * Version 1 stored them by `kid`, the master key's id: nothing reads those any
+ * more. They go, the user reconnects; the preferences stay.
+ */
+const kidEntry = /^[^/]+\/(key|connection)$/;
+const dropKidEntries = (entries: Entries): Entries =>
+  Object.fromEntries(Object.entries(entries).filter(([key]) => !kidEntry.test(key)));
+
+const youtrackPreferences: readonly Rule[] = [
+  [/^board$/, z.string().regex(/^[\w-]+$/)],
+  [/^(card|dialog)-fields\/[\w-]+$/, names],
+];
 
 export const SECTIONS: readonly Section[] = [
   {
@@ -70,18 +87,16 @@ export const SECTIONS: readonly Section[] = [
   {
     // integrations/youtrack: vault.ts (sealed), cardFields.ts (preferences).
     prefix: "#core-nexus/youtrack/",
-    version: 1,
-    rules: [
-      [new RegExp(`^${KID}/(key|connection)$`), sealed],
-      [/^board$/, z.string().regex(/^[\w-]+$/)],
-      [/^(card|dialog)-fields\/[\w-]+$/, names],
-    ],
+    version: 2,
+    rules: [[ownEntry, sealed], ...youtrackPreferences],
+    migrations: { 1: { rules: [[kidEntry, sealed], ...youtrackPreferences], up: dropKidEntries } },
   },
   {
     // integrations/payfit: vault.ts (sealed).
     prefix: "#core-nexus/payfit/",
-    version: 1,
-    rules: [[new RegExp(`^${KID}/(key|connection)$`), sealed]],
+    version: 2,
+    rules: [[ownEntry, sealed]],
+    migrations: { 1: { rules: [[kidEntry, sealed]], up: dropKidEntries } },
   },
   {
     // integrations/payfit/shown.ts: the people the calendar shows.
@@ -89,12 +104,26 @@ export const SECTIONS: readonly Section[] = [
     version: 1,
     rules: [[/^shown$/, names]],
   },
+  {
+    // implants/pixel-forge/core/draft.ts: the drawing in progress. Only its
+    // outline is checked: parseDraft reads the rest, and copes with it.
+    prefix: "core-nexus:pixel-forge:draft",
+    version: 1,
+    rules: [[/^$/, json(z.looseObject({ v: z.number() }))]],
+  },
 ];
 
 const keysOf = (storage: SectionStorage): string[] =>
   Array.from({ length: storage.length }, (_, i) => storage.key(i)).filter(
     (k): k is string => k !== null,
   );
+
+/** Erases the app's entries, and only them. */
+export function clearAppKeys(storage: SectionStorage): void {
+  for (const key of keysOf(storage)) {
+    if (APP_PREFIXES.some((p) => key.startsWith(p))) storage.removeItem(key);
+  }
+}
 
 const owns = (section: Section, key: string): boolean =>
   section.prefix.endsWith("/") ? key.startsWith(section.prefix) : key === section.prefix;
@@ -146,8 +175,8 @@ export type PruneResult = { migrated: string[]; erased: string[] };
 
 /**
  * Brings each section to its current version (kept, or migrated), erases
- * the ones that match no known format, and every key outside a section;
- * then records the versions. Data stored before versions existed counts as
+ * the ones that match no known format, and every key of the app outside a
+ * section; then records the versions. Data stored before versions existed counts as
  * version 1.
  */
 export function pruneStorage(
@@ -168,7 +197,7 @@ export function pruneStorage(
       if (from !== section.version) result.migrated.push(section.prefix);
     }
   }
-  for (const key of keysOf(storage)) storage.removeItem(key);
+  clearAppKeys(storage);
   for (const [section, entries] of upgraded) {
     for (const [key, value] of Object.entries(entries))
       storage.setItem(section.prefix + key, value);

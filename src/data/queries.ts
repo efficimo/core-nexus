@@ -7,6 +7,7 @@ import { AESVault, FileCipher } from "@core-nexus/user-vault";
 import { LocalStorage } from "@efficimo/storage";
 import { queryOptions } from "@tanstack/react-query";
 import type { z } from "zod";
+import { pickFromRecord, readBody, recordToList } from "./records";
 
 const BASE_URL = `${import.meta.env.BASE_URL}data`;
 
@@ -21,26 +22,10 @@ async function fetchData<T>(name: string, schema: z.ZodType<T>): Promise<T> {
     }
   }
 
-  const encRes = await fetch(`${BASE_URL}/${name}.json.enc`);
-  if (!encRes.ok) return schema.parse({});
-
+  const encrypted = await readBody(name, await fetch(`${BASE_URL}/${name}.json.enc`));
   const vault = await AESVault.import(dataKey);
-  const json = await FileCipher.from(vault).decrypt((await encRes.text()).trim());
+  const json = await FileCipher.from(vault).decrypt(encrypted.trim());
   return schema.parse(JSON.parse(json));
-}
-
-function recordToList<T>(
-  record: Record<string, Omit<T, "id">>,
-): (Omit<T, "id"> & { id: string })[] {
-  return Object.entries(record).map(([id, data]) => ({ id, ...data }));
-}
-
-function pickFromRecord<T>(
-  record: Record<string, Omit<T, "id">>,
-  id: string,
-): (Omit<T, "id"> & { id: string }) | undefined {
-  const entry = record[id];
-  return entry ? { id, ...entry } : undefined;
 }
 
 const STALE_TIME = 10 * 60 * 1000;
