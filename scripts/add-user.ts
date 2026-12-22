@@ -2,8 +2,9 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { AESVault, RSAKeyPair } from "@efficimo/cipher";
+import { AESVault, FileCipher, RSAKeyPair } from "@efficimo/cipher";
 import type { UserEntry } from "../src/user-vault";
+import { findEncryptedFiles, keyPaths } from "./lib/masterKey";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const rootDir = resolve(__dirname, "..");
@@ -138,10 +139,14 @@ async function verify() {
       password,
     );
     const vault = await pair.unwrapKey(entry.wrappedMasterKey);
-    console.log("Verification reussie.");
-    console.log(`  Master key : ${await vault.export()}`);
+    // Ouvrir la cle ne suffit pas : elle doit aussi lire les donnees publiees.
+    const file = FileCipher.from(vault);
+    for (const encFile of findEncryptedFiles(keyPaths(rootDir).dataDir)) {
+      await file.decrypt(readFileSync(encFile, "utf-8").trim());
+    }
+    console.log("Verification reussie : le mot de passe ouvre la cle, la cle ouvre les donnees.");
   } catch {
-    console.error("Echec : mot de passe incorrect.");
+    console.error("Echec : mot de passe incorrect, ou donnees chiffrees avec une autre cle.");
   }
 }
 

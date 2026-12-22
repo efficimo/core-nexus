@@ -1,4 +1,4 @@
-import { type ReactElement, type ReactNode, useState } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { cx } from "../utils/cx";
 import { Crt } from "./Crt";
 import {
@@ -12,9 +12,9 @@ import {
   ModalShell,
   ModalTitle,
   type ModalTone,
-  useOpenState,
 } from "./overlay/Modal";
 import { Frame } from "./primitives/Frame";
+import { useControlled } from "./useControlled";
 
 export type { ModalRole as DialogRole, ModalTone as DialogTone };
 export { MODAL_ROLES as DIALOG_ROLES, MODAL_TONES as DIALOG_TONES };
@@ -41,14 +41,14 @@ export type DialogProps = ModalProps & {
  */
 function DialogRoot({
   open,
-  defaultOpen,
+  defaultOpen = false,
   onOpenChange,
   radius,
   width = 120,
   className,
   ...modal
 }: DialogProps): ReactElement {
-  const [isOpen, setOpen] = useOpenState({ open, defaultOpen, onOpenChange });
+  const [isOpen, setOpen] = useControlled(open, defaultOpen, onOpenChange);
   return (
     <ModalShell
       {...modal}
@@ -76,16 +76,9 @@ function DialogPanel({
   onEntered: () => void;
   children: ReactNode;
 }): ReactElement {
-  // Mounted closed, then opened: the Crt plays its switch-on.
-  const [on, setOn] = useState(false);
   return (
-    <div
-      className="pointer-events-none absolute inset-0 flex items-center justify-center p-6"
-      ref={(el) => {
-        if (el && !on) requestAnimationFrame(() => setOn(true));
-      }}
-    >
-      <Crt open={on} radius={radius} onOpened={onEntered} className="pointer-events-auto">
+    <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
+      <Crt open appear radius={radius} onOpened={onEntered} className="pointer-events-auto">
         <Frame
           radius={radius}
           className={cx("flex max-h-[calc(100vh-48px)] flex-col", className)}

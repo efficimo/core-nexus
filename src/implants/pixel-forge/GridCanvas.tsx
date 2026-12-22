@@ -1,4 +1,4 @@
-import { cx, readToken } from "@core-nexus/ds";
+import { cx, PHOSPHORS, usePixelStyle } from "@core-nexus/ds";
 import {
   type KeyboardEvent,
   type PointerEvent,
@@ -6,6 +6,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { canEdit, type ForgeDoc, flatten, type LayerId } from "./core/doc";
 import type { Guide } from "./core/formats";
@@ -39,6 +40,22 @@ type Active = {
 /** Below this zoom, the grid lines and marks would cover the cells. */
 const DETAIL_ZOOM = 4;
 
+/** Calls back at each change of devicePixelRatio (page zoom, a window moved to another screen). */
+function onRatioChange(callback: () => void): () => void {
+  let query: MediaQueryList;
+  // A query matches one ratio: each change needs the query of the next one.
+  const watch = () => {
+    query = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+    query.addEventListener("change", changed, { once: true });
+  };
+  const changed = () => {
+    watch();
+    callback();
+  };
+  watch();
+  return () => query.removeEventListener("change", changed);
+}
+
 /**
  * The editing grid: a canvas drawn in nearest-neighbour, one colour per
  * cell, ink and paper only. Lit cells in paper; when drawing on the
@@ -64,16 +81,18 @@ export function GridCanvas({
   const [message, setMessage] = useState("");
   const { w, h } = doc.base;
   const locked = !canEdit(doc, layer);
+  const { ink, paper } = PHOSPHORS[usePixelStyle().phosphor];
+  const dpr = useSyncExternalStore(onRatioChange, () => window.devicePixelRatio || 1);
 
   useEffect(() => {
     const canvas = ref.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = Math.round(w * zoom * dpr);
-    canvas.height = Math.round(h * zoom * dpr);
-    const ink = readToken("--ink") || "#000";
-    const paper = readToken("--paper") || "#fff";
+    // Setting a size, even the same one, allocates the canvas again.
+    const width = Math.round(w * zoom * dpr);
+    const height = Math.round(h * zoom * dpr);
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
     // Cell edges on whole device pixels: no seam, no blur.
     const edge = (i: number) => Math.round(i * zoom * dpr);
     const cell = (x: number, y: number, inset = 0) => {
@@ -152,7 +171,7 @@ export function GridCanvas({
         edge(y + 1) - edge(y) - 2 * o,
       );
     }
-  }, [doc, layer, zoom, showGrid, guides, marked, focused, cursor, w, h]);
+  }, [doc, layer, zoom, showGrid, guides, marked, focused, cursor, w, h, ink, paper, dpr]);
 
   const cellAt = (e: PointerEvent<HTMLCanvasElement>): Point => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -256,8 +275,6 @@ export function GridCanvas({
           screen reader to pass them through. */}
       <canvas
         ref={ref}
-        width={w * zoom}
-        height={h * zoom}
         style={{ width: w * zoom, height: h * zoom }}
         className={cx(
           "block shrink-0 touch-none outline-none",

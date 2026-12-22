@@ -87,7 +87,7 @@ export function ConnectDialog({
     <Dialog open={open} onOpenChange={onOpenChange} width={150}>
       <Dialog.Title>Connect YouTrack</Dialog.Title>
       <Dialog.Body>
-        <form id="youtrack-connect" onSubmit={submit} className="flex flex-col gap-4">
+        <form id="youtrack-connect" noValidate onSubmit={submit} className="flex flex-col gap-4">
           <Tabs
             value={mode}
             onValueChange={(v) => {

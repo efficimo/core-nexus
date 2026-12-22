@@ -1,4 +1,3 @@
-import type { PixelCursorDef } from "../components/icons/grid";
 import { PHOSPHORS, type Phosphor } from "./phosphors";
 
 export { PHOSPHORS, type Phosphor };
@@ -249,67 +248,6 @@ export function scanlines(
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 0 0 / ${u(w)} ${u(h)} repeat`;
 }
 
-/* ── Cursors in the phosphor ──────────────────────────────────────────── */
-
-// The pixel cursors (assets/cursors/*.txt: `#` ink, `o` paper, `.`
-// transparent, after a `hotspot x y` line), compiled at build time into the
-// paths of their ink and of their paper (`?pixel-cursor`, vite.ts). The SVG
-// files next to them are drawn in white; another phosphor redraws them here.
-const CURSOR_GRIDS = import.meta.glob<PixelCursorDef>("../assets/cursors/*.txt", {
-  query: "?pixel-cursor",
-  import: "default",
-  eager: true,
-});
-
-function cursorSvg(
-  cursor: PixelCursorDef,
-  colors: { ink: string; paper: string },
-  scale: number,
-): string {
-  const { w, h } = cursor;
-  const layers = [
-    [cursor.ink, colors.ink],
-    [cursor.paper, colors.paper],
-  ] as const;
-  const paths = layers.map(([d, fill]) => `<path fill="${fill}" d="${d}"/>`);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w * scale}" height="${h * scale}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges">${paths.join("")}</svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-}
-
-/**
- * Sets the --cursor-* tokens to cursors drawn in the phosphor, through a
- * style element: `:root:not(.cursor-system)` outside forced colors, so the
- * system cursors (Storybook switch, forced colors) still win. White: the
- * rule is removed, the SVG files of tokens.css serve.
- */
-function applyCursors(colors: { ink: string; paper: string }): void {
-  if (typeof document === "undefined") return;
-  const id = "pixel-cursors";
-  let el = document.getElementById(id);
-  if (colors === PHOSPHORS.white) {
-    el?.remove();
-    return;
-  }
-  const decls: string[] = [];
-  for (const [path, cursor] of Object.entries(CURSOR_GRIDS)) {
-    const name = path
-      .split("/")
-      .pop()
-      ?.replace(/\.txt$/, "");
-    if (!name) continue;
-    const [x, y] = cursor.hotspot;
-    decls.push(
-      `--cursor-${name}: image-set(${cursorSvg(cursor, colors, 1)} 1x, ${cursorSvg(cursor, colors, 2)} 2x) ${x} ${y}, ${name};`,
-    );
-  }
-  if (!el) {
-    el = document.createElement("style");
-    el.id = id;
-    document.head.append(el);
-  }
-  el.textContent = `@media not (forced-colors: active) { :root:not(.cursor-system), :root:not(.cursor-system) [data-phosphor] { ${decls.join(" ")} } }`;
-}
-
 /** Lit cells of a hatch, in --px from the element's corner: the same lines as its tile. */
 export function hatchLit(type: HatchType, n: number, w: number): (x: number, y: number) => boolean {
   return HATCH_SHAPES[type](n, w).lit;
@@ -350,7 +288,8 @@ export function normalize(style: Partial<PixelStyle>): PixelStyle {
 
 /**
  * Sets the style variables on the root. Called once at application startup,
- * and on every setting change in Storybook.
+ * and on every setting change in Storybook. The cursors are set apart
+ * (applyCursors, cursors.ts): they read files, which this module must not.
  */
 export function applyPixelStyle(
   style: Partial<PixelStyle> = {},
@@ -367,9 +306,10 @@ export function applyPixelStyle(
   if (root !== document.documentElement) root.dataset.phosphor = custom ? "custom" : s.phosphor;
   st.setProperty("--ink", colors.ink);
   st.setProperty("--paper", colors.paper);
-  if (root === document.documentElement) applyCursors(colors);
   st.setProperty("--r", String(s.r));
-  for (const [k, v] of Object.entries(clipVars(s.r))) st.setProperty(k, v);
+  // --root-clip-out, --root-clip-in, --root-dots-stroke: what --clip-* and
+  // --dots-stroke start from, on the root (tokens.css) and on every frame.
+  for (const [k, v] of Object.entries(clipVars(s.r))) st.setProperty(`--root-${k.slice(2)}`, v);
   st.setProperty("--hatch-n", String(s.n));
   st.setProperty("--hatch-w", String(s.w));
   st.setProperty("--hatch", hatch(s.type, s.n, s.w, colors));
@@ -400,15 +340,24 @@ export function clipPath(r: number, inset = 0): string {
 
 /**
  * Variables of a frame of radius `r` (outer silhouette and inner one, inside
- * the stroke), to set in `style` or on the root.
+ * the stroke), to set in `style`.
  */
-export function clipVars(r: number): Record<FrameVar, string> {
-  return {
-    "--clip-out": clipPath(r, 0),
-    "--clip-in": clipPath(r, 1),
-    "--dots-stroke": dotsStroke(r),
-  };
+export function clipVars(r: number): Readonly<Record<FrameVar, string>> {
+  const k = clamp(r, PIXEL_LIMITS.r);
+  let vars = CLIP_VARS.get(k);
+  if (!vars) {
+    vars = {
+      "--clip-out": clipPath(k, 0),
+      "--clip-in": clipPath(k, 1),
+      "--dots-stroke": dotsStroke(k),
+    };
+    CLIP_VARS.set(k, vars);
+  }
+  return vars;
 }
+
+/** {@link clipVars} per radius: asked by every frame on every render, seven at most. */
+const CLIP_VARS = new Map<number, Readonly<Record<FrameVar, string>>>();
 
 /** The variables a frame of a given radius sets: its silhouettes and its dotted stroke. */
 export type FrameVar = "--clip-out" | "--clip-in" | "--dots-stroke";

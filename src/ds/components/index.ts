@@ -5,6 +5,7 @@ export {
   type ButtonSize,
   type ButtonVariant,
 } from "./Button";
+export { CopyButton } from "./CopyButton";
 export { Crt } from "./Crt";
 export {
   type CollectionKey,

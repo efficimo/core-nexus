@@ -28,7 +28,7 @@ type Props = TextareaHTMLAttributes<HTMLTextAreaElement> &
   };
 
 /**
- * Pixel multi-line field: the Input frame and states (focus inverts,
+ * Pixel multi-line field: the Input frame and states (focus: the caret,
  * disabled dotted with dithered text, read-only solid), placeholder in the
  * dither with an optional effect. The caret is the native one in the token
  * colour: the block caret of Input measures a single line.
@@ -47,7 +47,7 @@ export function Textarea({
   ...rest
 }: Props): ReactElement {
   const boxRef = useRef<HTMLDivElement>(null);
-  const a11y = useFieldControl(rest);
+  const a11y = useFieldControl({ ...rest, invalid });
 
   useShake(boxRef, shakeKey);
 
@@ -63,14 +63,7 @@ export function Textarea({
       )}
     >
       <span className="pfield">
-        <textarea
-          ref={ref}
-          rows={rows}
-          spellCheck={mono ? false : undefined}
-          {...rest}
-          {...a11y}
-          aria-invalid={invalid || a11y["aria-invalid"] ? true : undefined}
-        />
+        <textarea ref={ref} rows={rows} spellCheck={mono ? false : undefined} {...rest} {...a11y} />
         {rest.placeholder && (
           <Placeholder
             text={rest.placeholder}

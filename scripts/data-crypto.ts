@@ -1,7 +1,8 @@
-import { readFileSync, writeFileSync, existsSync, readdirSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { resolve, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { AESVault, FileCipher } from "@efficimo/cipher";
+import { findEncryptedFiles } from "./lib/masterKey";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const rootDir = resolve(__dirname, "..");
@@ -16,16 +17,6 @@ async function loadVault(): Promise<{ vault: AESVault; file: FileCipher }> {
   }
   const vault = await AESVault.import(readFileSync(dataKeyFile, "utf-8").trim());
   return { vault, file: FileCipher.from(vault) };
-}
-
-function findEncryptedFiles(dir: string): string[] {
-  const results: string[] = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = resolve(dir, entry.name);
-    if (entry.isDirectory()) results.push(...findEncryptedFiles(full));
-    else if (entry.name.endsWith(".json.enc")) results.push(full);
-  }
-  return results;
 }
 
 function toDecryptedPath(encFile: string): string {
@@ -89,6 +80,12 @@ async function encryptAll() {
 }
 
 async function verifyAll() {
+  // Un worktree neuf n'a ni la cle ni les donnees dechiffrees : rien a comparer.
+  if (!findEncryptedFiles(dataDir).some((f) => existsSync(toDecryptedPath(f)))) {
+    console.log("Aucune donnee dechiffree : rien a verifier.");
+    return;
+  }
+
   const { file } = await loadVault();
   const encFiles = findEncryptedFiles(dataDir);
   let ok = 0;

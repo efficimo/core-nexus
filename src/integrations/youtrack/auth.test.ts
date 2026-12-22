@@ -88,6 +88,24 @@ test("discovery: a given hubUrl wins; an instance that does not answer says so",
   );
 });
 
+test("discovery: Hub's address held to the rules of a typed one", async () => {
+  const discoverHub = (ringUrl: string) =>
+    discover({ youtrackUrl: "https://yt.example/youtrack", clientId: "c" }, (async () =>
+      Response.json({ ring: { url: ringUrl, serviceId: "s" } })) as typeof fetch);
+  assert.equal((await discoverHub("/hub/")).url, "https://yt.example/hub");
+  assert.equal((await discoverHub("https://hub.example/")).url, "https://hub.example");
+  assert.equal((await discoverHub("http://localhost:8080/hub")).url, "http://localhost:8080/hub");
+  for (const bad of [
+    "javascript:alert(1)//",
+    "http://hub.example",
+    "//u:p@hub.example",
+    "/hub?next=x",
+    "http://[",
+  ]) {
+    await assert.rejects(discoverHub(bad), /address for Hub that is refused/, bad);
+  }
+});
+
 test("token: a client that wants its secret is reported, the secret never sent", async () => {
   let body = "";
   const refuse = (async (_u: unknown, init?: RequestInit) => {

@@ -16,8 +16,8 @@ const GRIDS = readdirSync(DIR)
     return [f, r.grid];
   });
 
-test("nine navigation grids, 16 x 16", () => {
-  assert.equal(GRIDS.length, 9);
+test("ten navigation grids, 16 x 16", () => {
+  assert.equal(GRIDS.length, 10);
   for (const [name, g] of GRIDS) {
     assert.equal(g.w, 16, name);
     assert.equal(g.h, 16, name);

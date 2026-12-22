@@ -17,13 +17,21 @@
   --px: 4px;
 
   /* ── Stepped corners ───────────────────────────────────────────────────
-     --r = number of steps per corner (0 = right angle). src/styles/pixel.ts
-     computes --clip-out (silhouette) and --clip-in (inside, offset by one
-     --px) from --r and sets them on the root at startup. The values
-     below are only used before that computation: right angle. */
+     --r = number of steps per corner (0 = right angle). pixel.ts computes
+     --root-clip-out (silhouette) and --root-clip-in (inside, offset by one
+     --px) from --r and sets them on the root at startup; the fallbacks
+     below are only used before that computation: right angle. A frame
+     starts from the --root-* values, whatever the frame around it, and sets
+     its own --clip-* when it has a local radius. */
   --r: 2;
-  --clip-out: none;
-  --clip-in: inset(var(--px));
+  --clip-out: var(--root-clip-out, none);
+  --clip-in: var(--root-clip-in, inset(var(--px)));
+
+  /* ── Ground ────────────────────────────────────────────────────────────
+     The solid colour under what has no ground of its own (IconButton):
+     unset, --ink; --paper in an inverted zone (pinv, pframe-inv). The one
+     variable of a frame meant to be inherited. */
+  --ground: initial;
 
   /* ── Hatch — what is locked or disabled ───────────────────────
      One --paper line of --hatch-w pixels every --hatch-n pixels, on
@@ -51,13 +59,15 @@
     calc(var(--px) * 2);
   /* Disabled ("not now"): a dotted stroke, one --px lit, one --px off,
      along the stepped silhouette, each corner and half side phased from its
-     own corner (pixel.ts, dotsStroke: set with --clip-*, on the root and on
+     own corner (pixel.ts, dotsStroke: set like --clip-*, on the root and on
      every frame with a local radius), on a solid ink fill. The checker below
      is only the fallback before that computation; the label and glyphs in a 50 % screen-pixel dither, a
      1-bit grey. The hatch is kept for what is locked (a right, a condition). */
-  --dots-stroke:
-    repeating-conic-gradient(var(--paper) 0 25%, transparent 0 50%) 0 0 / calc(var(--px) * 2)
-    calc(var(--px) * 2);
+  --dots-stroke: var(
+    --root-dots-stroke,
+    repeating-conic-gradient(var(--paper) 0 25%, transparent 0 50%) 0 0 /
+    calc(var(--px) * 2) calc(var(--px) * 2)
+  );
   --dither-mask: repeating-conic-gradient(#000 0 25%, transparent 0 50%) 0 0 / 2px 2px;
   /* 25%: one --px lit out of four. */
   --dither-25:
@@ -94,7 +104,7 @@
   /* ── Motion ─────────────────────────────────────────────────────────────
      Time is counted in ticks, as space is counted in --px.
      - 1 tick = 50 ms. Every duration is a whole number of ticks
-       (src/styles/motion.ts holds the same value, TICK_MS, for scripts).
+       (motion.ts holds the same value, TICK_MS, for scripts).
      - Every animation advances in steps(): no easing, no in-between frame.
      - Every movement is a whole number of --px.
      - Opacity is 0 or 1 only: intermediate levels go through the dithers
@@ -140,8 +150,8 @@
   --rule-ticks: 3;
 
   /* ── Cursors ────────────────────────────────────────────────────────────
-     Pixel art, 16 x 16, drawn as text grids in src/assets/cursors/
-     (node src/assets/cursors/generate.mjs writes the 1x and 2x SVG files).
+     Pixel art, 16 x 16, drawn as text grids in src/ds/assets/cursors/
+     (node src/ds/assets/cursors/generate.mjs writes the 1x and 2x SVG files).
      Each token: the pixel image (the browser picks 1x or 2x), its hotspot,
      then the system cursor as fallback. A one-pixel paper outline keeps
      the dark cursors readable on ink. */
@@ -213,40 +223,9 @@
   --footer-h: 40px;
   --content-p: 24px;
 
-  /* ── Easing ───────────────────────────────────────────────────────────── */
-  --ease: cubic-bezier(0.4, 0, 0.2, 1);
-
-  /* ── TRANSITION — old tokens ─────────────────────────────────────────
-     Mapped onto the two colors so that screens not yet migrated already
-     render in black and white. To be removed at level 10, once no
-     component reads them anymore. */
-  --bg: var(--ink);
-  --surface: var(--ink);
-  --surface-2: var(--ink);
-  --surface-3: var(--ink);
-  --border: var(--paper);
-  --border-hi: var(--paper);
-  --text: var(--paper);
-  --text-dim: var(--paper);
-  --text-faint: var(--paper);
+  /* ── Links ────────────────────────────────────────────────────────────── */
   --accent: var(--paper);
   --accent-2: var(--paper);
-  --accent-glow: transparent;
-  --lime: var(--paper);
-  --lime-2: var(--paper);
-  --lime-dark: var(--paper);
-  --lime-dim: transparent;
-  --lime-glow: transparent;
-  --connected: var(--paper);
-  --con-dim: transparent;
-  --connected-glow: transparent;
-  --error: var(--paper);
-  --err-dim: transparent;
-  --warn: var(--paper);
-  --warn-dim: transparent;
-  --purple: var(--paper);
-  --purple-dim: transparent;
-  --grad: linear-gradient(var(--paper), var(--paper));
 
   /* --font-mono and --font-display are defined in the @theme block of
      global.css, which exposes them both as Tailwind utilities and as CSS

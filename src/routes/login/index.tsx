@@ -1,6 +1,7 @@
 import { DuckLoader } from "@core-nexus/components/brand/DuckLoader";
 import { PixelDuck } from "@core-nexus/components/brand/PixelDuck";
 import { TopBar } from "@core-nexus/components/layout/TopBar";
+import { isSignedIn, signIn, signOut } from "@core-nexus/data/session";
 import {
   Button,
   Field,
@@ -12,12 +13,14 @@ import {
   StatusDot,
   Tag,
 } from "@core-nexus/ds";
+import { unlockPayfit } from "@core-nexus/integrations/payfit";
+import { userIdOf } from "@core-nexus/integrations/session";
 import { unlockYouTrack } from "@core-nexus/integrations/youtrack";
-import { type UserEntry, unlockKeyPair } from "@core-nexus/user-vault";
-import { LocalStorage } from "@efficimo/storage";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { type RSAKeyPair, type UserEntry, unlockKeyPair } from "@core-nexus/user-vault";
+import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useState } from "react";
 import { z } from "zod";
+import { returnPath } from "../-returnTo";
 
 const userEntrySchema = z.object({
   kid: z.string(),
@@ -39,9 +42,17 @@ async function fetchLoginData(): Promise<{
   return { users };
 }
 
-const LOGIN_TAGS = [{ label: "Portail d'Authentification" }];
+const LOGIN_TAGS = [{ label: "Authentication portal" }];
 
 export const Route = createFileRoute("/login/")({
+  // The page that asked for the sign-in; anything but a path of the app is dropped.
+  validateSearch: (search: Record<string, unknown>): { redirect?: string } => {
+    const back = returnPath(search.redirect);
+    return back ? { redirect: back } : {};
+  },
+  beforeLoad: async () => {
+    if (await isSignedIn()) throw redirect({ to: "/", replace: true });
+  },
   loader: fetchLoginData,
   component: Login,
 });
@@ -69,7 +80,8 @@ const BOOT: LogLine[] = [
 
 function Login() {
   const { users } = Route.useLoaderData();
-  const navigate = useNavigate();
+  const { redirect: back } = Route.useSearch();
+  const router = useRouter();
 
   const clock = useClock();
 
@@ -81,18 +93,23 @@ function Login() {
   const [errors, setErrors] = useState(0);
   const [log, setLog] = useState<LogLine[]>(BOOT);
 
-  useEffect(() => {
-    if (LocalStorage.get("#core-nexus/data-key")) {
-      navigate({ to: "/" });
-    }
-  }, [navigate]);
+  /** The page asked for, or the dashboard; the sign-in leaves the history. */
+  const enter = () => {
+    const url = new URL(back ?? "/", window.location.origin);
+    void router.navigate({
+      to: url.pathname,
+      search: router.options.parseSearch(url.search),
+      hash: url.hash.slice(1),
+      replace: true,
+    });
+  };
 
-  const fail = (message: string) => {
+  const logError = (text: string) =>
+    setLog((l) => [...l, { id: `err-${l.length}`, text: ` ✕ ${text} `, tone: "inv" }]);
+  /** The credentials are wrong: the fields say so too. */
+  const deny = (message: string) => {
     setErrors((n) => n + 1);
-    setLog((l) => [
-      ...l,
-      { id: `err-${l.length}`, text: ` ✕ ACCESS DENIED — ${message} `, tone: "inv" },
-    ]);
+    logError(`ACCESS DENIED — ${message}`);
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -111,17 +128,33 @@ function Login() {
     try {
       const userEntry = users[email];
       if (!userEntry) {
-        fail("unknown email");
+        deny("unknown email");
         return;
       }
 
-      const pair = await unlockKeyPair(userEntry as UserEntry, password);
+      let pair: RSAKeyPair;
+      try {
+        pair = await unlockKeyPair(userEntry as UserEntry, password);
+      } catch (e) {
+        // What WebCrypto throws when the password does not decrypt the private key.
+        if (!(e instanceof DOMException && e.name === "OperationError")) throw e;
+        deny("incorrect password");
+        return;
+      }
       const vault = await pair.unwrapKey(userEntry.wrappedMasterKey);
-      // The YouTrack connection's key, opened by the same RSA key; a failure
-      // there never blocks the sign-in (the Directives page offers to reconnect).
-      await unlockYouTrack(userEntry.kid, pair).catch(() => undefined);
-      LocalStorage.set("#core-nexus/user-email", email);
-      LocalStorage.set("#core-nexus/data-key", await vault.export());
+      const userId = await userIdOf(userEntry.publicKey);
+      try {
+        await signIn(email, vault);
+      } catch {
+        signOut();
+        logError("SIGN-IN FAILED — the browser refused to store the session (storage full or off)");
+        return;
+      }
+      // The YouTrack and worker connections' keys, opened by the same RSA key;
+      // a failure there never blocks the sign-in (Directives and Cycles offer
+      // to sign in again).
+      await unlockYouTrack(userId, pair).catch(() => undefined);
+      await unlockPayfit(userId, pair).catch(() => undefined);
 
       setSuccess(true);
       setLog((l) => [
@@ -134,9 +167,10 @@ function Login() {
         },
         { id: "next", text: "  · loading terminal…", tone: "dim" },
       ]);
-      setTimeout(() => navigate({ to: "/" }), 1200);
-    } catch {
-      fail("incorrect password");
+      setTimeout(enter, 1200);
+    } catch (e) {
+      // WebCrypto's errors often carry a name and no message.
+      logError(`SIGN-IN FAILED — ${e instanceof Error ? e.message || e.name : String(e)}`);
     }
   };
 

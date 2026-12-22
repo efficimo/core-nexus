@@ -16,8 +16,8 @@ import {
   type ModalProps,
   ModalShell,
   ModalTitle,
-  useOpenState,
 } from "./overlay/Modal";
+import { useControlled } from "./useControlled";
 
 export const DRAWER_SIDES = ["right", "left", "bottom"] as const;
 export type DrawerSide = (typeof DRAWER_SIDES)[number];
@@ -58,7 +58,7 @@ function slideFrames(dist: number, ticks: number, side: DrawerSide, inward: bool
  */
 function DrawerRoot({
   open,
-  defaultOpen,
+  defaultOpen = false,
   onOpenChange,
   side = "right",
   size,
@@ -66,7 +66,7 @@ function DrawerRoot({
   className,
   ...modal
 }: DrawerProps): ReactElement {
-  const [isOpen, setOpen] = useOpenState({ open, defaultOpen, onOpenChange });
+  const [isOpen, setOpen] = useControlled(open, defaultOpen, onOpenChange);
   const panelRef = useRef<HTMLDivElement>(null);
   const extent = size ?? (side === "bottom" ? 60 : 96);
 
@@ -74,7 +74,7 @@ function DrawerRoot({
     const panel = panelRef.current;
     if (!panel || reducedMotion()) return;
     const dist = side === "bottom" ? panel.offsetHeight : panel.offsetWidth;
-    const backdrop = dialog.firstElementChild as HTMLElement | null;
+    const backdrop = dialog.querySelector<HTMLElement>(":scope > [data-backdrop]");
     const slide = panel.animate(slideFrames(dist, ticks, side, false), {
       duration: ticks * TICK_MS,
       fill: "forwards",

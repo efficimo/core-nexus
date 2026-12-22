@@ -8,7 +8,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Pixel cursors, 16 x 16, from the text grids of `src/assets/cursors/` (`node src/assets/cursors/generate.mjs`). Hover a zone to try one; the toolbar switch "Cursor" compares with the system set.',
+          'Pixel cursors, 16 x 16, from the text grids of `src/ds/assets/cursors/` (`node src/ds/assets/cursors/generate.mjs`). Hover a zone to try one; the toolbar switch "Cursor" compares with the system set.',
       },
     },
   },

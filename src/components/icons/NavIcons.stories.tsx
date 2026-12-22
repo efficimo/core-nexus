@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   ArchitectesIcon,
   CoreNexusIcon,
+  CyclesIcon,
   DashboardIcon,
   DashboardIconA,
   DashboardIconB,
@@ -17,7 +18,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "The nine navigation icons of Core Nexus, 16 x 16 grids in src/components/icons/nav/*.txt (the Pixel Forge format), drawn by the DS's PixelIcon: at 16 px as in the sidebar, at ×2 (the default, empty states) and ×4, on ink and on paper.",
+          "The ten navigation icons of Core Nexus, 16 x 16 grids in src/components/icons/nav/*.txt (the Pixel Forge format), drawn by the DS's PixelIcon: at 16 px as in the sidebar, at ×2 (the default, empty states) and ×4, on ink and on paper.",
       },
     },
   },
@@ -34,6 +35,7 @@ const NAV = [
   ["Implants", ImplantsIcon],
   ["Sigils", SigilsIcon],
   ["Directives", DirectivesIcon],
+  ["Cycles", CyclesIcon],
   ["Core Nexus", CoreNexusIcon],
 ] as const;
 

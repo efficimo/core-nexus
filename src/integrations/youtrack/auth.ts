@@ -1,4 +1,4 @@
-import type { InstanceConfig } from "./config";
+import { type InstanceConfig, instanceUrlSchema } from "./config";
 import { frontendConfigSchema, type TokenResponse, tokenResponseSchema } from "./schemas";
 
 /**
@@ -74,8 +74,24 @@ export async function discover(config: InstanceConfig, fetchFn: Fetch = fetch): 
     );
   }
   const { ring } = parsed.data;
-  const hub = config.hubUrl ?? new URL(ring.url, `${config.youtrackUrl}/`).href.replace(/\/+$/, "");
-  return { url: hub, scope: ring.serviceId };
+  return { url: config.hubUrl ?? hubAddress(ring.url, config), scope: ring.serviceId };
+}
+
+/**
+ * Hub's address as the instance gives it, relative ("/hub") or absolute, held
+ * to the rules of the one a user types: the page goes there, then sends it
+ * the authorization code and the refresh token.
+ */
+function hubAddress(ringUrl: string, { youtrackUrl }: InstanceConfig): string {
+  const base = `${youtrackUrl}/`;
+  const url = instanceUrlSchema.safeParse(
+    URL.canParse(ringUrl, base) ? new URL(ringUrl, base).href : ringUrl,
+  );
+  if (!url.success) {
+    const why = url.error.issues.map((i) => i.message).join(" ");
+    throw new InstanceError(`${youtrackUrl} gives an address for Hub that is refused: ${why}`);
+  }
+  return url.data;
 }
 
 function originOf(): string {
@@ -134,6 +150,9 @@ export class TokenError extends Error {
   }
 }
 
+/** A refresh holds a lock the other tabs wait for: Hub not answering must not keep it. */
+const TOKEN_TIMEOUT_MS = 30_000;
+
 async function tokenRequest(
   hub: Hub,
   body: Record<string, string>,
@@ -143,6 +162,7 @@ async function tokenRequest(
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
     body: new URLSearchParams(body),
+    signal: AbortSignal.timeout(TOKEN_TIMEOUT_MS),
   });
   if (!res.ok) {
     const detail = await res.json().catch(() => ({}));
@@ -159,7 +179,9 @@ async function tokenRequest(
       res.status === 400 || res.status === 401,
     );
   }
-  return tokenResponseSchema.parse(await res.json());
+  const parsed = tokenResponseSchema.safeParse(await res.json().catch(() => null));
+  if (!parsed.success) throw new TokenError("Hub's answer holds no token.", false);
+  return parsed.data;
 }
 
 export function exchangeCode(

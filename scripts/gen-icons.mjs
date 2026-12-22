@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * Generates the favicon and the SPA / PWA icons from the pixel grids
- * (scripts/icons/duck-80.txt, the 46 x 46 duck anchored at (17, 17), and
- * duck-24.txt, redrawn by hand for small sizes; copies of the logo sources).
+ * of Pixel Forge (src/implants/pixel-forge/templates: duck-80.txt, the 46 x 46
+ * duck anchored at (17, 17), and duck-24.txt, redrawn by hand for small sizes;
+ * copies of the logo sources), which the logo and the forge read too.
  *
  * One set per phosphor (src/ds/styles/phosphors.ts): white at the root of
  * public/ (the default), the others under public/icons/<phosphor>/, with
@@ -11,7 +12,9 @@
  *
  * Strict pixel art: paper on ink, no anti-aliasing. Every size is the grid
  * scaled by the largest whole factor that fits (nearest neighbour), centred
- * on a solid black square. Nothing is resized with interpolation.
+ * on ink: a rounded tile with a transparent margin for the installed app
+ * (pwa-*.png), a solid square where the system cuts the shape itself
+ * (apple-touch, maskable). Nothing is resized with interpolation.
  *
  *   node scripts/gen-icons.mjs        → writes public/
  *
@@ -26,10 +29,11 @@ import { PHOSPHORS } from "../src/ds/styles/phosphors.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(HERE, "..", "public");
+const GRIDS = join(HERE, "..", "src", "implants", "pixel-forge", "templates");
 
 /** A grid of booleans, cropped to its lit cells. */
 function readGrid(file) {
-  const rows = readFileSync(join(HERE, "icons", file), "utf8")
+  const rows = readFileSync(join(GRIDS, file), "utf8")
     .split("\n")
     .filter((l) => l.trim());
   const lit = [];
@@ -143,6 +147,33 @@ function raster(grid, size, k, colors) {
   return px;
 }
 
+/** The app tile: its side in the icon, and its corner radius in the tile. */
+const TILE = 7 / 8;
+const TILE_RADIUS = 0.22;
+
+/**
+ * RGBA pixels of the app icon: `raster` cut to a centred rounded tile,
+ * transparent around. The corners are stepped in cells of the drawing (k
+ * pixels), and the tile counts an even number of them, like the grid.
+ */
+function rasterTile(grid, size, k, colors) {
+  const px = raster(grid, size, k, colors);
+  const n = 2 * Math.floor((size * TILE) / k / 2);
+  const r = Math.round(n * TILE_RADIUS);
+  const o = (size - n * k) / 2;
+  // How far the centre of cell `c` goes into a corner's square, on one axis.
+  const into = (c) => Math.max(r - (c + 0.5), c + 0.5 - (n - r), 0);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const cx = Math.floor((x - o) / k);
+      const cy = Math.floor((y - o) / k);
+      const inside = cx >= 0 && cy >= 0 && cx < n && cy < n && Math.hypot(into(cx), into(cy)) <= r;
+      if (!inside) px.writeUInt32BE(0, (y * size + x) * 4);
+    }
+  }
+  return px;
+}
+
 const CRC = new Int32Array(256).map((_, n) => {
   let c = n;
   for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
@@ -189,7 +220,7 @@ function rasterTab(grid, size, k, colors) {
   return px;
 }
 
-/** RGBA PNG, with its alpha: the tab icon, without a square. */
+/** RGBA PNG, with its alpha: the tab icon and the app tile. */
 function pngAlpha(rgba, size) {
   const raw = Buffer.alloc(size * (size * 4 + 1));
   for (let y = 0; y < size; y++) rgba.copy(raw, y * (size * 4 + 1) + 1, y * size * 4, (y + 1) * size * 4);
@@ -287,6 +318,12 @@ function tabIcon(grid, size, opts, colors) {
   return { size, k, data: pngAlpha(rasterTab(grid, size, k, colors), size) };
 }
 
+/** The app icon: `grid` on a rounded tile, transparent around. */
+function tileIcon(grid, size, opts, colors) {
+  const k = factor(grid, size, opts);
+  return { size, k, data: pngAlpha(rasterTile(grid, size, k, colors), size) };
+}
+
 /** One opaque PNG: `grid` at the largest whole factor that fits. */
 function icon(grid, size, opts, colors) {
   const k = factor(grid, size, opts);
@@ -301,9 +338,10 @@ function write(phosphor, colors) {
   const dir = phosphor === "white" ? PUBLIC : join(PUBLIC, "icons", phosphor);
   mkdirSync(dir, { recursive: true });
   const outputs = {
-    "pwa-64x64.png": icon(DUCK, 64, { margin: 2 }, colors),
-    "pwa-192x192.png": icon(DUCK, 192, { margin: 4 }, colors),
-    "pwa-512x512.png": icon(DUCK, 512, { margin: 4 }, colors),
+    // The margins leave the duck 72 to 82 % of the tile, by the whole factor.
+    "pwa-64x64.png": tileIcon(DUCK, 64, { margin: 8 }, colors),
+    "pwa-192x192.png": tileIcon(DUCK, 192, { margin: 24 }, colors),
+    "pwa-512x512.png": tileIcon(DUCK, 512, { margin: 80 }, colors),
     "apple-touch-icon-180x180.png": icon(DUCK, 180, { margin: 16 }, colors),
     // Safe zone: the centred circle of 80 % of the size.
     "maskable-icon-512x512.png": icon(DUCK, 512, { safe: 512 * 0.8 }, colors),

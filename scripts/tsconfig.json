@@ -12,5 +12,5 @@
     "noUnusedParameters": true,
     "noUncheckedIndexedAccess": true
   },
-  "include": ["./**/*.ts", "../src/crypto.ts"]
+  "include": ["./**/*.ts"]
 }

@@ -2,14 +2,16 @@ import { Button, Field, Frame, Panel, Rule, Stepper, Tabs, Tag, ToggleGroup } fr
 import { type DragEvent, type ReactElement, useEffect, useMemo, useState } from "react";
 import { avatarReport, isAvatar } from "./core/avatar";
 import { clearLayer, flatten, type LayerId } from "./core/doc";
-import { FORMATS, type FormatId, formatForSize } from "./core/formats";
-import { GRID_LIMITS, litCount } from "./core/grid";
+import { FORMATS, type FormatId, formatForSize, type Guide } from "./core/formats";
+import { GRID_LIMITS, litCount, type Point } from "./core/grid";
 import { canRedo, canUndo } from "./core/history";
+import { ZOOM } from "./core/state";
 import { TOOLS, type Tool } from "./core/tools";
+import { readGrid } from "./core/txt";
 import { GridCanvas } from "./GridCanvas";
-import { ControlBar, ExportTab, type Imported, ImportTab, readGrid } from "./panels";
+import { ControlBar, ExportTab, ImportTab } from "./panels";
 import { TEMPLATES, templateStart } from "./templates";
-import { useForge, ZOOM } from "./useForge";
+import { useForge } from "./useForge";
 import { useGridZoom } from "./useGridZoom";
 
 /** The tabs of the side panel, in this order; all stay mounted, so none loses its state. */
@@ -20,6 +22,10 @@ const FORGE_TABS = [
   { id: "export", label: "Export" },
 ] as const;
 type ForgeTab = (typeof FORGE_TABS)[number]["id"];
+
+/** One empty list each: a new one per render would redraw the canvas each time. */
+const NO_GUIDES: readonly Guide[] = [];
+const NO_POINTS: readonly Point[] = [];
 
 const LAYERS: readonly { value: LayerId; label: string }[] = [
   { value: "base", label: "Base" },
@@ -41,8 +47,8 @@ function typing(target: EventTarget | null): boolean {
  * draft in localStorage, the files by download.
  */
 export default function PixelForge(): ReactElement {
-  const { state, doc, dispatch, format } = useForge();
-  const { tool, layer, mirror, zoom, showGrid, showGuides, history, name } = state;
+  const { state, doc, layer, name, dispatch, format } = useForge();
+  const { tool, mirror, zoom, showGrid, showGuides, history } = state;
   const { w, h } = doc.base;
   const flat = useMemo(() => flatten(doc), [doc]);
   // What Clear would leave: the active layer emptied (the same doc when there
@@ -50,7 +56,7 @@ export default function PixelForge(): ReactElement {
   const cleared = useMemo(() => clearLayer(doc, layer), [doc, layer]);
   const lit = useMemo(() => litCount(flat), [flat]);
   const report = useMemo(() => (isAvatar(flat) ? avatarReport(flat) : null), [flat]);
-  const outside = report?.outside ?? [];
+  const outside = report?.outside ?? NO_POINTS;
   const [importError, setImportError] = useState({ error: "", attempts: 0 });
   const [dropping, setDropping] = useState(false);
   const [tab, setTab] = useState<ForgeTab>("tools");
@@ -86,8 +92,17 @@ export default function PixelForge(): ReactElement {
     return () => window.removeEventListener("keydown", onKey);
   }, [dispatch, mirror, showGrid, zoom, zoomTo]);
 
-  const onImport = ({ grid, name: n }: Imported) => {
-    setImportError({ error: "", attempts: 0 });
+  // The one place of an import error: the Import tab, opened to show it.
+  const refuse = (error: string) => {
+    setImportError((s) => ({ error, attempts: s.attempts + 1 }));
+    setTab("import");
+  };
+
+  const load = (text: string, n: string, from = "") => {
+    const r = readGrid(text);
+    if (!r.ok) return refuse(from + r.error);
+    const { grid } = r;
+    setImportError((s) => ({ ...s, error: "" }));
     dispatch({
       type: "start",
       start: {
@@ -103,15 +118,22 @@ export default function PixelForge(): ReactElement {
     });
   };
 
-  const onDrop = async (e: DragEvent<HTMLDivElement>) => {
+  const loadFile = async (f: File) => {
+    let text: string;
+    try {
+      text = await f.text();
+    } catch {
+      // A folder, or a file removed since.
+      return refuse(`${f.name}: this file cannot be read.`);
+    }
+    load(text, f.name.replace(/\.(txt|json)$/i, ""), `${f.name}: `);
+  };
+
+  const onDrop = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setDropping(false);
     const f = e.dataTransfer.files[0];
-    if (!f) return;
-    const r = readGrid(await f.text());
-    if ("error" in r)
-      setImportError((s) => ({ error: `${f.name}: ${r.error}`, attempts: s.attempts + 1 }));
-    else onImport({ grid: r.grid, name: f.name.replace(/\.(txt|json)$/i, "") });
+    if (f) loadFile(f);
   };
 
   const setFormat = (id: FormatId) => {
@@ -185,7 +207,7 @@ export default function PixelForge(): ReactElement {
                     mirror={mirror}
                     zoom={zoom}
                     showGrid={showGrid}
-                    guides={showGuides ? format.guides : []}
+                    guides={showGuides ? format.guides : NO_GUIDES}
                     marked={outside}
                     onDraw={(next, step) => dispatch({ type: "draw", doc: next, step })}
                   />
@@ -368,7 +390,8 @@ export default function PixelForge(): ReactElement {
             </Tabs.Panel>
             <Tabs.Panel className="overflow-y-auto" value="import">
               <ImportTab
-                onImport={onImport}
+                onLoad={load}
+                onFile={loadFile}
                 error={importError.error}
                 attempts={importError.attempts}
               />

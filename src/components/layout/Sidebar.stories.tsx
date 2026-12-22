@@ -8,9 +8,10 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import type { ReactElement } from "react";
+import { SECTIONS } from "./nav";
 import { Sidebar } from "./Sidebar";
 
-const PATHS = ["/", "/architects", "/sparks", "/implants", "/sigils"] as const;
+const PATHS = SECTIONS.map((s) => s.to);
 
 // A memory router holding the app's top-level paths: the real <Link>s, with
 // the aria-current the router sets on the current one.

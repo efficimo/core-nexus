@@ -1,6 +1,7 @@
 import { DuckLoader } from "@core-nexus/components/brand/DuckLoader";
-import { Button, Loader, Tag } from "@core-nexus/ds";
-import type { ErrorComponentProps } from "@tanstack/react-router";
+import { Button, EmptyState, Loader, Tag } from "@core-nexus/ds";
+import { useQueryErrorResetBoundary } from "@tanstack/react-query";
+import { type ErrorComponentProps, Link, useRouter } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
 /**
@@ -8,7 +9,7 @@ import type { ReactElement } from "react";
  *
  * Pages consume their data with `useSuspenseQuery` behind a route
  * `loader`: they never see a pending or error state themselves, the router
- * renders these two components in place of the `Outlet`. Wiring them once
+ * renders these components in place of the `Outlet`. Wiring them once
  * on the router applies them to every route, present and future.
  */
 
@@ -24,7 +25,14 @@ export function RoutePending(): ReactElement {
   );
 }
 
-export function RouteError({ error, reset }: ErrorComponentProps): ReactElement {
+/** `reset` alone would show the same error: the router keeps the failed load. */
+export function RouteError({ error }: ErrorComponentProps): ReactElement {
+  const router = useRouter();
+  const queries = useQueryErrorResetBoundary();
+  const retry = () => {
+    queries.reset();
+    void router.invalidate();
+  };
   return (
     <div className={WRAP}>
       <DuckLoader variant="glitch" label="Error" />
@@ -32,7 +40,22 @@ export function RouteError({ error, reset }: ErrorComponentProps): ReactElement 
       {/* The raw message helps with diagnosis: the errors expected here are
           decryption or schema failures, not sensitive data. */}
       <span className="max-w-[32rem] text-center text-[16px]">{error.message}</span>
-      <Button onClick={reset}>Retry</Button>
+      <Button onClick={retry}>Retry</Button>
+    </div>
+  );
+}
+
+/** An address no route has, or an entry the data does not hold. */
+export function RouteNotFound(): ReactElement {
+  return (
+    <div className={WRAP}>
+      <EmptyState label="Nothing at this address." />
+      <Link
+        to="/"
+        className="pinv-interactive px-4 py-2 text-[18px] leading-none uppercase no-underline text-paper outline-none"
+      >
+        Back to the dashboard
+      </Link>
     </div>
   );
 }

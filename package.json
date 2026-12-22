@@ -17,13 +17,11 @@
     "data:verify": "tsx scripts/data-crypto.ts verify",
     "key:init": "tsx scripts/rotate-key.ts init",
     "key:rotate": "tsx scripts/rotate-key.ts rotate",
-    "key:publish": "tsx scripts/rotate-key.ts publish",
-    "key:clean": "tsx scripts/rotate-key.ts clean",
     "install-hooks": "bash scripts/install-hooks.sh",
     "generate-pwa-assets": "pwa-assets-generator",
     "storybook": "storybook dev -p 6006 --no-open",
     "build-storybook": "storybook build",
-    "test": "tsx --test 'src/**/*.test.ts'",
+    "test": "tsx --test 'src/**/*.test.ts' 'scripts/**/*.test.ts'",
     "forge:parity": "tsx scripts/pixel-forge-parity.ts"
   },
   "dependencies": {
