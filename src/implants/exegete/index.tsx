@@ -15,6 +15,8 @@ function ValidityTag({ v }: { v: Validity }): ReactElement {
       return <Tag status="warn">Not valid for {humanDuration(v.in)}</Tag>;
     case "no-exp":
       return <Tag variant="outline">No expiry (exp)</Tag>;
+    case "out-of-range":
+      return <Tag status="warn">{v.claim} is out of the range of dates</Tag>;
   }
 }
 

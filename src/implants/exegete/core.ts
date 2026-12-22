@@ -26,7 +26,9 @@ export type Validity =
   | { state: "valid"; expiresIn?: number }
   | { state: "expired"; since: number }
   | { state: "not-yet"; in: number }
-  | { state: "no-exp" };
+  | { state: "no-exp" }
+  /** An exp or a nbf no Date can hold (beyond the year 275760). */
+  | { state: "out-of-range"; claim: "nbf" | "exp" };
 
 type Segment = { value: unknown; text: string; duplicates: string[] };
 
@@ -74,12 +76,15 @@ export function decodeJwt(input: string): Result<Jwt> {
 
 const TIME_LABEL = { iat: "Issued at", nbf: "Not before", exp: "Expires" } as const;
 
-/** The registered time claims present in the payload, as dates (NumericDate: seconds). */
+/**
+ * The registered time claims present in the payload, as dates (NumericDate:
+ * seconds). A number out of the range of dates gives an invalid Date.
+ */
 export function timeClaims(payload: unknown): TimeClaim[] {
   if (!payload || typeof payload !== "object") return [];
   const p = payload as Record<string, unknown>;
   return (["iat", "nbf", "exp"] as const)
-    .filter((c) => typeof p[c] === "number" && Number.isFinite(p[c]))
+    .filter((c) => typeof p[c] === "number")
     .map((c) => ({ claim: c, label: TIME_LABEL[c], date: new Date((p[c] as number) * 1000) }));
 }
 
@@ -88,6 +93,8 @@ export function validity(payload: unknown, now: number): Validity {
   const claims = timeClaims(payload);
   const nbf = claims.find((c) => c.claim === "nbf")?.date.getTime();
   const exp = claims.find((c) => c.claim === "exp")?.date.getTime();
+  if (Number.isNaN(nbf)) return { state: "out-of-range", claim: "nbf" };
+  if (Number.isNaN(exp)) return { state: "out-of-range", claim: "exp" };
   if (nbf !== undefined && now < nbf) return { state: "not-yet", in: nbf - now };
   if (exp === undefined) return { state: "no-exp" };
   if (now >= exp) return { state: "expired", since: now - exp };

@@ -75,6 +75,15 @@ describe("time claims", () => {
     assert.deepEqual(validity({}, 0), { state: "no-exp" });
   });
 
+  test("a claim out of the range of dates is said so, not current", () => {
+    assert.deepEqual(validity({ exp: 1e300 }, 0), { state: "out-of-range", claim: "exp" });
+    assert.deepEqual(validity(JSON.parse('{"exp":1e400}'), 0), {
+      state: "out-of-range",
+      claim: "exp",
+    });
+    assert.deepEqual(validity({ nbf: 1e300, exp: 10 }, 0), { state: "out-of-range", claim: "nbf" });
+  });
+
   test("durations read in two units", () => {
     assert.equal(humanDuration(3 * 86_400_000 + 4 * 3_600_000 + 5000), "3 d 4 h");
     assert.equal(humanDuration(2 * 3_600_000 + 30_000), "2 h");
