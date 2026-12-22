@@ -1141,6 +1141,16 @@
   animation-play-state: paused;
 }
 
+/* Off screen (pauseOffscreen, motion.ts): the endless animations of the
+   element and of everything inside it wait, pseudo-elements included. Last of
+   the running patterns: it weighs as much as their `animation` shorthands,
+   which set the play state back to running. */
+:is([data-offscreen], [data-offscreen] *),
+:is([data-offscreen], [data-offscreen] *)::before,
+:is([data-offscreen], [data-offscreen] *)::after {
+  animation-play-state: paused;
+}
+
 /* The one reduced-motion rule of the design system: every decorative
    animation stops on its resting frame (a blinking indicator stays lit).
    The block caret keeps blinking: it is a marker. Scripts ask
