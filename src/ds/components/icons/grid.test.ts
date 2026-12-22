@@ -78,6 +78,12 @@ test("a header line counts only before the rows", () => {
   });
 });
 
+test("a stray word or a first row of paper is a row, not a header", () => {
+  assert.deepEqual(gridText("hello\n"), { rows: ["hello"], header: {} });
+  const { grid } = parseCursor("hotspot 0 1\nooo\no#o\n");
+  assert.deepEqual(toRows(grid), ["ooo", "o#o"]);
+});
+
 test("text, grid and text again: the same rows, three values", () => {
   const rows = ["#o.", ".#o"];
   const g = fromRows(rows);

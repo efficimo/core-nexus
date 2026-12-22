@@ -26,7 +26,12 @@ export type TxtResult = { ok: true; grid: Grid } | { ok: false; error: string };
  */
 export function parseTxt(text: string): TxtResult {
   const r = parseGrid(text);
-  return r.ok ? { ok: true, grid: r.grid } : r;
+  if (!r.ok) return r;
+  const [word] = Object.keys(r.header);
+  if (word !== undefined) {
+    return { ok: false, error: `The line “${word}” is for a cursor; only rows are allowed.` };
+  }
+  return { ok: true, grid: r.grid };
 }
 
 /** The `.txt` of a grid, as the logo sources store it: a line feed after every row. */

@@ -131,8 +131,9 @@ export function rowsIssues(rows: readonly string[], { paper = false }: RowsOptio
  * A `.txt` grid split into its lines: empty lines, and spaces or a CR at the
  * ends of a line, are ignored. Two kinds of line may come before the rows,
  * for the files that need them: a comment, `#` and a space, and a header, a
- * word and its values (`hotspot 7 7`, `size 9 9`). A plain icon has
- * neither, so Pixel Forge opens it as it is.
+ * known word and its values (`hotspot 7 7`). Any other line is a row, so a
+ * stray word or a first row of paper (`ooo`) is never taken for a header. A
+ * plain icon has neither, so Pixel Forge opens it as it is.
  */
 export type GridText = {
   readonly rows: readonly string[];
@@ -140,7 +141,7 @@ export type GridText = {
   readonly header: Readonly<Record<string, readonly string[]>>;
 };
 
-const HEADER = /^([a-z][\w-]*)((?:\s+\S+)*)$/;
+const HEADER = /^(hotspot)((?:\s+\S+)*)$/;
 
 export function gridText(text: string): GridText {
   const rows: string[] = [];

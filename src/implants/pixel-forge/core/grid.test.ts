@@ -79,6 +79,7 @@ describe(".txt", () => {
     assert.match(error("{"), /not valid JSON/);
     assert.match(error('{"rows":[1]}'), /no rows/);
     assert.match(error("hello"), /only “#” and “.”/);
+    assert.match(error("hotspot 0 0\n#.\n.#\n"), /for a cursor/);
   });
 
   test("the stored JSON icon round-trips", () => {
