@@ -6,7 +6,4 @@ declare module "@efficimo/storage" {
     "#core-nexus/data-key": true;
     "#core-nexus/phosphor": true;
   }
-  interface DefaultSessionStorageKeys {
-    "#core-nexus/authenticated": true;
-  }
 }
