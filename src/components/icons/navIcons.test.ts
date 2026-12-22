@@ -7,17 +7,22 @@ import { type Grid, parseGrid, toRows } from "../../ds/components/icons/grid";
 
 // The grids navIcons.tsx imports (nav/*.txt, compiled by `?pixel`): read from
 // disk, Vite's imports do not run under node:test.
-const DIR = join(import.meta.dirname, "nav");
-const GRIDS = readdirSync(DIR)
-  .filter((f) => f.endsWith(".txt"))
-  .map((f): [string, Grid] => {
-    const r = parseGrid(readFileSync(join(DIR, f), "utf8"));
-    if (!r.ok) throw new Error(`${f}: ${r.error}`);
-    return [f, r.grid];
-  });
+const gridsOf = (folder: string) => {
+  const dir = join(import.meta.dirname, folder);
+  return readdirSync(dir)
+    .filter((f) => f.endsWith(".txt"))
+    .map((f): [string, Grid] => {
+      const r = parseGrid(readFileSync(join(dir, f), "utf8"));
+      if (!r.ok) throw new Error(`${f}: ${r.error}`);
+      return [f, r.grid];
+    });
+};
+const NAV = gridsOf("nav");
+// The app's action icons (actionIcons.ts), under the same rules.
+const GRIDS = [...NAV, ...gridsOf("actions")];
 
-test("ten navigation grids, 16 x 16", () => {
-  assert.equal(GRIDS.length, 10);
+test("ten navigation grids, every grid 16 x 16", () => {
+  assert.equal(NAV.length, 10);
   for (const [name, g] of GRIDS) {
     assert.equal(g.w, 16, name);
     assert.equal(g.h, 16, name);

@@ -290,7 +290,7 @@ export function MonthCalendar({
   return (
     <section
       ref={scroller}
-      className="relative h-[calc(100vh-260px)] min-h-[320px] overflow-y-auto [overflow-anchor:none]"
+      className="relative h-[calc(100vh-224px)] min-h-[320px] overflow-y-auto [overflow-anchor:none]"
       // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region takes the focus, so it scrolls by keyboard too.
       tabIndex={0}
       aria-label="Absences by month"
