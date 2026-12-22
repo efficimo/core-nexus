@@ -2,8 +2,8 @@ import { Button, Field, Frame, Panel, Rule, Stepper, Tabs, Tag, ToggleGroup } fr
 import { type DragEvent, type ReactElement, useEffect, useMemo, useState } from "react";
 import { avatarReport, isAvatar } from "./core/avatar";
 import { clearLayer, flatten, type LayerId } from "./core/doc";
-import { FORMATS, type FormatId, formatForSize } from "./core/formats";
-import { GRID_LIMITS, litCount } from "./core/grid";
+import { FORMATS, type FormatId, formatForSize, type Guide } from "./core/formats";
+import { GRID_LIMITS, litCount, type Point } from "./core/grid";
 import { canRedo, canUndo } from "./core/history";
 import { ZOOM } from "./core/state";
 import { TOOLS, type Tool } from "./core/tools";
@@ -21,6 +21,10 @@ const FORGE_TABS = [
   { id: "export", label: "Export" },
 ] as const;
 type ForgeTab = (typeof FORGE_TABS)[number]["id"];
+
+/** One empty list each: a new one per render would redraw the canvas each time. */
+const NO_GUIDES: readonly Guide[] = [];
+const NO_POINTS: readonly Point[] = [];
 
 const LAYERS: readonly { value: LayerId; label: string }[] = [
   { value: "base", label: "Base" },
@@ -51,7 +55,7 @@ export default function PixelForge(): ReactElement {
   const cleared = useMemo(() => clearLayer(doc, layer), [doc, layer]);
   const lit = useMemo(() => litCount(flat), [flat]);
   const report = useMemo(() => (isAvatar(flat) ? avatarReport(flat) : null), [flat]);
-  const outside = report?.outside ?? [];
+  const outside = report?.outside ?? NO_POINTS;
   const [importError, setImportError] = useState({ error: "", attempts: 0 });
   const [dropping, setDropping] = useState(false);
   const [tab, setTab] = useState<ForgeTab>("tools");
@@ -186,7 +190,7 @@ export default function PixelForge(): ReactElement {
                     mirror={mirror}
                     zoom={zoom}
                     showGrid={showGrid}
-                    guides={showGuides ? format.guides : []}
+                    guides={showGuides ? format.guides : NO_GUIDES}
                     marked={outside}
                     onDraw={(next, step) => dispatch({ type: "draw", doc: next, step })}
                   />
