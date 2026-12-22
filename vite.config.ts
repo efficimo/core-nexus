@@ -60,11 +60,12 @@ function copy404(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   base,
   define: {
     __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? "dev"),
-    __BUILD_ID__: JSON.stringify(Date.now().toString()),
+    // Fixed in development: a new one signs out (src/boot.ts) at every start.
+    __BUILD_ID__: JSON.stringify(command === "build" ? Date.now().toString() : "dev"),
   },
   plugins: [
     tailwindcss(),
@@ -121,4 +122,4 @@ export default defineConfig({
       "@core-nexus": path.resolve(__dirname, "./src"),
     },
   },
-});
+}));
