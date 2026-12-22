@@ -19,21 +19,28 @@ async function send<T>(
   params: Record<string, string>,
   body?: unknown,
 ): Promise<T> {
-  const url = `${youtrackUrl()}/api/${path}?${new URLSearchParams({ fields, ...params })}`;
-  const attempt = async (force: boolean) =>
-    fetch(url, {
+  const query = new URLSearchParams({ fields, ...params });
+  const attempt = async (force: boolean) => {
+    const token = await accessToken(force);
+    // The instance read with the token: never one connection's token to another's instance.
+    return fetch(`${youtrackUrl()}/api/${path}?${query}`, {
       method,
       headers: {
-        Authorization: `Bearer ${await accessToken(force)}`,
+        Authorization: `Bearer ${token}`,
         Accept: "application/json",
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
+  };
   let res = await attempt(false);
   if (res.status === 401) res = await attempt(true);
   if (!res.ok) throw new YouTrackError(`YouTrack answered HTTP ${res.status}.`, res.status);
-  return schema.parse(await res.json());
+  const parsed = schema.safeParse(await res.json().catch(() => null));
+  if (!parsed.success) {
+    throw new YouTrackError("YouTrack's answer is not in the expected format.", res.status);
+  }
+  return parsed.data;
 }
 
 /**
