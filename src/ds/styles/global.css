@@ -591,7 +591,6 @@
     --stroke: var(--dots-stroke);
     --fill: var(--ink);
     color: var(--paper);
-    cursor: not-allowed;
   }
 
   &:has(textarea:disabled) > * {
@@ -1166,6 +1165,7 @@
   .pbusy-strip::before,
   .pbusy-layer::before,
   .pring-loop,
+  .pinput-error,
   .pdither-in,
   .pdither-out,
   ::view-transition-group(*),
@@ -1244,18 +1244,21 @@ textarea,
 }
 
 /* Disabled and locked: the hatch. Also on everything inside (a button's
-   label, the prompt and padding of a disabled input, the buttons of a
+   label, the prompt and padding of a disabled field, the buttons of a
    disabled fieldset), and above a link or a text input: the :is() takes the
-   specificity of its strongest selector (0,2,0), which beats `a[href]` and
-   `input:not(…)`. No disabled control uses pointer-events: none, or the
-   cursor would not show: `disabled` alone blocks the interaction. */
+   specificity of its strongest selector (0,2,1), which beats `a[href]` and
+   `input:not(…)`. What is aria-disabled because it is busy keeps the busy
+   cursor. No disabled control uses pointer-events: none, or the cursor would
+   not show: `disabled` alone blocks the interaction. */
 :is(
   :disabled,
   :disabled *,
-  [aria-disabled="true"],
-  [aria-disabled="true"] *,
-  .pinput:has(input:disabled),
-  .pinput:has(input:disabled) *,
+  [aria-disabled="true"]:not([aria-busy="true"]),
+  [aria-disabled="true"]:not([aria-busy="true"]) *,
+  .pinput:has(input:disabled, select:disabled),
+  .pinput:has(input:disabled, select:disabled) *,
+  .ptextarea:has(textarea:disabled),
+  .ptextarea:has(textarea:disabled) *,
   .cursor-not-allowed
 ) {
   cursor: var(--cursor-not-allowed);
