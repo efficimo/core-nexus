@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactElement, ReactNode } from "react";
+import { type CSSProperties, type ReactElement, type ReactNode, useEffect, useRef } from "react";
 import { cx } from "../utils/cx";
 import {
   type EdgeCardAlign,
@@ -36,7 +36,7 @@ const LINE: Record<EdgeCardSide, string> = {
 /**
  * Edge dock: several EdgeCards side by side along one edge. It places the
  * tabs, one after the other; a card opens from its own tab and moves no
- * other. The open card comes in front and covers the tabs it reaches.
+ * other. On mount they come out of the edge in turn. The open card comes in front and covers the tabs it reaches.
  */
 export function EdgeDock({
   children,
@@ -48,6 +48,10 @@ export function EdgeDock({
   label,
   className,
 }: EdgeDockProps): ReactElement {
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+  }, []);
   const vertical = side === "right" || side === "left";
   const along = offset ?? (align === "center" ? 0 : 6);
   const place: CSSProperties = {
@@ -63,7 +67,7 @@ export function EdgeDock({
   else place[align === "start" ? "left" : "right"] = at;
 
   return (
-    <EdgeDockContext value={{ side, align, contained }}>
+    <EdgeDockContext value={{ side, align, contained, mounted }}>
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset groups form fields; these are cards. */}
       <div
         role="group"

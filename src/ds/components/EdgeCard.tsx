@@ -74,6 +74,9 @@ const TAB = 12;
 /** Ticks before the pointer opens it (crossing it does not) and before it closes. */
 const OPEN_AFTER = 2;
 const CLOSE_AFTER = 6;
+/** Ticks to come out of the edge on mount, and between two cards of a dock. */
+const ENTER = 4;
+const ENTER_GAP = 2;
 
 const u = (n: number) => `calc(${n} * var(--px))`;
 
@@ -88,6 +91,8 @@ const u = (n: number) => `calc(${n} * var(--px))`;
  *   another one, a click outside or Escape lets it go;
  * - with `onClick`, the whole card is one button, its title inverted under
  *   the pointer.
+ *
+ * On mount it slides out of the edge.
  *
  * The title row stays where the tab was: what opens never puts a button
  * under a pointer about to click. Sizes are whole --px, one per tick; under
@@ -192,6 +197,29 @@ export function EdgeCard({
   const sizing = useRef({ sizeOf, settle });
   sizing.current = { sizeOf, settle };
 
+  /** On mount: out of the edge, by whole --px; in a dock, each card after the one before. */
+  const enter = () => {
+    const el = frame.current;
+    if (!el || reducedMotion()) return;
+    const px = pxUnit();
+    const depth = (vertical ? el.offsetWidth : el.offsetHeight) - tuck * px;
+    const out = side === "right" || side === "bottom" ? 1 : -1;
+    const at = (width: number) => (vertical ? `${out * width}px 0px` : `0px ${out * width}px`);
+    const from = { width: depth, height: 0 };
+    const steps = [from, ...edgeFrames(from, { width: 0, height: 0 }, ENTER, px)];
+    const place = slot.current;
+    const rank =
+      place?.parentElement && !dock?.mounted.current
+        ? [...place.parentElement.children].indexOf(place)
+        : 0;
+    const play = el.animate(
+      steps.map((s, i) => ({ translate: at(s.width), offset: i / ENTER, easing: "step-end" })),
+      { duration: ENTER * TICK_MS, delay: rank * ENTER_GAP * TICK_MS, fill: "backwards" },
+    );
+    // Measured on the way in, the room left for it was wrong. Cancelled when it opens first.
+    play.finished.then(() => sizing.current.settle(drawn.current === true)).catch(() => {});
+  };
+
   const drawn = useRef<boolean | null>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: only a change of `isOpen` plays; `ticks` is read then.
   useLayoutEffect(() => {
@@ -205,6 +233,7 @@ export function EdgeCard({
     el.removeAttribute("data-moving");
     sizing.current.settle(isOpen);
     const to = sizing.current.sizeOf(isOpen);
+    if (first) enter();
     if (first || !to || reducedMotion()) return;
     const frames = edgeFrames(from, to, ticks, pxUnit());
     // Still drawn as open while it closes (its layer, global.css).

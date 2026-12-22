@@ -97,11 +97,17 @@ export const WholeButton: Story = {
 export const Dock: Story = {
   render: ({ side, align, width, ticks }) => {
     const [log, setLog] = useState("nothing yet");
+    const [run, setRun] = useState(0);
     const size = { width, ticks };
     return (
       <Page>
-        <p>Last action: {log}</p>
-        <EdgeDock side={side} align={align} label="Ligne Zéro">
+        <div className="flex items-center gap-4">
+          <p>Last action: {log}</p>
+          <Button size="sm" variant="ghost" onClick={() => setRun((n) => n + 1)}>
+            Replay the entrance
+          </Button>
+        </div>
+        <EdgeDock key={run} side={side} align={align} label="Ligne Zéro">
           <EdgeCard
             {...size}
             icon={<PixelIcon def={ICONS.bang} scale={3} />}
