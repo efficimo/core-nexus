@@ -286,10 +286,13 @@ export function BoardView({ board, youtrackUrl, cardFields, onOpenIssue }: Props
     board.lanes.reduce((n, l) => n + (l.cells[id]?.count ?? 0), 0);
 
   return (
-    <div className="overflow-x-auto pb-2">
+    // One scroller for both axes, as high as the page leaves it (the page's
+    // padding and its toolbar taken off): the headers stick to what scrolls,
+    // and a wide board scrolls without the page.
+    <div className="max-h-[calc(100dvh-var(--topbar-h)-var(--footer-h)-2*var(--content-p)-72px)] min-h-[320px] overflow-auto pb-2">
       <div className="flex min-w-max flex-col gap-4">
         {/* px-3: the swimlane frames pad their cards by as much: headers over their columns. */}
-        <div style={grid} className="sticky top-0 z-10 px-3">
+        <div style={grid} className="sticky top-0 z-10 bg-ink px-3 py-2">
           {board.columns.map((c) => (
             <div key={c.id} title={c.title} className="plabel-sm flex items-center gap-2 truncate">
               {c.collapsed ? (
