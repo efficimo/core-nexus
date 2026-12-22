@@ -11,8 +11,14 @@ import {
   monthsBetween,
   monthWeeks,
 } from "@core-nexus/integrations/payfit";
+import {
+  type Coverage,
+  type MonthStatus,
+  monthStatus,
+} from "@core-nexus/integrations/payfit/coverage";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
+  memo,
   type ReactElement,
   type Ref,
   useEffect,
@@ -24,15 +30,19 @@ import {
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 
-const monthTitle = (month: Month) =>
-  new Date(`${month}-01T00:00:00`).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+// Built once: a formatter costs far more than what it formats, and a month asks for thirty.
+const MONTH_FORMAT = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" });
+const DAY_FORMAT = new Intl.DateTimeFormat("en-GB", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
 
-const dayTitle = (day: Day) =>
-  new Date(`${day}T00:00:00`).toLocaleDateString("en-GB", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  });
+const monthTitle = (month: Month) => MONTH_FORMAT.format(new Date(`${month}-01T00:00:00`));
+const dayTitle = (day: Day) => DAY_FORMAT.format(new Date(`${day}T00:00:00`));
+
+/** A month whose absences are not there says so: empty, it would read "no one is away". */
+const STATUS_TEXT = { loading: "Loading", failed: "Not loaded" } as const;
 
 const HALF_LABEL = { am: "morning", pm: "afternoon" } as const;
 
@@ -52,6 +62,8 @@ const WEEK_PX = 89;
 
 type Props = {
   absences: readonly Absence[];
+  /** The months whose absences are known; undefined: all of them. */
+  coverage?: Coverage;
   /** The people shown; null: everyone. */
   shown: ReadonlySet<string> | null;
   /** Today, framed; its month comes first in view. */
@@ -81,13 +93,25 @@ function AwayChip({ away }: { away: Away }): ReactElement {
   );
 }
 
-function DayCell({ day, away, today }: { day: Day; away: Away[]; today: boolean }): ReactElement {
+function DayCell({
+  day,
+  away,
+  today,
+  known,
+}: {
+  day: Day;
+  away: Away[];
+  today: boolean;
+  known: boolean;
+}): ReactElement {
   const weekend = isWeekend(day);
   return (
     <td
       aria-current={today ? "date" : undefined}
       className={cx(
         "h-[88px] min-w-0 p-1 align-top",
+        // Nothing known of this day: a dither, never the blank of a day with everyone there.
+        !known && "[background:var(--dither-25)]",
         today && "outline outline-2 -outline-offset-2 outline-paper",
       )}
     >
@@ -96,7 +120,8 @@ function DayCell({ day, away, today }: { day: Day; away: Away[]; today: boolean 
           className={cx(
             "plabel-xs self-end px-1",
             today && "bg-paper text-ink",
-            weekend && !today && "opacity-50",
+            weekend && !today && known && "opacity-50",
+            !known && !today && "bg-ink",
           )}
         >
           <span aria-hidden="true">{Number(day.slice(8))}</span>
@@ -115,12 +140,21 @@ function DayCell({ day, away, today }: { day: Day; away: Away[]; today: boolean 
 }
 
 /** A month's name, then a dotted line to the edge (as SectionTitle). */
-function MonthTitle({ month, pinned }: { month: Month; pinned?: boolean }): ReactElement {
+function MonthTitle({
+  month,
+  status,
+  pinned,
+}: {
+  month: Month;
+  status: MonthStatus;
+  pinned?: boolean;
+}): ReactElement {
   const content = (
     <>
       {monthTitle(month)}
       {/* The heading is the structure: the line is decoration only. */}
       <Rule semantic={false} className="w-auto flex-1" />
+      {status !== "loaded" && <span>{STATUS_TEXT[status]}</span>}
     </>
   );
   const className = "plabel-sm flex items-center gap-3 bg-ink px-2 py-2 leading-none";
@@ -134,21 +168,31 @@ function MonthTitle({ month, pinned }: { month: Month; pinned?: boolean }): Reac
   );
 }
 
-function MonthBlock({
+/** Memoised: scrolling renders the calendar at each step, not the months already drawn. */
+const MonthBlock = memo(function MonthBlock({
   month,
   byDay,
   today,
+  status,
 }: {
   month: Month;
   byDay: Map<Day, Away[]>;
   today: Day;
+  status: MonthStatus;
 }): ReactElement {
   const weeks = monthWeeks(month);
   return (
-    <section aria-label={monthTitle(month)} className="flex flex-col">
-      <MonthTitle month={month} />
+    <section
+      aria-label={monthTitle(month)}
+      aria-busy={status === "loading" || undefined}
+      className="flex flex-col"
+    >
+      <MonthTitle month={month} status={status} />
       <table className="w-full table-fixed border-collapse">
-        <caption className="sr-only">Absences, {monthTitle(month)}</caption>
+        <caption className="sr-only">
+          Absences, {monthTitle(month)}
+          {status !== "loaded" && `, ${STATUS_TEXT[status].toLowerCase()}`}
+        </caption>
         <thead>
           <tr className="border-paper border-b">
             {WEEKDAYS.map((d) => (
@@ -163,7 +207,13 @@ function MonthBlock({
             <tr key={week.find(Boolean) ?? month} className="border-paper border-b">
               {week.map((day, i) =>
                 day ? (
-                  <DayCell key={day} day={day} away={byDay.get(day) ?? []} today={day === today} />
+                  <DayCell
+                    key={day}
+                    day={day}
+                    away={byDay.get(day) ?? []}
+                    today={day === today}
+                    known={status === "loaded"}
+                  />
                 ) : (
                   // biome-ignore lint/suspicious/noArrayIndexKey: the empty cells of a fixed week.
                   <td key={i} />
@@ -175,7 +225,7 @@ function MonthBlock({
       </table>
     </section>
   );
-}
+});
 
 /**
  * The absences, month after month, in one endless scrolling column: a week
@@ -186,6 +236,7 @@ function MonthBlock({
  */
 export function MonthCalendar({
   absences,
+  coverage,
   shown,
   today,
   onMonthsChange,
@@ -195,6 +246,9 @@ export function MonthCalendar({
   const scroller = useRef<HTMLElement>(null);
   const origin = monthOf(today);
   const monthAt = (index: number) => addMonths(origin, index - REACH);
+
+  const statusOf = (month: Month): MonthStatus =>
+    coverage ? monthStatus(month, coverage) : "loaded";
 
   const virtualizer = useVirtualizer({
     count: REACH * 2 + 1,
@@ -247,7 +301,7 @@ export function MonthCalendar({
           shows when the month starts. Zero height: it takes no room. */}
       {current && (
         <div className="sticky top-0 z-10 h-0">
-          <MonthTitle month={current} pinned />
+          <MonthTitle month={current} status={statusOf(current)} pinned />
         </div>
       )}
       <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
@@ -261,7 +315,7 @@ export function MonthCalendar({
               className="absolute top-0 left-0 w-full"
               style={{ transform: `translateY(${v.start}px)` }}
             >
-              <MonthBlock month={month} byDay={byDay} today={today} />
+              <MonthBlock month={month} byDay={byDay} today={today} status={statusOf(month)} />
             </div>
           );
         })}

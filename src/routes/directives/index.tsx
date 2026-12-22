@@ -3,8 +3,9 @@ import {
   type DirectivesState,
   DirectivesView,
 } from "@core-nexus/components/directives/DirectivesView";
-import { DisconnectDialog } from "@core-nexus/components/directives/DisconnectDialog";
 import type { IssueState } from "@core-nexus/components/directives/IssueDialog";
+import { YouTrackDisconnectDialog } from "@core-nexus/components/directives/YouTrackDisconnectDialog";
+import { errorMessage } from "@core-nexus/components/domain/errorMessage";
 import { useSignOut } from "@core-nexus/components/layout/useSignOut";
 import {
   boardQueryOptions,
@@ -41,7 +42,7 @@ function describe(e: unknown): string {
   if (e instanceof TypeError) {
     return "YouTrack cannot be reached: network, or this origin is missing from YouTrack's Resource Sharing.";
   }
-  return e instanceof Error ? e.message : String(e);
+  return errorMessage(e);
 }
 
 function Directives() {
@@ -88,7 +89,7 @@ function Directives() {
             message: describe(issue.error),
           }
         : { status: "loading", idReadable: opened.idReadable, summary: opened.summary };
-  const live = useBoardLive(selectedId, yt.status === "connected" && board.isSuccess, () => {
+  const live = useBoardLive(selectedId, yt.status === "connected" && !!board.data, () => {
     void board.refetch();
     // The open detail follows the board.
     if (opened) void issue.refetch();
@@ -130,11 +131,28 @@ function Directives() {
       setSubmitError(describe(e));
     });
   };
+  // Back from Hub with the browser's Back button: the page comes out of the
+  // back/forward cache as it was left, still busy leaving.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setBusy(false);
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
   const disconnect = () => {
     setConfirming(false);
     disconnectYouTrack();
     forget();
   };
+
+  const refreshError = (board.data && board.error) || (boards.data && boards.error);
+  const retry = () =>
+    queryClient.refetchQueries({
+      queryKey: ["youtrack"],
+      type: "active",
+      predicate: (q) => q.state.status === "error",
+    });
 
   const state: DirectivesState = (() => {
     switch (yt.status) {
@@ -145,18 +163,24 @@ function Directives() {
       case "disconnected":
         return { kind: "disconnected", error: yt.error };
       case "connected":
-        if (boards.isError) return { kind: "error", message: describe(boards.error) };
-        if (!boards.data) return { kind: "loading", label: "Loading boards" };
+        // The data first: a refresh that fails leaves them on screen, and says so.
+        if (!boards.data) {
+          return boards.isError
+            ? { kind: "error", message: describe(boards.error) }
+            : { kind: "loading", label: "Loading boards" };
+        }
         return {
           kind: "connected",
           favorites,
           selectedId,
           instance: yt.instance,
-          board: board.isError
-            ? { status: "error", message: describe(board.error) }
-            : board.data
-              ? { status: "ready", board: board.data }
+          board: board.data
+            ? { status: "ready", board: board.data }
+            : board.isError
+              ? { status: "error", message: describe(board.error) }
               : { status: "loading" },
+          failure: refreshError ? describe(refreshError) : null,
+          refreshing: boards.isFetching || board.isFetching,
         };
     }
   })();
@@ -167,6 +191,7 @@ function Directives() {
         state={state}
         onConnect={openDialog}
         onReconnect={reconnect}
+        onRetry={retry}
         onDisconnect={() => setConfirming(true)}
         onSignInAgain={signOut}
         onSelectBoard={(id) => navigate({ search: { board: id } })}
@@ -179,7 +204,11 @@ function Directives() {
         issue={issueState}
         onCloseIssue={() => setOpened(null)}
       />
-      <DisconnectDialog open={confirming} onOpenChange={setConfirming} onConfirm={disconnect} />
+      <YouTrackDisconnectDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        onConfirm={disconnect}
+      />
       <ConnectDialog
         open={dialog}
         onOpenChange={(o) => {

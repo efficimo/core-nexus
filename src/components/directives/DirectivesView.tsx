@@ -1,5 +1,7 @@
+import { RefreshFailed } from "@core-nexus/components/domain/RefreshFailed";
+import { StatePanel } from "@core-nexus/components/domain/StatePanel";
 import { DirectivesIcon } from "@core-nexus/components/icons/navIcons";
-import { Button, EmptyState, ICONS, Loader, Panel, PixelIcon, Select, Tag } from "@core-nexus/ds";
+import { Button, ICONS, Loader, Panel, PixelIcon, Select, Tag } from "@core-nexus/ds";
 import {
   type Agile,
   type Board,
@@ -15,7 +17,6 @@ import { BoardView } from "./BoardView";
 import { IssueDialog, type IssueState } from "./IssueDialog";
 import { YouTrackSettingsDrawer } from "./YouTrackSettingsDrawer";
 
-/** What the Directives page shows: one state of the YouTrack connection. */
 /** The board shown under the selector: loading, failed or ready. */
 export type BoardState =
   | { status: "loading" }
@@ -35,6 +36,10 @@ export type DirectivesState =
       selectedId?: string;
       board?: BoardState;
       instance?: InstanceConfig | null;
+      /** The last refresh failed, for this reason: what is shown may be out of date. */
+      failure?: string | null;
+      /** Fetching the board again. */
+      refreshing?: boolean;
     };
 
 type Props = {
@@ -43,6 +48,8 @@ type Props = {
   onConnect?: () => void;
   /** Drops the current connection and opens the dialog, prefilled. */
   onReconnect?: () => void;
+  /** Fetches again what failed. */
+  onRetry?: () => void;
   /** Asks to confirm the disconnection. */
   onDisconnect?: () => void;
   /** Signs out of Core Nexus (locked: the YouTrack key needs the password). */
@@ -75,6 +82,7 @@ export function DirectivesView({
   state,
   onConnect,
   onReconnect,
+  onRetry,
   onDisconnect,
   onSignInAgain,
   onSelectBoard,
@@ -157,9 +165,13 @@ export function DirectivesView({
           onDisconnect={onDisconnect}
         />
       )}
+      {state.kind === "connected" && state.failure && (
+        <RefreshFailed message={state.failure} busy={state.refreshing} onRetry={onRetry} />
+      )}
       <Body
         state={state}
         onConnect={onConnect}
+        onRetry={onRetry}
         onSignInAgain={onSignInAgain}
         cardFields={cardFields}
         onOpenIssue={onOpenIssue}
@@ -193,10 +205,11 @@ export function DirectivesView({
 function Body({
   state,
   onConnect,
+  onRetry,
   onSignInAgain,
   cardFields,
   onOpenIssue,
-}: Pick<Props, "state" | "onConnect" | "onSignInAgain" | "onOpenIssue"> & {
+}: Pick<Props, "state" | "onConnect" | "onRetry" | "onSignInAgain" | "onOpenIssue"> & {
   cardFields: readonly string[];
 }): ReactElement {
   switch (state.kind) {
@@ -204,54 +217,63 @@ function Body({
       return <Loading label={state.label ?? "Loading YouTrack"} />;
     case "locked":
       return (
-        <Panel title="Directives">
-          <div className="flex flex-col items-center gap-4 p-6 text-[16px]">
-            <EmptyState label="YouTrack is locked" icon={<DirectivesIcon />} />
-            <p className="max-w-[60ch] text-center">
-              This session was opened without the key that guards the YouTrack connection: it is
-              unlocked by your password. Sign in again to connect YouTrack.
-            </p>
-            <Button onClick={onSignInAgain}>Sign in again</Button>
-          </div>
-        </Panel>
+        <StatePanel
+          title="Directives"
+          icon={<DirectivesIcon />}
+          label="YouTrack is locked"
+          text="This session was opened without the key that guards the YouTrack connection: it is unlocked by your password. Sign in again to connect YouTrack."
+        >
+          <Button onClick={onSignInAgain}>Sign in again</Button>
+        </StatePanel>
       );
     case "disconnected":
       return (
-        <Panel title="Directives" status={state.error ? "error" : undefined}>
-          <div className="flex flex-col items-center gap-4 p-6">
-            <EmptyState label="YouTrack is not connected" icon={<DirectivesIcon />} />
-            {state.error && <p className="text-[16px]">{state.error}</p>}
-            <Button onClick={onConnect}>Connect YouTrack</Button>
-          </div>
-        </Panel>
+        <StatePanel
+          title="Directives"
+          icon={<DirectivesIcon />}
+          label="YouTrack is not connected"
+          error={!!state.error}
+          text={state.error}
+        >
+          <Button onClick={onConnect}>Connect YouTrack</Button>
+        </StatePanel>
       );
     case "error":
       return (
-        <Panel title="Directives" status="error">
-          <p className="p-4 text-[16px]">{state.message}</p>
-        </Panel>
+        <StatePanel
+          title="Directives"
+          icon={<DirectivesIcon />}
+          label="The boards could not be loaded"
+          error
+          text={state.message}
+        >
+          <Button onClick={onRetry}>Retry</Button>
+        </StatePanel>
       );
     case "connected":
       if (state.favorites.length === 0) {
         return (
-          <Panel title="Directives">
-            <div className="flex flex-col items-center gap-4 p-6 text-[16px]">
-              <EmptyState label="No starred board" icon={<DirectivesIcon />} />
-              <p className="max-w-[60ch] text-center">
-                Star a board in YouTrack (Agile Boards, the star next to its name): only starred
-                boards are offered here.
-              </p>
-            </div>
-          </Panel>
+          <StatePanel
+            title="Directives"
+            icon={<DirectivesIcon />}
+            label="No starred board"
+            text="Star a board in YouTrack (Agile Boards, the star next to its name): only starred boards are offered here."
+          />
         );
       }
       if (!state.board || state.board.status === "loading")
         return <Loading label="Loading board" />;
       if (state.board.status === "error") {
         return (
-          <Panel title="Directives" status="error">
-            <p className="p-4 text-[16px]">{state.board.message}</p>
-          </Panel>
+          <StatePanel
+            title="Directives"
+            icon={<DirectivesIcon />}
+            label="The board could not be loaded"
+            error
+            text={state.board.message}
+          >
+            <Button onClick={onRetry}>Retry</Button>
+          </StatePanel>
         );
       }
       return (

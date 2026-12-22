@@ -4,6 +4,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { CyclesView } from "./CyclesView";
 import { WorkerConnectDialog } from "./WorkerConnectDialog";
+import { WorkerDisconnectDialog } from "./WorkerDisconnectDialog";
 
 // Invented Architects: the real feed only comes from the worker, with its token.
 const PEOPLE = ["Ada Kernel", "Bran Vertex", "Cyra Null", "Dax Monolith", "Eon Patterniste"];
@@ -68,10 +69,15 @@ const meta = {
         onShownChange={setShown}
         onDisconnect={() => {}}
         onReconnect={() => {}}
-        subscription={{
-          summary: "The team kernel: the link follows their changes.",
-          defaultName: "Absences kernel",
-        }}
+        onRetry={() => {}}
+        subscription={
+          shown?.length === 0
+            ? null
+            : {
+                summary: "The team kernel: the link follows their changes.",
+                defaultName: "Absences kernel",
+              }
+        }
         onCopySubscription={async (name) => {
           toast({ title: "ICS link copied", body: name, tone: "success" });
         }}
@@ -104,6 +110,23 @@ export const Admin: Story = {
       admin: true,
     },
   },
+};
+
+/** Some months could not be fetched, others are on their way: neither reads as "no one is away". */
+export const MonthsMissing: Story = {
+  args: {
+    state: {
+      kind: "connected",
+      people: PEOPLE,
+      absences: ABSENCES,
+      coverage: { loaded: ["2026-10"], failed: ["2027-01"] },
+      failure: "The worker answered 502.",
+    },
+  },
+};
+
+export const LoadFailed: Story = {
+  args: { state: { kind: "error", message: "The worker answered 502." } },
 };
 
 export const NoOneShown: Story = { args: { shown: [] } };
@@ -140,4 +163,9 @@ export const ConnectDialog: Story = {
       </div>
     );
   },
+};
+
+/** "Disconnect" asks first, as for YouTrack. */
+export const ConfirmDisconnect: Story = {
+  render: () => <WorkerDisconnectDialog open onOpenChange={() => {}} onConfirm={() => {}} />,
 };

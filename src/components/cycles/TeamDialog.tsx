@@ -46,14 +46,18 @@ export function TeamDialog({
   const [idError, setIdError] = useState<string | undefined>();
   const [confirming, setConfirming] = useState(false);
 
+  // Each opening, or another team, starts from the team as it is; not each
+  // new `team`: the teams are fetched again while one is edited.
+  const teamId = team?.id;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the members are read when the dialog opens, then typed over.
   useEffect(() => {
     if (!open) return;
-    setId(team?.id ?? "");
+    setId(teamId ?? "");
     setMembers([...(team?.members ?? [])]);
     setFilter("");
     setIdError(undefined);
     setConfirming(false);
-  }, [open, team]);
+  }, [open, teamId]);
 
   const chosen = new Set(members);
   const inFeed = new Set(people);

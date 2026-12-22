@@ -1,3 +1,4 @@
+import { errorMessage } from "@core-nexus/components/domain/errorMessage";
 import { Button, Dialog, Field, Input } from "@core-nexus/ds";
 import { type FormEvent, type ReactElement, useEffect, useState } from "react";
 
@@ -34,7 +35,7 @@ export function SubscriptionDialog({ open, onOpenChange, draft, onCopy }: Props)
     setError(null);
     onCopy(name.trim() || (draft?.defaultName ?? "Absences PayFit"))
       .then(() => onOpenChange(false))
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)))
+      .catch((err: unknown) => setError(errorMessage(err)))
       .finally(() => setBusy(false));
   };
 
