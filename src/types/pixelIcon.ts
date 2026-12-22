@@ -1,11 +1,13 @@
-import { type PixelIconDef, pixelIconIssues } from "@core-nexus/ds";
+import { fromRows, iconJsonIssues, iconOf, type PixelIconDef } from "@core-nexus/ds";
 import { z } from "zod";
 
 /**
- * Validation of the pixel icons stored in the domain data. The structural
- * rules (size bounds, one row per line of the grid, `#` and `.` only) are
- * the design system's own, through `pixelIconIssues`: the schema only adds
- * the shape of the object, so each fault is reported once.
+ * Validation of the pixel icons stored in the domain data, `{ w, h, rows }`
+ * (the design system's PixelIconJson), turned into what PixelIcon draws.
+ * The structural rules (size bounds, one row per line of the grid, `#` and
+ * `.` only) are the design system's own, through `iconJsonIssues`: the
+ * schema only adds the shape of the object, so each fault is reported once.
+ * The path is computed here, once, when the data is read, not at each render.
  */
 export const PixelIconSchema = z
   .object({
@@ -14,10 +16,6 @@ export const PixelIconSchema = z
     rows: z.array(z.string()),
   })
   .superRefine((def, ctx) => {
-    for (const message of pixelIconIssues(def)) ctx.addIssue({ code: "custom", message });
-  });
-
-// A parsed icon is a valid design-system icon.
-export type ParsedPixelIconDef = z.infer<typeof PixelIconSchema>;
-const _check = (d: ParsedPixelIconDef): PixelIconDef => d;
-void _check;
+    for (const message of iconJsonIssues(def)) ctx.addIssue({ code: "custom", message });
+  })
+  .transform((def): PixelIconDef => iconOf(fromRows(def.rows)));

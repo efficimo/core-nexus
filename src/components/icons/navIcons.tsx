@@ -1,15 +1,15 @@
-import { PixelIcon, type PixelIconDef, type PixelIconProps, pixelIconText } from "@core-nexus/ds";
+import { PixelIcon, type PixelIconDef, type PixelIconProps } from "@core-nexus/ds";
 import type { ReactElement } from "react";
-import ARCHITECTS from "./nav/architects.txt?raw";
-import CORE_NEXUS from "./nav/core-nexus.txt?raw";
-import CYCLES from "./nav/cycles.txt?raw";
-import DASHBOARD from "./nav/dashboard.txt?raw";
-import DASHBOARD_A from "./nav/dashboard-a.txt?raw";
-import DASHBOARD_B from "./nav/dashboard-b.txt?raw";
-import DIRECTIVES from "./nav/directives.txt?raw";
-import IMPLANTS from "./nav/implants.txt?raw";
-import SIGILS from "./nav/sigils.txt?raw";
-import SPARKS from "./nav/sparks.txt?raw";
+import ARCHITECTS from "./nav/architects.txt?pixel";
+import CORE_NEXUS from "./nav/core-nexus.txt?pixel";
+import CYCLES from "./nav/cycles.txt?pixel";
+import DASHBOARD from "./nav/dashboard.txt?pixel";
+import DASHBOARD_A from "./nav/dashboard-a.txt?pixel";
+import DASHBOARD_B from "./nav/dashboard-b.txt?pixel";
+import DIRECTIVES from "./nav/directives.txt?pixel";
+import IMPLANTS from "./nav/implants.txt?pixel";
+import SIGILS from "./nav/sigils.txt?pixel";
+import SPARKS from "./nav/sparks.txt?pixel";
 
 /**
  * The navigation icons of Core Nexus: 16 x 16 grids in nav/*.txt (the Pixel
@@ -20,25 +20,25 @@ import SPARKS from "./nav/sparks.txt?raw";
  */
 
 /** Dashboard: four panels, the small one solid. */
-export const NAV_DASHBOARD: PixelIconDef = pixelIconText(DASHBOARD);
+export const NAV_DASHBOARD: PixelIconDef = DASHBOARD;
 /** Dashboard, variant A: a gauge. */
-export const NAV_DASHBOARD_A: PixelIconDef = pixelIconText(DASHBOARD_A);
+export const NAV_DASHBOARD_A: PixelIconDef = DASHBOARD_A;
 /** Dashboard, variant B: a bar chart. */
-export const NAV_DASHBOARD_B: PixelIconDef = pixelIconText(DASHBOARD_B);
+export const NAV_DASHBOARD_B: PixelIconDef = DASHBOARD_B;
 /** Architects: a bust. */
-export const NAV_ARCHITECTS: PixelIconDef = pixelIconText(ARCHITECTS);
+export const NAV_ARCHITECTS: PixelIconDef = ARCHITECTS;
 /** Sparks: a four-point star and a sparkle. */
-export const NAV_SPARKS: PixelIconDef = pixelIconText(SPARKS);
+export const NAV_SPARKS: PixelIconDef = SPARKS;
 /** Implants: a chip and its pins. */
-export const NAV_IMPLANTS: PixelIconDef = pixelIconText(IMPLANTS);
+export const NAV_IMPLANTS: PixelIconDef = IMPLANTS;
 /** Sigils: a diamond with a solid core. */
-export const NAV_SIGILS: PixelIconDef = pixelIconText(SIGILS);
+export const NAV_SIGILS: PixelIconDef = SIGILS;
 /** Directives: a flag on its pole (the YouTrack boards). */
-export const NAV_DIRECTIVES: PixelIconDef = pixelIconText(DIRECTIVES);
+export const NAV_DIRECTIVES: PixelIconDef = DIRECTIVES;
 /** Cycles: a calendar page and its rings (the absences). */
-export const NAV_CYCLES: PixelIconDef = pixelIconText(CYCLES);
+export const NAV_CYCLES: PixelIconDef = CYCLES;
 /** Core Nexus: a hub linked to four nodes. */
-export const NAV_CORE_NEXUS: PixelIconDef = pixelIconText(CORE_NEXUS);
+export const NAV_CORE_NEXUS: PixelIconDef = CORE_NEXUS;
 
 /**
  * The props of a navigation icon: those of an SVG, with `cell`, the screen

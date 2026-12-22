@@ -2,8 +2,8 @@
 /**
  * Pixel cursors: turns each text grid of this folder into two SVG files.
  *
- * Source `<name>.txt`, read by pixelCursor() (components/icons/pixelIcon.ts,
- * the parser and the checks of the pixel icons): comment lines start with
+ * Source `<name>.txt`, read by parseCursor() (components/icons/grid.ts, the
+ * parser and the checks of the pixel grids): comment lines start with
  * `#` followed by a space, then `hotspot x y`, then 16 rows of 16
  * characters: `#` = ink, `o` = paper, `.` = transparent.
  *
@@ -18,24 +18,18 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { pixelCursor } from "../../components/icons/pixelIcon.ts";
+import { parseCursor, toRows } from "../../components/icons/grid.ts";
 
 const DIR = dirname(fileURLToPath(import.meta.url));
 const SIZE = 16;
 const COLORS = { "#": "#000", o: "#fff" };
 
 function parse(file) {
-  const cursor = pixelCursor(readFileSync(join(DIR, file), "utf8"));
-  if (cursor.ink.w !== SIZE || cursor.ink.h !== SIZE) {
+  const { grid, hotspot } = parseCursor(readFileSync(join(DIR, file), "utf8"));
+  if (grid.w !== SIZE || grid.h !== SIZE) {
     throw new Error(`${file}: expected ${SIZE} rows of ${SIZE} characters`);
   }
-  // Back to one grid of three states, ink over paper.
-  const rows = cursor.ink.rows.map((r, y) =>
-    [...r]
-      .map((c, x) => (c === "#" ? "#" : cursor.paper.rows[y]?.[x] === "#" ? "o" : "."))
-      .join(""),
-  );
-  return { hotspot: cursor.hotspot, rows };
+  return { hotspot, rows: toRows(grid) };
 }
 
 function svg(name, rows, scale) {

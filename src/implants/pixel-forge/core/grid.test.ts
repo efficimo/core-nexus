@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { readDuck } from "../../../components/brand/duckGrid";
 // The design system's pure module, not its entry point (which loads fonts).
-import { gridPath } from "../../../ds/components/icons/pixelIcon";
+import { gridPath } from "../../../ds/components/icons/grid";
 import { AVATAR, avatarReport, cellRadius, gen80Line } from "./avatar";
 import { canEdit, clearLayer, createDoc, flatten, withLayer } from "./doc";
 import { templateText } from "./fixtures";
@@ -79,6 +79,7 @@ describe(".txt", () => {
     assert.match(error("{"), /not valid JSON/);
     assert.match(error('{"rows":[1]}'), /no rows/);
     assert.match(error("hello"), /only “#” and “.”/);
+    assert.match(error("hotspot 0 0\n#.\n.#\n"), /for a cursor/);
   });
 
   test("the stored JSON icon round-trips", () => {
@@ -91,7 +92,7 @@ describe(".txt", () => {
 
   test("the duck of duck-80, cropped at the anchor, is the app's duck (duckGrid)", () => {
     const duck46 = crop(DUCK, AVATAR.anchor, AVATAR.anchor, 46, 46);
-    assert.equal(gridPath(toRows(duck46)), gridPath(readDuck(templateText("duck-80")).duck.rows));
+    assert.equal(gridPath(duck46), readDuck(templateText("duck-80")).duck.d);
     // Nothing lit outside the anchor frame.
     assert.equal(litCount(duck46), litCount(DUCK));
   });

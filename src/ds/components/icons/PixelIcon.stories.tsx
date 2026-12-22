@@ -26,7 +26,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Strict pixel art from a `.txt` grid (assets/icons, the Pixel Forge format, read by pixelIconText()): the lit cells of each row are merged into rectangles, drawn with crisp edges in `currentColor` on a transparent background. Scaled by whole factors only.",
+          "Strict pixel art from a `.txt` grid (assets/icons, the Pixel Forge format, compiled at build time by the `?pixel` import): the lit cells of each row are merged into rectangles of one path, drawn with crisp edges in `currentColor` on a transparent background. Scaled by whole factors only.",
       },
     },
   },

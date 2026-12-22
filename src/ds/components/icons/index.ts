@@ -1,17 +1,41 @@
 export { EyeIcon, EyeOffIcon } from "./EyeIcon";
-export { ICON_NAMES, type IconName } from "./iconNames";
-export { ICONS } from "./icons";
-export { PixelIcon, type PixelIconProps } from "./PixelIcon";
 export {
+  type Cell,
+  cellAt,
+  cellsOf,
+  compileCursor,
+  compileIcon,
+  createGrid,
+  EMPTY,
+  fromIconJson,
+  fromRows,
+  GRID_SIDE,
+  type Grid,
+  type GridResult,
   type GridText,
   gridPath,
   gridRuns,
   gridText,
-  PIXEL_ICON_LIMITS,
-  type PixelGrid,
+  gridToText,
+  INK,
+  iconJsonIssues,
+  iconOf,
+  inBounds,
+  PAPER,
+  type PixelCursor,
+  type PixelCursorDef,
   type PixelIconDef,
+  type PixelIconJson,
   type PixelRun,
-  pixelIcon,
-  pixelIconIssues,
-  pixelIconText,
-} from "./pixelIcon";
+  type Point,
+  parseCursor,
+  parseGrid,
+  placeGrid,
+  type RowsOptions,
+  rowsIssues,
+  toIconJson,
+  toRows,
+} from "./grid";
+export { ICON_NAMES, type IconName } from "./iconNames";
+export { ICONS } from "./icons";
+export { PixelIcon, type PixelIconProps } from "./PixelIcon";
