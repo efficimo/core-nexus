@@ -3,18 +3,14 @@ import { type Implant, implantsRecordSchema } from "@core-nexus/types/implant";
 import { type Sigil, sigilsRecordSchema } from "@core-nexus/types/sigil";
 import { type Skill, skillsRecordSchema } from "@core-nexus/types/skill";
 import { type Spark, sparksRecordSchema } from "@core-nexus/types/spark";
-import { AESVault, FileCipher } from "@core-nexus/user-vault";
-import { LocalStorage } from "@efficimo/storage";
 import { queryOptions } from "@tanstack/react-query";
 import type { z } from "zod";
 import { pickFromRecord, readBody, recordToList } from "./records";
+import { decryptData } from "./session";
 
 const BASE_URL = `${import.meta.env.BASE_URL}data`;
 
 async function fetchData<T>(name: string, schema: z.ZodType<T>): Promise<T> {
-  const dataKey = LocalStorage.get("#core-nexus/data-key");
-  if (!dataKey) throw new Error("No data key found in LocalStorage.");
-
   if (import.meta.env.DEV) {
     const jsonRes = await fetch(`${BASE_URL}/${name}.json`);
     if (jsonRes.ok && jsonRes.headers.get("content-type")?.includes("application/json")) {
@@ -23,9 +19,7 @@ async function fetchData<T>(name: string, schema: z.ZodType<T>): Promise<T> {
   }
 
   const encrypted = await readBody(name, await fetch(`${BASE_URL}/${name}.json.enc`));
-  const vault = await AESVault.import(dataKey);
-  const json = await FileCipher.from(vault).decrypt(encrypted.trim());
-  return schema.parse(JSON.parse(json));
+  return schema.parse(JSON.parse(await decryptData(encrypted)));
 }
 
 const STALE_TIME = 10 * 60 * 1000;

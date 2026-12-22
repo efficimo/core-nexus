@@ -1,4 +1,4 @@
-import { Button, Field, Input, Rule, Stepper, Tag, Textarea } from "@core-nexus/ds";
+import { Button, CopyButton, Field, Input, Rule, Stepper, Tag, Textarea } from "@core-nexus/ds";
 import { type ReactElement, useMemo, useRef, useState } from "react";
 import { type AvatarReport, cellRadius, gen80Line } from "./core/avatar";
 import { PNG_SCALE, toPng, toSvg } from "./core/export";
@@ -84,7 +84,6 @@ type ExportProps = {
 
 export function ExportTab({ flat, name, onName, outside }: ExportProps): ReactElement {
   const [scale, setScale] = useState(PNG_SCALE);
-  const [copied, setCopied] = useState(false);
   const base = name.trim() || "pixel-icon";
   const json = useMemo(() => JSON.stringify(toIconJson(flat)), [flat]);
 
@@ -112,16 +111,7 @@ export function ExportTab({ flat, name, onName, outside }: ExportProps): ReactEl
         <Button size="sm" onClick={() => download(json, "application/json", `${base}.json`)}>
           .json
         </Button>
-        <Button
-          size="sm"
-          onClick={async () => {
-            await navigator.clipboard.writeText(json);
-            setCopied(true);
-            window.setTimeout(() => setCopied(false), 1500);
-          }}
-        >
-          {copied ? "Copied" : "Copy JSON"}
-        </Button>
+        <CopyButton text={json} label="Copy JSON" />
       </div>
       <Rule />
       <Field label={`PNG, ×${scale}: ${flat.w * scale} × ${flat.h * scale} px`}>

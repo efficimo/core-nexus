@@ -1,7 +1,7 @@
+import { signOut } from "@core-nexus/data/session";
 import { lockPayfit } from "@core-nexus/integrations/payfit";
 import { lockYouTrack } from "@core-nexus/integrations/youtrack";
 import { clearAppKeys } from "@core-nexus/storage/sections";
-import { LocalStorage } from "@efficimo/storage";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 
@@ -12,8 +12,7 @@ export function useSignOut(): () => void {
   return () => {
     queryClient.clear();
     clearAppKeys(sessionStorage);
-    LocalStorage.remove("#core-nexus/data-key");
-    LocalStorage.remove("#core-nexus/user-email");
+    signOut();
     // Forgets the YouTrack and worker keys; the encrypted connections stay
     // for the next sign-in.
     lockYouTrack();

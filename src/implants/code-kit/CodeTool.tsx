@@ -1,5 +1,5 @@
-import { Button, Field, Panel, Tag, Textarea } from "@core-nexus/ds";
-import { type ReactElement, type ReactNode, useEffect, useRef, useState } from "react";
+import { CopyButton, Field, Panel, Tag, Textarea } from "@core-nexus/ds";
+import type { ReactElement, ReactNode } from "react";
 
 type Props = {
   title: string;
@@ -130,32 +130,5 @@ export function ValueList({ rows }: { rows: readonly ValueRow[] }): ReactElement
         </div>
       ))}
     </div>
-  );
-}
-
-/** Copies `text` and says so on the button for a moment. Disabled when there is nothing. */
-export function CopyButton({
-  text,
-  label = "Copy",
-}: {
-  text: string;
-  label?: string;
-}): ReactElement {
-  const [copied, setCopied] = useState(false);
-  const timer = useRef(0);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-  return (
-    <Button
-      size="sm"
-      disabled={!text}
-      onClick={async () => {
-        await navigator.clipboard.writeText(text);
-        setCopied(true);
-        window.clearTimeout(timer.current);
-        timer.current = window.setTimeout(() => setCopied(false), 1500);
-      }}
-    >
-      {copied ? "Copied" : label}
-    </Button>
   );
 }

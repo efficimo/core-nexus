@@ -1,6 +1,7 @@
 import type { Cipher } from "@efficimo/cipher";
 import { useEffect, useSyncExternalStore } from "react";
 import { z } from "zod";
+import { errorMessage } from "../../utils/errorMessage";
 import {
   dropSessionKeys,
   exclusive,
@@ -251,7 +252,7 @@ export async function completeYouTrackCallback(search: string): Promise<void> {
   } catch (e) {
     // Signed out or disconnected meanwhile: not a failure to show.
     if (gen !== generation) return;
-    error = e instanceof Error ? e.message : String(e);
+    error = errorMessage(e);
   }
   emit();
 }

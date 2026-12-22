@@ -1,6 +1,6 @@
-import { Button, Field, Frame, Tag, Textarea } from "@core-nexus/ds";
+import { Button, CopyButton, Field, Frame, Tag, Textarea } from "@core-nexus/ds";
 import { type ReactElement, useDeferredValue, useMemo, useState } from "react";
-import { CodeTool, Columns, CopyButton } from "../code-kit/CodeTool";
+import { CodeTool, Columns } from "../code-kit/CodeTool";
 import {
   diffLines,
   diffStats,

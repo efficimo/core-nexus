@@ -237,3 +237,9 @@ test("the subscription URL carries the token, the teams or the people, encoded",
   assert.equal(url.searchParams.get("people"), null);
   assert.equal(url.searchParams.get("name"), "Absences équipe");
 });
+
+test("an empty choice never makes everyone's subscription", () => {
+  const config = { workerUrl: "https://w.example.dev", token: "t0k" };
+  assert.throws(() => subscriptionUrl(config, { people: [] }));
+  assert.throws(() => subscriptionUrl(config, { teams: [] }));
+});

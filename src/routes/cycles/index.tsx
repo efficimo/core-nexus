@@ -1,7 +1,6 @@
 import { type CyclesState, CyclesView } from "@core-nexus/components/cycles/CyclesView";
 import { WorkerConnectDialog } from "@core-nexus/components/cycles/WorkerConnectDialog";
 import { WorkerDisconnectDialog } from "@core-nexus/components/cycles/WorkerDisconnectDialog";
-import { errorMessage } from "@core-nexus/components/domain/errorMessage";
 import { useSignOut } from "@core-nexus/components/layout/useSignOut";
 import { toast } from "@core-nexus/ds";
 import {
@@ -26,6 +25,7 @@ import {
 } from "@core-nexus/integrations/payfit";
 import { coverageOf } from "@core-nexus/integrations/payfit/coverage";
 import { describeSubscription, subscriptionOf } from "@core-nexus/integrations/payfit/subscription";
+import { errorMessage } from "@core-nexus/utils/errorMessage";
 import { type UseQueryResult, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useMemo, useState } from "react";
@@ -141,10 +141,9 @@ function Cycles() {
   }, [shown, people.data, teams.data]);
   const onCopySubscription = async (name: string) => {
     if (!worker.config || !subscription) return;
+    const url = subscriptionUrl(worker.config, { ...subscription.what, name });
     try {
-      await navigator.clipboard.writeText(
-        subscriptionUrl(worker.config, { ...subscription.what, name }),
-      );
+      await navigator.clipboard.writeText(url);
     } catch {
       throw new Error("The link could not be copied: the browser refused the clipboard.");
     }

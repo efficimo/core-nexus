@@ -1,10 +1,10 @@
-import { errorMessage } from "@core-nexus/components/domain/errorMessage";
 import { RefreshFailed } from "@core-nexus/components/domain/RefreshFailed";
 import { StatePanel } from "@core-nexus/components/domain/StatePanel";
 import { CyclesIcon } from "@core-nexus/components/icons/navIcons";
 import { Button, ICONS, Loader, Panel, PixelIcon } from "@core-nexus/ds";
 import type { Absence, Day, Month, Teams } from "@core-nexus/integrations/payfit";
 import type { Coverage } from "@core-nexus/integrations/payfit/coverage";
+import { errorMessage } from "@core-nexus/utils/errorMessage";
 import { type ReactElement, type RefObject, useMemo, useRef, useState } from "react";
 import { MonthCalendar, type MonthCalendarHandle } from "./MonthCalendar";
 import { PeopleDrawer } from "./PeopleDrawer";

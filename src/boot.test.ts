@@ -102,7 +102,11 @@ describe("checkBuildVersion", () => {
     });
     assert.deepEqual(b.session.dump(), { "other-site": "y" });
     assert.deepEqual([...b.cacheNames], [PRECACHE, "other-site"]);
-    assert.deepEqual(b.databases, ["core-nexus-session", "core-nexus-session-payfit"]);
+    assert.deepEqual(b.databases, [
+      "core-nexus-session-data",
+      "core-nexus-session",
+      "core-nexus-session-payfit",
+    ]);
     assert.equal(b.reloads, 0);
   });
 

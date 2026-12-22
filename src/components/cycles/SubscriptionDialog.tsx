@@ -1,5 +1,5 @@
-import { errorMessage } from "@core-nexus/components/domain/errorMessage";
 import { Button, Dialog, Field, Input } from "@core-nexus/ds";
+import { errorMessage } from "@core-nexus/utils/errorMessage";
 import { type FormEvent, type ReactElement, useEffect, useState } from "react";
 
 /** What the link subscribes to, said in words, and the calendar's name to start from. */

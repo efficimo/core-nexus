@@ -1,13 +1,15 @@
-import { SparksIcon } from "@core-nexus/components/icons/navIcons";
+import { RouteNotFound } from "@core-nexus/components/layout/RouteStates";
 import { sparkQueryOptions } from "@core-nexus/data/queries";
-import { EmptyState, Panel, Tag } from "@core-nexus/ds";
+import { Panel, Tag } from "@core-nexus/ds";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { sparkTag } from "./-variants";
 
 export const Route = createFileRoute("/sparks/$sparkId")({
-  loader: ({ context: { queryClient }, params: { sparkId } }) =>
-    queryClient.ensureQueryData(sparkQueryOptions(sparkId)),
+  loader: async ({ context: { queryClient }, params: { sparkId } }) => {
+    const sparks = await queryClient.ensureQueryData(sparkQueryOptions(sparkId));
+    if (!Object.hasOwn(sparks, sparkId)) throw notFound();
+  },
   component: SparkDetail,
 });
 
@@ -15,9 +17,8 @@ function SparkDetail() {
   const { sparkId } = Route.useParams();
   const { data: spark } = useSuspenseQuery(sparkQueryOptions(sparkId));
 
-  if (!spark) {
-    return <EmptyState label="Spark not found." icon={<SparksIcon />} />;
-  }
+  // The loader has checked it; the data may have changed since.
+  if (!spark) return <RouteNotFound />;
 
   return (
     <Panel title={spark.name}>

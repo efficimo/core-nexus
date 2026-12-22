@@ -1,9 +1,9 @@
 import { ImplantIcon } from "@core-nexus/components/ImplantIcon";
-import { ImplantsIcon } from "@core-nexus/components/icons/navIcons";
+import { RouteNotFound } from "@core-nexus/components/layout/RouteStates";
 import { implantQueryOptions } from "@core-nexus/data/queries";
-import { EmptyState, Panel, Tag } from "@core-nexus/ds";
+import { Panel, Tag } from "@core-nexus/ds";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import type { ComponentType } from "react";
 import { lazy, Suspense } from "react";
 
@@ -14,14 +14,24 @@ function loadApp(implantId: string): ComponentType | null {
   const key = `../../implants/${implantId}/index.tsx`;
   if (!implantModules[key]) return null;
   if (!appCache.has(key)) {
-    appCache.set(key, lazy(implantModules[key] as () => Promise<{ default: ComponentType }>));
+    const load = implantModules[key] as () => Promise<{ default: ComponentType }>;
+    const app = lazy(() =>
+      load().catch((e: unknown) => {
+        // A failed load is not kept: Retry asks for the file again.
+        appCache.delete(key);
+        throw e;
+      }),
+    );
+    appCache.set(key, app);
   }
   return appCache.get(key)!;
 }
 
 export const Route = createFileRoute("/implants/$implantId")({
-  loader: ({ context: { queryClient }, params: { implantId } }) =>
-    queryClient.ensureQueryData(implantQueryOptions(implantId)),
+  loader: async ({ context: { queryClient }, params: { implantId } }) => {
+    const implants = await queryClient.ensureQueryData(implantQueryOptions(implantId));
+    if (!Object.hasOwn(implants, implantId) && !loadApp(implantId)) throw notFound();
+  },
   component: ImplantDetail,
 });
 
@@ -37,9 +47,7 @@ function ImplantDetail() {
       </Suspense>
     );
 
-  if (!implant) {
-    return <EmptyState label="Implant not found." icon={<ImplantsIcon />} />;
-  }
+  if (!implant) return <RouteNotFound />;
 
   return (
     <Panel title={implant.name}>

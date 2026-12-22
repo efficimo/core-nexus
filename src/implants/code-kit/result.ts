@@ -14,8 +14,3 @@ export function errorOf(
 ): string | undefined {
   return result && !result.ok ? result.error : undefined;
 }
-
-/** The message of anything thrown, for a `fail`. */
-export function messageOf(e: unknown): string {
-  return e instanceof Error ? e.message : String(e);
-}
