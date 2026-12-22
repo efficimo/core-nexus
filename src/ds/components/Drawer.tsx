@@ -74,7 +74,7 @@ function DrawerRoot({
     const panel = panelRef.current;
     if (!panel || reducedMotion()) return;
     const dist = side === "bottom" ? panel.offsetHeight : panel.offsetWidth;
-    const backdrop = dialog.firstElementChild as HTMLElement | null;
+    const backdrop = dialog.querySelector<HTMLElement>(":scope > [data-backdrop]");
     const slide = panel.animate(slideFrames(dist, ticks, side, false), {
       duration: ticks * TICK_MS,
       fill: "forwards",

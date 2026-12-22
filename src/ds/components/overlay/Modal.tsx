@@ -111,19 +111,19 @@ type ShellProps = Omit<ModalProps, keyof OpenStateProps> & {
   exit?: (dialog: HTMLDialogElement) => Promise<void>;
 };
 
-/** The dither fade-out of an element, as a promise; at once under reduced motion. */
-export function ditherOut(el: HTMLElement): Promise<void> {
-  if (reducedMotion()) return Promise.resolve();
-  return new Promise((resolve) => {
-    const done = (e: AnimationEvent) => {
-      if (e.target !== el) return;
-      el.removeEventListener("animationend", done);
-      el.classList.remove("pdither-out");
-      resolve();
-    };
-    el.addEventListener("animationend", done);
-    el.classList.add("pdither-out");
-  });
+/**
+ * The dither fade-out of an element, as a promise; at once under reduced
+ * motion. It also resolves when the fade is cut short: `finished` rejects as
+ * soon as the element is hidden or removed, where no animationend ever fires.
+ */
+export async function ditherOut(el: HTMLElement): Promise<void> {
+  if (reducedMotion()) return;
+  el.classList.add("pdither-out");
+  const fade = el
+    .getAnimations()
+    .find((a) => a instanceof CSSAnimation && a.animationName === "dither-out");
+  await fade?.finished.catch(() => {});
+  el.classList.remove("pdither-out");
 }
 
 export function ModalShell({
@@ -148,8 +148,9 @@ export function ModalShell({
   // calls onEntered. Closing: the exit plays, then the dialog leaves the top
   // layer and the focus goes back to what opened it.
   // The exit runs to its end once started: a ref, not the effect's cleanup
-  // (the phase change re-runs the effect).
-  const leaving = useRef(false);
+  // (the phase change re-runs the effect). It holds the exit under way, null
+  // for none: one overtaken by a native close must not touch what follows.
+  const leaving = useRef<symbol | null>(null);
   const exitRef = useRef(exit);
   exitRef.current = exit;
   const openRef = useRef(isOpen);
@@ -158,16 +159,19 @@ export function ModalShell({
     const dialog = ref.current;
     if (!dialog) return;
     if (isOpen && !dialog.open) {
+      leaving.current = null;
       trigger.current = document.activeElement;
       dialog.showModal();
       setPhase("open");
       return;
     }
     if (!isOpen && dialog.open && !leaving.current) {
-      leaving.current = true;
+      const exiting = Symbol("exit");
+      leaving.current = exiting;
       setPhase("closing");
       (exitRef.current ?? ditherOut)(dialog).then(() => {
-        leaving.current = false;
+        if (leaving.current !== exiting) return;
+        leaving.current = null;
         // Opened again during the exit: it stays (the entrance is not replayed).
         if (openRef.current) {
           setPhase("open");
@@ -213,8 +217,10 @@ export function ModalShell({
   };
 
   // Closed by the browser on its own (a second Escape that the platform does
-  // not let us cancel): keep the state in step.
+  // not let us cancel): keep the state in step, and drop the exit under way.
   const onClose = () => {
+    if (ref.current?.open) return; // Opened again before this event came.
+    leaving.current = null;
     if (isOpen) setOpen(false);
     setPhase("closed");
   };
@@ -238,6 +244,7 @@ export function ModalShell({
                 dither; a click closes. */}
             <div
               aria-hidden="true"
+              data-backdrop=""
               className="pdither-in absolute inset-0"
               style={{ background: "var(--scanlines)" }}
               onClick={dismissible ? close : undefined}
