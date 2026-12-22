@@ -2,7 +2,7 @@ import type { Agile, Board, Card } from "@core-nexus/integrations/youtrack";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
 import { type DirectivesState, DirectivesView } from "./DirectivesView";
-import { DisconnectDialog } from "./DisconnectDialog";
+import { YouTrackDisconnectDialog } from "./YouTrackDisconnectDialog";
 import { YouTrackSettingsDrawer } from "./YouTrackSettingsDrawer";
 
 const meta = {
@@ -275,7 +275,7 @@ export const ConfirmDisconnect: Story = {
   render: (args) => (
     <>
       <DirectivesView {...args} />
-      <DisconnectDialog open onOpenChange={() => {}} onConfirm={() => {}} />
+      <YouTrackDisconnectDialog open onOpenChange={() => {}} onConfirm={() => {}} />
     </>
   ),
 };

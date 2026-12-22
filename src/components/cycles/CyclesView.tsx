@@ -47,6 +47,7 @@ type Props = {
   onReconnect?: () => void;
   /** Fetches again what failed. */
   onRetry?: () => void;
+  /** Asks to confirm the disconnection. */
   onDisconnect?: () => void;
   /** Signs out of Core Nexus (locked: the worker's key needs the password). */
   onSignInAgain?: () => void;

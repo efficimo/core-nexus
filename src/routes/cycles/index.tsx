@@ -1,5 +1,6 @@
 import { type CyclesState, CyclesView } from "@core-nexus/components/cycles/CyclesView";
 import { WorkerConnectDialog } from "@core-nexus/components/cycles/WorkerConnectDialog";
+import { WorkerDisconnectDialog } from "@core-nexus/components/cycles/WorkerDisconnectDialog";
 import { errorMessage } from "@core-nexus/components/domain/errorMessage";
 import { useSignOut } from "@core-nexus/components/layout/useSignOut";
 import { toast } from "@core-nexus/ds";
@@ -39,6 +40,7 @@ function Cycles() {
   const signOut = useSignOut();
   const [dialog, setDialog] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [shown, setShown] = useState<string[] | null>(() => readShown());
   const today = dayOf(new Date());
@@ -108,6 +110,7 @@ function Cycles() {
       .finally(() => setBusy(false));
   };
   const disconnect = () => {
+    setConfirming(false);
     disconnectPayfit();
     forget();
   };
@@ -197,13 +200,18 @@ function Cycles() {
         onConnect={openDialog}
         onReconnect={openDialog}
         onRetry={retry}
-        onDisconnect={disconnect}
+        onDisconnect={() => setConfirming(true)}
         onSignInAgain={signOut}
         onMonthsChange={onMonthsChange}
         subscription={subscription?.draft ?? null}
         onCopySubscription={onCopySubscription}
         onSaveTeam={onSaveTeam}
         onDeleteTeam={onDeleteTeam}
+      />
+      <WorkerDisconnectDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        onConfirm={disconnect}
       />
       <WorkerConnectDialog
         open={dialog}

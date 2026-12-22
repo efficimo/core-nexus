@@ -4,6 +4,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { CyclesView } from "./CyclesView";
 import { WorkerConnectDialog } from "./WorkerConnectDialog";
+import { WorkerDisconnectDialog } from "./WorkerDisconnectDialog";
 
 // Invented Architects: the real feed only comes from the worker, with its token.
 const PEOPLE = ["Ada Kernel", "Bran Vertex", "Cyra Null", "Dax Monolith", "Eon Patterniste"];
@@ -162,4 +163,9 @@ export const ConnectDialog: Story = {
       </div>
     );
   },
+};
+
+/** "Disconnect" asks first, as for YouTrack. */
+export const ConfirmDisconnect: Story = {
+  render: () => <WorkerDisconnectDialog open onOpenChange={() => {}} onConfirm={() => {}} />,
 };

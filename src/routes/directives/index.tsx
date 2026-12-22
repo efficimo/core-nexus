@@ -3,8 +3,8 @@ import {
   type DirectivesState,
   DirectivesView,
 } from "@core-nexus/components/directives/DirectivesView";
-import { DisconnectDialog } from "@core-nexus/components/directives/DisconnectDialog";
 import type { IssueState } from "@core-nexus/components/directives/IssueDialog";
+import { YouTrackDisconnectDialog } from "@core-nexus/components/directives/YouTrackDisconnectDialog";
 import { errorMessage } from "@core-nexus/components/domain/errorMessage";
 import { useSignOut } from "@core-nexus/components/layout/useSignOut";
 import {
@@ -204,7 +204,11 @@ function Directives() {
         issue={issueState}
         onCloseIssue={() => setOpened(null)}
       />
-      <DisconnectDialog open={confirming} onOpenChange={setConfirming} onConfirm={disconnect} />
+      <YouTrackDisconnectDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        onConfirm={disconnect}
+      />
       <ConnectDialog
         open={dialog}
         onOpenChange={(o) => {
