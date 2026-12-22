@@ -131,6 +131,15 @@ function Directives() {
       setSubmitError(describe(e));
     });
   };
+  // Back from Hub with the browser's Back button: the page comes out of the
+  // back/forward cache as it was left, still busy leaving.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setBusy(false);
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
   const disconnect = () => {
     setConfirming(false);
     disconnectYouTrack();
