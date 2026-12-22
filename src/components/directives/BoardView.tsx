@@ -111,14 +111,12 @@ function CardView({
 function SwitchOn({ animate, children }: { animate: boolean; children: ReactNode }): ReactElement {
   // Decided at mount: a card already there is never wrapped in a Crt.
   const [animated] = useState(animate);
-  const [on, setOn] = useState(!animate);
-  useEffect(() => {
-    if (on) return;
-    const raf = requestAnimationFrame(() => setOn(true));
-    return () => cancelAnimationFrame(raf);
-  }, [on]);
   if (!animated) return <>{children}</>;
-  return <Crt open={on}>{children}</Crt>;
+  return (
+    <Crt open appear>
+      {children}
+    </Crt>
+  );
 }
 
 /**

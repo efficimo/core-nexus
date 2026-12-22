@@ -138,6 +138,10 @@ export function subscriptionUrl(
   config: WorkerConfig,
   what: { teams?: readonly string[]; people?: readonly string[]; name?: string },
 ): string {
+  // A link that names nobody is everyone's: never what an empty choice means.
+  if (what.teams?.length === 0 || what.people?.length === 0) {
+    throw new Error("The link needs at least one team or one person.");
+  }
   const q = new URLSearchParams({ token: config.token });
   if (what.teams?.length) q.set("team", what.teams.join(","));
   if (what.people?.length) q.set("people", what.people.join(","));

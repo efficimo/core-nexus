@@ -1,8 +1,8 @@
 import { Button, Field, Input, Tag, Textarea, ToggleGroup } from "@core-nexus/ds";
 import { type ReactElement, useEffect, useMemo, useRef, useState } from "react";
+import { errorMessage } from "../../utils/errorMessage";
 import { CodeTool, ValueList } from "../code-kit/CodeTool";
 import { hexToBytes } from "../code-kit/hex";
-import { messageOf } from "../code-kit/result";
 import {
   ALGORITHMS,
   type Algorithm,
@@ -49,7 +49,7 @@ export default function HashTool({ initial = "" }: { initial?: string }): ReactE
         setError("");
       },
       (e) => {
-        if (live) setError(messageOf(e));
+        if (live) setError(errorMessage(e));
       },
     );
     return () => {
@@ -64,7 +64,7 @@ export default function HashTool({ initial = "" }: { initial?: string }): ReactE
       const bytes = new Uint8Array(await f.arrayBuffer());
       if (asked.current === f) setSource({ kind: "file", name: f.name, bytes });
     } catch (e) {
-      if (asked.current === f) setError(`${f.name} could not be read: ${messageOf(e)}`);
+      if (asked.current === f) setError(`${f.name} could not be read: ${errorMessage(e)}`);
     }
   };
 

@@ -1,6 +1,6 @@
-import { Button, Drawer, Ledger } from "@core-nexus/ds";
+import { Button, CopyButton, Drawer, Ledger } from "@core-nexus/ds";
 import { exportConfig, type InstanceConfig } from "@core-nexus/integrations/youtrack";
-import { type ReactElement, type ReactNode, useState } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 const FILE = "core-nexus-youtrack.json";
 
@@ -35,13 +35,6 @@ export function YouTrackSettingsDrawer({
   onReconnect,
   onDisconnect,
 }: Props): ReactElement {
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    if (!instance) return;
-    await navigator.clipboard.writeText(exportConfig(instance));
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  };
   const download = () => {
     if (!instance) return;
     const href = URL.createObjectURL(
@@ -80,9 +73,7 @@ export function YouTrackSettingsDrawer({
                 it.
               </p>
               <div className="flex flex-wrap gap-3">
-                <Button size="sm" onClick={copy}>
-                  {copied ? "Copied" : "Copy configuration"}
-                </Button>
+                <CopyButton text={exportConfig(instance)} label="Copy configuration" />
                 <Button size="sm" onClick={download}>
                   Download
                 </Button>

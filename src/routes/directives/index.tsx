@@ -5,7 +5,6 @@ import {
 } from "@core-nexus/components/directives/DirectivesView";
 import type { IssueState } from "@core-nexus/components/directives/IssueDialog";
 import { YouTrackDisconnectDialog } from "@core-nexus/components/directives/YouTrackDisconnectDialog";
-import { errorMessage } from "@core-nexus/components/domain/errorMessage";
 import { useSignOut } from "@core-nexus/components/layout/useSignOut";
 import {
   boardQueryOptions,
@@ -26,6 +25,7 @@ import {
   writeDialogFields,
   writeSelectedBoard,
 } from "@core-nexus/integrations/youtrack";
+import { errorMessage } from "@core-nexus/utils/errorMessage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";

@@ -1,5 +1,6 @@
+import { errorMessage } from "../../utils/errorMessage";
 import { type Indent, type JsonDoc, readJson, renderJson } from "../code-kit/json";
-import { fail, messageOf, type Result } from "../code-kit/result";
+import { fail, type Result } from "../code-kit/result";
 
 export type JsonError = {
   message: string;
@@ -31,7 +32,7 @@ export function parseJson(text: string): Parsed {
     JSON.parse(text);
     return { ok: true, doc: readJson(text) };
   } catch (e) {
-    const raw = messageOf(e);
+    const raw = errorMessage(e);
     const place = errorPlace(raw, text);
     // With the place given apart, the engine's own copy of it goes.
     const message = place.line

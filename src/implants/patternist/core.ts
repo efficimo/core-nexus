@@ -1,4 +1,5 @@
-import { fail, messageOf, ok, type Result } from "../code-kit/result";
+import { errorMessage } from "../../utils/errorMessage";
+import { fail, ok, type Result } from "../code-kit/result";
 
 /** The flags offered, in the order of RegExp.prototype.flags; `g` is always on for listing. */
 export const FLAGS = [
@@ -44,7 +45,7 @@ export function compile(pattern: string, flags: string): Result<RegExp> {
   try {
     return ok(new RegExp(source, `g${unique}`));
   } catch (e) {
-    return fail(messageOf(e).replace(/^Invalid regular expression: /, ""));
+    return fail(errorMessage(e).replace(/^Invalid regular expression: /, ""));
   }
 }
 
@@ -88,7 +89,7 @@ export function search({ source, flags, text, replacement }: Job): Result<Found>
       replacement === undefined ? found : { ...found, replaced: replaceAll(re, text, replacement) },
     );
   } catch (e) {
-    return fail(messageOf(e));
+    return fail(errorMessage(e));
   }
 }
 
