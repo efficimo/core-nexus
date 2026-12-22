@@ -1,6 +1,7 @@
 import { DuckLoader } from "@core-nexus/components/brand/DuckLoader";
 import { PixelDuck } from "@core-nexus/components/brand/PixelDuck";
 import { TopBar } from "@core-nexus/components/layout/TopBar";
+import { isSignedIn, signIn, signOut } from "@core-nexus/data/session";
 import {
   Button,
   Field,
@@ -16,10 +17,10 @@ import { unlockPayfit } from "@core-nexus/integrations/payfit";
 import { userIdOf } from "@core-nexus/integrations/session";
 import { unlockYouTrack } from "@core-nexus/integrations/youtrack";
 import { type RSAKeyPair, type UserEntry, unlockKeyPair } from "@core-nexus/user-vault";
-import { LocalStorage } from "@efficimo/storage";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useState } from "react";
 import { z } from "zod";
+import { returnPath } from "../-returnTo";
 
 const userEntrySchema = z.object({
   kid: z.string(),
@@ -41,9 +42,17 @@ async function fetchLoginData(): Promise<{
   return { users };
 }
 
-const LOGIN_TAGS = [{ label: "Portail d'Authentification" }];
+const LOGIN_TAGS = [{ label: "Authentication portal" }];
 
 export const Route = createFileRoute("/login/")({
+  // The page that asked for the sign-in; anything but a path of the app is dropped.
+  validateSearch: (search: Record<string, unknown>): { redirect?: string } => {
+    const back = returnPath(search.redirect);
+    return back ? { redirect: back } : {};
+  },
+  beforeLoad: async () => {
+    if (await isSignedIn()) throw redirect({ to: "/", replace: true });
+  },
   loader: fetchLoginData,
   component: Login,
 });
@@ -71,7 +80,8 @@ const BOOT: LogLine[] = [
 
 function Login() {
   const { users } = Route.useLoaderData();
-  const navigate = useNavigate();
+  const { redirect: back } = Route.useSearch();
+  const router = useRouter();
 
   const clock = useClock();
 
@@ -83,11 +93,16 @@ function Login() {
   const [errors, setErrors] = useState(0);
   const [log, setLog] = useState<LogLine[]>(BOOT);
 
-  useEffect(() => {
-    if (LocalStorage.get("#core-nexus/data-key")) {
-      navigate({ to: "/" });
-    }
-  }, [navigate]);
+  /** The page asked for, or the dashboard; the sign-in leaves the history. */
+  const enter = () => {
+    const url = new URL(back ?? "/", window.location.origin);
+    void router.navigate({
+      to: url.pathname,
+      search: router.options.parseSearch(url.search),
+      hash: url.hash.slice(1),
+      replace: true,
+    });
+  };
 
   const logError = (text: string) =>
     setLog((l) => [...l, { id: `err-${l.length}`, text: ` ✕ ${text} `, tone: "inv" }]);
@@ -127,14 +142,11 @@ function Login() {
         return;
       }
       const vault = await pair.unwrapKey(userEntry.wrappedMasterKey);
-      const dataKey = await vault.export();
       const userId = await userIdOf(userEntry.publicKey);
       try {
-        LocalStorage.set("#core-nexus/user-email", email);
-        LocalStorage.set("#core-nexus/data-key", dataKey);
+        await signIn(email, vault);
       } catch {
-        LocalStorage.remove("#core-nexus/user-email");
-        LocalStorage.remove("#core-nexus/data-key");
+        signOut();
         logError("SIGN-IN FAILED — the browser refused to store the session (storage full or off)");
         return;
       }
@@ -155,7 +167,7 @@ function Login() {
         },
         { id: "next", text: "  · loading terminal…", tone: "dim" },
       ]);
-      setTimeout(() => navigate({ to: "/" }), 1200);
+      setTimeout(enter, 1200);
     } catch (e) {
       // WebCrypto's errors often carry a name and no message.
       logError(`SIGN-IN FAILED — ${e instanceof Error ? e.message || e.name : String(e)}`);

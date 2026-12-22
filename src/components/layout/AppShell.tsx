@@ -1,40 +1,14 @@
-import {
-  ArchitectesIcon,
-  CyclesIcon,
-  DashboardIcon,
-  DirectivesIcon,
-  ImplantsIcon,
-  SigilsIcon,
-  SparksIcon,
-} from "@core-nexus/components/icons/navIcons";
 import { Rule } from "@core-nexus/ds";
-import { useLocation } from "@tanstack/react-router";
-import type { ReactElement, ReactNode } from "react";
+import { type ReactElement, type ReactNode, useEffect, useRef } from "react";
 import { Footer } from "./Footer";
+import { sectionOf } from "./nav";
 import { Sidebar } from "./Sidebar";
-import { TopBar, type TopBarTag } from "./TopBar";
+import { TopBar } from "./TopBar";
+import { usePage } from "./usePage";
 
 type Props = {
   children: ReactNode;
 };
-
-const ROUTE_TAGS: Record<string, TopBarTag[]> = {
-  "/": [{ label: "Dashboard", icon: DashboardIcon }],
-  "/architects": [{ label: "Architectes", icon: ArchitectesIcon }],
-  "/sparks": [{ label: "Sparks", icon: SparksIcon }],
-  "/implants": [{ label: "Implants", icon: ImplantsIcon }],
-  "/sigils": [{ label: "Sigils", icon: SigilsIcon }],
-  "/directives": [{ label: "Directives", icon: DirectivesIcon }],
-  "/cycles": [{ label: "Cycles", icon: CyclesIcon }],
-};
-
-const NON_ROOT_KEYS = Object.keys(ROUTE_TAGS).filter((k) => k !== "/");
-
-function resolveTags(pathname: string): TopBarTag[] | undefined {
-  if (pathname === "/") return ROUTE_TAGS["/"];
-  const key = NON_ROOT_KEYS.find((k) => pathname.startsWith(k));
-  return key ? ROUTE_TAGS[key] : undefined;
-}
 
 /**
  * Layout: top bar, navigation, content, footer. The bands
@@ -42,13 +16,29 @@ function resolveTags(pathname: string): TopBarTag[] | undefined {
  * background pattern show through.
  */
 export function AppShell({ children }: Props): ReactElement {
-  const { pathname } = useLocation();
+  const { pathname, unknown } = usePage();
+  const section = unknown ? undefined : sectionOf(pathname);
+
+  // Another page: the focus goes to it, not lost with the link that was
+  // followed; unless the page took it for one of its fields.
+  const main = useRef<HTMLElement>(null);
+  const shown = useRef(pathname);
+  useEffect(() => {
+    if (shown.current === pathname) return;
+    shown.current = pathname;
+    if (!main.current?.contains(document.activeElement)) main.current?.focus();
+  }, [pathname]);
 
   return (
     <div className="grid [grid-template-columns:var(--sidebar-w)_1fr] [grid-template-rows:var(--topbar-h)_1fr_var(--footer-h)] h-screen overflow-hidden">
-      <TopBar tags={resolveTags(pathname)} />
+      <TopBar tags={section && [section]} />
       <Sidebar />
-      <main className="[grid-column:2] [grid-row:2] relative overflow-hidden">
+      <main
+        ref={main}
+        tabIndex={-1}
+        className="[grid-column:2] [grid-row:2] relative overflow-hidden outline-none"
+      >
+        <h1 className="sr-only">{section?.label ?? "Core Nexus"}</h1>
         {/* The key remounts the content on each route: scrolling restarts from the top.
             The transition name makes it the part that dither-fades between pages. */}
         <div

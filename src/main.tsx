@@ -5,7 +5,7 @@ import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { checkBuildVersion, reloadForMissingChunk } from "./boot";
-import { RouteError, RoutePending } from "./components/layout/RouteStates";
+import { RouteError, RouteNotFound, RoutePending } from "./components/layout/RouteStates";
 import { routeTree } from "./routeTree.gen";
 import { AppPixelStyle } from "./store/phosphor";
 
@@ -22,6 +22,7 @@ const router = createRouter({
   context: { queryClient },
   defaultPendingComponent: RoutePending,
   defaultErrorComponent: RouteError,
+  defaultNotFoundComponent: RouteNotFound,
   // Dither fade between pages (global.css, "Motion"), via the View Transitions API.
   defaultViewTransition: true,
 });
