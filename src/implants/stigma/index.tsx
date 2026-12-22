@@ -29,9 +29,15 @@ export default function HashTool({ initial = "" }: { initial?: string }): ReactE
   const [source, setSource] = useState<Source>({ kind: "text" });
   const [encoding, setEncoding] = useState<Encoding>("hex");
   const [expected, setExpected] = useState("");
-  const [hex, setHex] = useState<Record<Algorithm, string> | null>(null);
+  // Digests of a source: hidden once another one is chosen, never shown under its name.
+  const [digests, setDigests] = useState<{
+    source: Source;
+    hex: Record<Algorithm, string>;
+  } | null>(null);
   const [error, setError] = useState("");
   const file = useRef<HTMLInputElement>(null);
+  // The last file asked for: a slower one read before it is dropped.
+  const asked = useRef<File | null>(null);
 
   const input = source.kind === "file" ? source.bytes : text;
   useEffect(() => {
@@ -39,7 +45,7 @@ export default function HashTool({ initial = "" }: { initial?: string }): ReactE
     digestAll(input, "hex").then(
       (d) => {
         if (!live) return;
-        setHex(d);
+        setDigests({ source, hex: d });
         setError("");
       },
       (e) => {
@@ -49,7 +55,18 @@ export default function HashTool({ initial = "" }: { initial?: string }): ReactE
     return () => {
       live = false;
     };
-  }, [input]);
+  }, [input, source]);
+  const hex = digests?.source === source ? digests.hex : null;
+
+  const openFile = async (f: File) => {
+    asked.current = f;
+    try {
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      if (asked.current === f) setSource({ kind: "file", name: f.name, bytes });
+    } catch (e) {
+      if (asked.current === f) setError(`${f.name} could not be read: ${messageOf(e)}`);
+    }
+  };
 
   const shown = useMemo(() => {
     if (!hex) return null;
@@ -71,15 +88,10 @@ export default function HashTool({ initial = "" }: { initial?: string }): ReactE
           ref={file}
           type="file"
           hidden
-          onChange={async (e) => {
+          onChange={(e) => {
             const f = e.target.files?.[0];
             e.target.value = "";
-            if (f)
-              setSource({
-                kind: "file",
-                name: f.name,
-                bytes: new Uint8Array(await f.arrayBuffer()),
-              });
+            if (f) openFile(f);
           }}
         />
         {source.kind === "file" && (
@@ -87,7 +99,14 @@ export default function HashTool({ initial = "" }: { initial?: string }): ReactE
             <Tag variant="outline">
               {source.name} · {source.bytes.length} bytes
             </Tag>
-            <Button size="sm" variant="ghost" onClick={() => setSource({ kind: "text" })}>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                asked.current = null;
+                setSource({ kind: "text" });
+              }}
+            >
               Back to text
             </Button>
           </>
@@ -99,8 +118,9 @@ export default function HashTool({ initial = "" }: { initial?: string }): ReactE
           options={ENCODING_OPTIONS}
         />
       </div>
+      {error && <Tag status="error">{error}</Tag>}
       {source.kind === "text" && (
-        <Field label="Text (hashed as UTF-8)" error={error || undefined}>
+        <Field label="Text (hashed as UTF-8)">
           <Textarea
             mono
             resize="vertical"
