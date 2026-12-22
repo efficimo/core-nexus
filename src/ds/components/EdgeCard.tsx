@@ -134,6 +134,10 @@ export function EdgeCard({
   // After Escape: closed until the pointer or the focus comes back.
   const dismissed = useRef(false);
   const touch = useRef(false);
+  // The keyboard focus holds it open.
+  const held = useRef(false);
+  // The focus went to a dialog the card opened: its way back does not open the card.
+  const toDialog = useRef(false);
 
   const vertical = side === "right" || side === "left";
   const r = usePixelRadius(radius, TAB, 1);
@@ -278,6 +282,7 @@ export function EdgeCard({
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const release = () => {
+    held.current = false;
     setPinned(false);
     now(false);
   };
@@ -317,19 +322,26 @@ export function EdgeCard({
       if (e.pointerType === "touch") return;
       hovered.current = false;
       clearTimeout(timer.current);
-      if (!pinned && !frame.current?.matches(":focus-visible, :has(:focus-visible)")) {
-        later(false, CLOSE_AFTER);
-      }
+      if (!pinned && !held.current) later(false, CLOSE_AFTER);
     },
     onPointerDown: (e: ReactPointerEvent) => {
       touch.current = e.pointerType === "touch";
     },
     onFocus: (e: FocusEvent) => {
-      if (!dismissed.current && e.target.matches(":focus-visible")) now(true);
+      const back = toDialog.current;
+      toDialog.current = false;
+      if (dismissed.current || !e.target.matches(":focus-visible")) return;
+      if (back && !body.current?.contains(e.target)) return;
+      held.current = true;
+      now(true);
     },
     onBlur: (e: FocusEvent) => {
       if (e.currentTarget.contains(e.relatedTarget)) return;
       dismissed.current = false;
+      toDialog.current = !!e.relatedTarget?.closest("dialog");
+      // A button of the content opened it: the card waits, for the focus to come back to it.
+      if (held.current && toDialog.current && body.current?.contains(e.target)) return;
+      held.current = false;
       if (!pinned && !hovered.current) later(false, OPEN_AFTER);
     },
   };
