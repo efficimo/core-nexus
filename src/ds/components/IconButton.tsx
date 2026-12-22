@@ -1,11 +1,11 @@
-import type { ButtonHTMLAttributes, ReactElement, ReactNode } from "react";
+import type { ComponentPropsWithRef, ReactElement, ReactNode } from "react";
 import { type Glint, playGlintProp, playWave, type Wave } from "../styles/motion";
 import { type PaletteFill, paletteFill } from "../styles/palette";
 import { cx } from "../utils/cx";
 import { CountdownRing, RING_RADIUS, ringSize } from "./primitives/CountdownRing";
 import { Frame } from "./primitives/Frame";
 
-type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "aria-label"> & {
+type Props = Omit<ComponentPropsWithRef<"button">, "children" | "aria-label"> & {
   /** The icon alone carries no name: the label is required. */
   "aria-label": string;
   /** A pixel icon (currentColor). */
@@ -38,7 +38,8 @@ export type IconButtonVariant = (typeof ICON_BUTTON_VARIANTS)[number];
 
 /**
  * Square ghost button holding a pixel icon: 8 --px (32 px) square, takes
- * the colour of its surroundings (an Input inverts on focus). Hover and
+ * the colour and the ground of its surroundings (paper in an inverted
+ * header). Hover and
  * keyboard focus draw a one --px frame in currentColor, visible on ink as on
  * paper. `selected` (a toggle, `aria-pressed`) is solid paper, as on
  * Button. Disabled: icon dithered, not-allowed.

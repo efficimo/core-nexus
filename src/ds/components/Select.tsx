@@ -24,15 +24,10 @@ type Props = Omit<SelectHTMLAttributes<HTMLSelectElement>, "children"> & {
  * a paper block, and the field keeps its ink.
  */
 export function Select({ options, invalid, radius, className, ref, ...rest }: Props): ReactElement {
-  const a11y = useFieldControl(rest);
+  const a11y = useFieldControl({ ...rest, invalid });
   return (
     <Frame radius={radius} height={14} className={cx("pinput pselect", className)}>
-      <select
-        ref={ref}
-        {...rest}
-        {...a11y}
-        aria-invalid={invalid || a11y["aria-invalid"] ? true : undefined}
-      >
+      <select ref={ref} {...rest} {...a11y}>
         {options.map((o) => (
           <option key={o.value} value={o.value} disabled={o.disabled}>
             {o.label}

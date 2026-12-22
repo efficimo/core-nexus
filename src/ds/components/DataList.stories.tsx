@@ -190,9 +190,6 @@ const SWAP_INNER = {
   color: "var(--paper)",
 } as CSSProperties;
 
-/** Back to the defaults of a frame for what is nested in one. */
-const RESET_FRAME = { "--stroke": "initial", "--fill": "initial" } as CSSProperties;
-
 function BeastCard({ b, state, radius }: { b: BestiaryEntry; state: RowState; radius: number }) {
   const card = (
     <Frame
@@ -203,26 +200,22 @@ function BeastCard({ b, state, radius }: { b: BestiaryEntry; state: RowState; ra
       className="flex h-full gap-4 p-4"
       style={state.selected ? SWAP_INNER : undefined}
     >
-      {/* The card's --stroke and --fill would leak into the frames inside
-          (icon, tags): reset them, so nested frames take their defaults. */}
-      <div className="contents" style={RESET_FRAME}>
-        {/* Icon slot: a dithered square until the Pixel Forge icons land. */}
-        <Frame radius={1} fill="dither-50" className="size-12 shrink-0" aria-hidden="true" />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <div className="flex shrink-0 items-center gap-3">
-            <h3 className="min-w-0 flex-1 truncate text-[18px]">{b.name}</h3>
-            {b.rank === "BOSS" ? <Tag>BOSS</Tag> : <Tag variant="outline">{b.rank}</Tag>}
-          </div>
-          <p className="shrink-0 truncate text-[14px]">{b.lore}</p>
-          <Ledger
-            className="shrink-0 text-[14px]"
-            entries={[
-              { label: "Menace", value: b.threat },
-              { label: "Secteur", value: b.sector },
-              { label: "Signal", value: b.signal },
-            ]}
-          />
+      {/* Icon slot: a dithered square until the Pixel Forge icons land. */}
+      <Frame radius={1} fill="dither-50" className="size-12 shrink-0" aria-hidden="true" />
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex shrink-0 items-center gap-3">
+          <h3 className="min-w-0 flex-1 truncate text-[18px]">{b.name}</h3>
+          {b.rank === "BOSS" ? <Tag>BOSS</Tag> : <Tag variant="outline">{b.rank}</Tag>}
         </div>
+        <p className="shrink-0 truncate text-[14px]">{b.lore}</p>
+        <Ledger
+          className="shrink-0 text-[14px]"
+          entries={[
+            { label: "Menace", value: b.threat },
+            { label: "Secteur", value: b.sector },
+            { label: "Signal", value: b.signal },
+          ]}
+        />
       </div>
     </Frame>
   );

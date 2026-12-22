@@ -4,6 +4,7 @@ import {
   type ReactElement,
   type ReactNode,
   useContext,
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -11,8 +12,10 @@ import {
 } from "react";
 import { reducedMotion } from "../styles/motion";
 import { cx } from "../utils/cx";
+import { hasFocusable } from "../utils/focusable";
 import { Rule } from "./Rule";
 import { Tag } from "./Tag";
+import { useControlled } from "./useControlled";
 
 /**
  * Variants of the tab strip. Only "terminal" exists today; the type stays
@@ -26,7 +29,8 @@ export const TABS_ACTIVATIONS = ["auto", "manual"] as const;
 export type TabsActivation = (typeof TABS_ACTIVATIONS)[number];
 
 type TabsContext = {
-  value: string | undefined;
+  /** "" while no tab is open. */
+  value: string;
   select: (value: string) => void;
   activation: TabsActivation;
   lazy: boolean;
@@ -72,13 +76,10 @@ export function Tabs({
   className,
   children,
 }: TabsProps): ReactElement {
-  const [own, setOwn] = useState(defaultValue);
-  const current = value ?? own;
+  const [current, setCurrent] = useControlled(value, defaultValue ?? "", onValueChange);
   const base = useId();
   const select = (v: string) => {
-    if (v === current) return;
-    if (value === undefined) setOwn(v);
-    onValueChange?.(v);
+    if (v !== current) setCurrent(v);
   };
   // Ids from the value, made safe for an id attribute.
   const id = (part: "tab" | "panel", v: string) => `${base}-${part}-${v.replace(/[^\w-]/g, "_")}`;
@@ -207,6 +208,22 @@ function TabsPanel({ value, className, children }: PanelProps): ReactElement | n
     void el.offsetWidth;
     el.classList.add("pdither-in");
   }, [selected]);
+  // The Tab key stops on the panel itself only when nothing inside can take
+  // the focus: re-read as the content changes (a panel that loads its data).
+  const [empty, setEmpty] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!selected || !el) return;
+    const read = () => setEmpty(!hasFocusable(el));
+    read();
+    const watch = new MutationObserver(read);
+    watch.observe(el, {
+      subtree: true,
+      childList: true,
+      attributeFilter: ["disabled", "hidden", "href", "inert", "tabindex"],
+    });
+    return () => watch.disconnect();
+  }, [selected]);
   if (lazy && !seen) return null;
   return (
     <div
@@ -214,10 +231,10 @@ function TabsPanel({ value, className, children }: PanelProps): ReactElement | n
       role="tabpanel"
       id={id("panel", value)}
       aria-labelledby={id("tab", value)}
-      // biome-ignore lint/a11y/noNoninteractiveTabindex: the APG tabpanel is focusable when it holds no focusable element first.
-      tabIndex={0}
+      // -1, not undefined: a panel that has the focus keeps it.
+      tabIndex={empty ? 0 : -1}
       hidden={!selected}
-      className={cx("min-h-0 flex-1 pt-4 outline-none", className)}
+      className={cx("pfocus-line min-h-0 flex-1 pt-4", className)}
     >
       {children}
     </div>

@@ -1,4 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { IconButton } from "./IconButton";
+import { Input } from "./Input";
+import { ICONS } from "./icons/icons";
+import { PixelIcon } from "./icons/PixelIcon";
+import { Panel } from "./Panel";
 import {
   FRAME_FILLS,
   FRAME_STROKES,
@@ -6,6 +11,7 @@ import {
   type FrameFill,
   type FrameStroke,
 } from "./primitives/Frame";
+import { Tag } from "./Tag";
 
 type SandboxArgs = {
   label: string;
@@ -95,6 +101,40 @@ export const Radii: Story = {
           <span className="text-lg">r = {r}</span>
         </div>
       ))}
+    </div>
+  ),
+};
+
+function Inside() {
+  return (
+    <div className="flex items-center gap-3">
+      <Input aria-label="Sector" placeholder="Sector" />
+      <Tag variant="outline">Boss</Tag>
+      <Frame className="p-2">Frame</Frame>
+      <IconButton aria-label="Clear">
+        <PixelIcon def={ICONS.x} scale={4} />
+      </IconButton>
+    </div>
+  );
+}
+
+/**
+ * What is inside a frame starts from the defaults: neither the hatch of a
+ * locked panel, nor the paper of an inverted frame, nor a local radius goes
+ * down. Only IconButton takes the ground of its zone (`--ground`).
+ */
+export const Nested: Story = {
+  render: () => (
+    <div className="flex max-w-[640px] flex-col gap-4">
+      <Panel title="Locked" locked>
+        <Inside />
+      </Panel>
+      <Frame inverted className="p-4">
+        <Inside />
+      </Frame>
+      <Frame radius={6} fill="dither-50" className="p-6">
+        <Inside />
+      </Frame>
     </div>
   ),
 };

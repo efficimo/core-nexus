@@ -16,6 +16,11 @@ type Phase = "opening" | "open" | "closing" | "closed";
 type Props = {
   /** Shown or hidden: each change plays the opening or the closing. */
   open: boolean;
+  /**
+   * Mounted open, it plays the opening too. Default: what is there from the
+   * start just shows.
+   */
+  appear?: boolean;
   children: ReactNode;
   /** Radius of the switch-on silhouette: the radius of the framed child. */
   radius?: number;
@@ -43,6 +48,7 @@ type Props = {
  */
 export function Crt({
   open,
+  appear = false,
   children,
   radius,
   ticks = 4,
@@ -52,12 +58,12 @@ export function Crt({
   className,
   style,
 }: Props): ReactElement | null {
-  const [phase, setPhase] = useState<Phase>(open ? "open" : "closed");
+  const [phase, setPhase] = useState<Phase>(open && !appear ? "open" : "closed");
   const box = useRef<HTMLDivElement>(null);
   const ghost = useRef<HTMLDivElement>(null);
   // The last `open` played: a re-run of the effect with the same value
   // (React strict mode mounts twice) must not replay the switch-on.
-  const played = useRef(open);
+  const played = useRef(open && !appear);
   const closed = useRef(onClosed);
   closed.current = onClosed;
   const opened = useRef(onOpened);
@@ -71,7 +77,7 @@ export function Crt({
     opened.current?.();
   }, [phase]);
 
-  // A change of `open` starts the matching phase; the first render does not animate.
+  // A change of `open` starts the matching phase; the first render only with `appear`.
   useLayoutEffect(() => {
     if (played.current === open) return;
     played.current = open;

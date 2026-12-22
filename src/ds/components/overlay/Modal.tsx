@@ -14,7 +14,6 @@ import {
   type SyntheticEvent,
   useCallback,
   useContext,
-  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -22,12 +21,14 @@ import {
 } from "react";
 import { reducedMotion } from "../../styles/motion";
 import { cx } from "../../utils/cx";
+import { focusables } from "../../utils/focusable";
 import { Button } from "../Button";
 import { IconButton } from "../IconButton";
 import { ICONS } from "../icons/icons";
 import { PixelIcon } from "../icons/PixelIcon";
 import { Rule } from "../Rule";
 import { ToneMark, toneInverted } from "../tone";
+import { enterModal, leaveModal } from "./modalStack";
 
 export const MODAL_ROLES = ["dialog", "alertdialog"] as const;
 export type ModalRole = (typeof MODAL_ROLES)[number];
@@ -58,23 +59,14 @@ export type ModalProps = OpenStateProps & {
    * "danger" is a destructive confirmation: alertdialog, focus on cancel.
    */
   tone?: ModalTone;
+  /**
+   * What takes the first focus. Default: the cancel action of a danger modal,
+   * else the first control of the body, then of the actions, then the cross.
+   */
+  initialFocusRef?: RefObject<HTMLElement | null>;
   /** Title, Body, Actions. */
   children: ReactNode;
 };
-
-export function useOpenState({ open, defaultOpen = false, onOpenChange }: OpenStateProps) {
-  const [inner, setInner] = useState(defaultOpen);
-  const controlled = open !== undefined;
-  const value = controlled ? open : inner;
-  const set = useCallback(
-    (next: boolean) => {
-      if (!controlled) setInner(next);
-      onOpenChange?.(next);
-    },
-    [controlled, onOpenChange],
-  );
-  return [value, set] as const;
-}
 
 type ModalContextValue = {
   titleId: string;
@@ -111,19 +103,19 @@ type ShellProps = Omit<ModalProps, keyof OpenStateProps> & {
   exit?: (dialog: HTMLDialogElement) => Promise<void>;
 };
 
-/** The dither fade-out of an element, as a promise; at once under reduced motion. */
-export function ditherOut(el: HTMLElement): Promise<void> {
-  if (reducedMotion()) return Promise.resolve();
-  return new Promise((resolve) => {
-    const done = (e: AnimationEvent) => {
-      if (e.target !== el) return;
-      el.removeEventListener("animationend", done);
-      el.classList.remove("pdither-out");
-      resolve();
-    };
-    el.addEventListener("animationend", done);
-    el.classList.add("pdither-out");
-  });
+/**
+ * The dither fade-out of an element, as a promise; at once under reduced
+ * motion. It also resolves when the fade is cut short: `finished` rejects as
+ * soon as the element is hidden or removed, where no animationend ever fires.
+ */
+export async function ditherOut(el: HTMLElement): Promise<void> {
+  if (reducedMotion()) return;
+  el.classList.add("pdither-out");
+  const fade = el
+    .getAnimations()
+    .find((a) => a instanceof CSSAnimation && a.animationName === "dither-out");
+  await fade?.finished.catch(() => {});
+  el.classList.remove("pdither-out");
 }
 
 export function ModalShell({
@@ -132,6 +124,7 @@ export function ModalShell({
   role,
   dismissible = true,
   tone = "default",
+  initialFocusRef,
   panel,
   exit,
   children,
@@ -148,8 +141,9 @@ export function ModalShell({
   // calls onEntered. Closing: the exit plays, then the dialog leaves the top
   // layer and the focus goes back to what opened it.
   // The exit runs to its end once started: a ref, not the effect's cleanup
-  // (the phase change re-runs the effect).
-  const leaving = useRef(false);
+  // (the phase change re-runs the effect). It holds the exit under way, null
+  // for none: one overtaken by a native close must not touch what follows.
+  const leaving = useRef<symbol | null>(null);
   const exitRef = useRef(exit);
   exitRef.current = exit;
   const openRef = useRef(isOpen);
@@ -158,18 +152,24 @@ export function ModalShell({
     const dialog = ref.current;
     if (!dialog) return;
     if (isOpen && !dialog.open) {
+      leaving.current = null;
       trigger.current = document.activeElement;
       dialog.showModal();
+      enterModal(dialog);
       setPhase("open");
       return;
     }
     if (!isOpen && dialog.open && !leaving.current) {
-      leaving.current = true;
+      const exiting = Symbol("exit");
+      leaving.current = exiting;
+      leaveModal(dialog);
       setPhase("closing");
       (exitRef.current ?? ditherOut)(dialog).then(() => {
-        leaving.current = false;
+        if (leaving.current !== exiting) return;
+        leaving.current = null;
         // Opened again during the exit: it stays (the entrance is not replayed).
         if (openRef.current) {
+          enterModal(dialog);
           setPhase("open");
           return;
         }
@@ -182,29 +182,41 @@ export function ModalShell({
   }, [isOpen]);
 
   // Unmounted while open: leave the top layer.
-  useEffect(
-    () => () => {
-      if (ref.current?.open) ref.current.close();
-    },
-    [],
-  );
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    return () => {
+      if (!dialog) return;
+      leaveModal(dialog);
+      if (dialog.open) dialog.close();
+    };
+  }, []);
 
   const close = useCallback(() => setOpen(false), [setOpen]);
 
-  // Once the panel is in: the cancel action for a danger modal, else the
-  // first field or button of the body, else the panel itself.
+  // Once the panel is in: `initialFocusRef`, the cancel action for a danger
+  // modal, else the first control in this order: the body, the actions,
+  // whatever else, the cross; else the dialog itself.
   const onEntered = useCallback(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (tone === "danger" && cancelRef.current) {
-      cancelRef.current.focus();
+    const asked = initialFocusRef?.current ?? (tone === "danger" ? cancelRef.current : null);
+    if (asked) {
+      asked.focus();
       return;
     }
-    const first = dialog.querySelector<HTMLElement>(
-      "[autofocus], input, select, textarea, button:not([disabled]), [href], [tabindex]:not([tabindex='-1'])",
-    );
+    // Already in a control (autoFocus, or a click during the entrance): it stays.
+    const now = document.activeElement;
+    if (now !== dialog && dialog.contains(now)) return;
+    // A toast shown over the window is in it too, but not of it.
+    const all = focusables(dialog).filter((el) => !el.closest(".ptoasts"));
+    const inside = (part: string) => all.find((el) => el.closest(part));
+    const first =
+      inside("[data-modal-part='body']") ??
+      inside("[data-modal-part='actions']") ??
+      all.find((el) => el.dataset.modalPart !== "cross") ??
+      all[0];
     (first ?? dialog).focus();
-  }, [tone]);
+  }, [tone, initialFocusRef]);
 
   const onCancel = (e: SyntheticEvent<HTMLDialogElement>) => {
     // Escape: the shell closes with its exit, or not at all.
@@ -213,8 +225,12 @@ export function ModalShell({
   };
 
   // Closed by the browser on its own (a second Escape that the platform does
-  // not let us cancel): keep the state in step.
+  // not let us cancel): keep the state in step, and drop the exit under way.
   const onClose = () => {
+    const dialog = ref.current;
+    if (!dialog || dialog.open) return; // Opened again before this event came.
+    leaving.current = null;
+    leaveModal(dialog);
     if (isOpen) setOpen(false);
     setPhase("closed");
   };
@@ -238,6 +254,7 @@ export function ModalShell({
                 dither; a click closes. */}
             <div
               aria-hidden="true"
+              data-backdrop=""
               className="pdither-in absolute inset-0"
               style={{ background: "var(--scanlines)" }}
               onClick={dismissible ? close : undefined}
@@ -287,7 +304,12 @@ export function ModalTitle({
           <span className="min-w-0">{children}</span>
         </h2>
         {closable && (
-          <IconButton aria-label="Close" onClick={close} className="shrink-0 self-start">
+          <IconButton
+            aria-label="Close"
+            data-modal-part="cross"
+            onClick={close}
+            className="shrink-0 self-start"
+          >
             <PixelIcon def={ICONS.x} scale={4} />
           </IconButton>
         )}
@@ -307,7 +329,11 @@ export function ModalBody({
 }): ReactElement {
   const { bodyId } = useModal("Body");
   return (
-    <div id={bodyId} className={cx("pscroll min-h-0 flex-1 px-5 py-4", className)}>
+    <div
+      id={bodyId}
+      data-modal-part="body"
+      className={cx("pscroll min-h-0 flex-1 px-5 py-4", className)}
+    >
       {children}
     </div>
   );
@@ -316,7 +342,10 @@ export function ModalBody({
 /** The actions, aligned right; the main one is a solid Button. */
 export function ModalActions({ children }: { children: ReactNode }): ReactElement {
   return (
-    <div className="flex shrink-0 flex-wrap items-center justify-end gap-3 px-5 py-4">
+    <div
+      data-modal-part="actions"
+      className="flex shrink-0 flex-wrap items-center justify-end gap-3 px-5 py-4"
+    >
       {children}
     </div>
   );

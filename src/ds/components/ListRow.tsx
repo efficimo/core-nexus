@@ -32,7 +32,8 @@ type Props = {
  * List row, separated from the next by a rule (dots by default; none after
  * the last row). Hover,
  * focus and selection invert the row; selection also carries a `>`
- * prompt. With `asChild` the row is its child link, with `onClick` a <button>,
+ * prompt, and focus a dashed underline: both show on a current row that has
+ * the focus. With `asChild` the row is its child link, with `onClick` a <button>,
  * otherwise a plain row.
  */
 export function ListRow({

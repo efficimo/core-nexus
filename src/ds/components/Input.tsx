@@ -71,7 +71,7 @@ export function Input({
   ref,
   ...rest
 }: Props): ReactElement {
-  const a11y = useFieldControl(rest);
+  const a11y = useFieldControl({ ...rest, invalid });
   const ownId = useId();
   const inputId = a11y.id ?? ownId;
   const [revealed, setRevealed] = useState(false);
@@ -115,15 +115,7 @@ export function Input({
         </span>
       )}
       <span className="pfield">
-        <input
-          ref={inputRef}
-          spellCheck={false}
-          {...rest}
-          {...a11y}
-          id={inputId}
-          type={type}
-          aria-invalid={invalid || a11y["aria-invalid"] ? true : undefined}
-        />
+        <input ref={inputRef} spellCheck={false} {...rest} {...a11y} id={inputId} type={type} />
         {rest.placeholder && (
           <Placeholder
             text={rest.placeholder}

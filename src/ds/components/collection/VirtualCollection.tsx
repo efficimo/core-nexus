@@ -8,7 +8,6 @@ import {
   type MouseEvent,
   type ReactElement,
   type ReactNode,
-  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -27,6 +26,8 @@ import { pxUnit } from "../../styles/tokens";
 import { cx } from "../../utils/cx";
 import { EmptyState } from "../EmptyState";
 import { Loader, type LoaderProps } from "../Loader";
+import { useControlled } from "../useControlled";
+import { type CollectionKey, cursorIndex, indexOfMark, listMark, type RowMark } from "./cursor";
 
 /**
  * Engine shared by DataGrid and DataList: virtual rows on the --px grid,
@@ -35,7 +36,7 @@ import { Loader, type LoaderProps } from "../Loader";
  * content of a row.
  */
 
-export type CollectionKey = string | number;
+export type { CollectionKey };
 
 export const SELECTION_MODES = ["none", "single", "multi"] as const;
 export type SelectionMode = (typeof SELECTION_MODES)[number];
@@ -100,7 +101,10 @@ export type VirtualCollectionProps<T> = {
    * node is drawn centred on the dither instead.
    */
   empty?: ReactNode;
-  /** The last row was rendered: load the next page. Once per length of `items`. */
+  /**
+   * The last row was rendered: load the next page. Once per list: again when
+   * its length, its first or its last key changes.
+   */
   onEndReached?: () => void;
   className?: string;
 };
@@ -212,26 +216,31 @@ export function VirtualCollection<T>(props: ShellProps<T>): ReactElement {
   useLayoutEffect(() => virtualizer.measure(), [rowPx, headerPx]);
 
   // Selection: controlled through `selected`, otherwise kept here.
-  const [own, setOwn] = useState<CollectionKey[]>([]);
-  const current = selected ?? own;
-  const selectedSet = useMemo(() => new Set(current), [current]);
-  const commit = useCallback(
-    (keys: CollectionKey[]) => {
-      if (selected === undefined) setOwn(keys);
-      onSelect?.(keys);
-    },
-    [selected, onSelect],
+  const [current, commit] = useControlled<readonly CollectionKey[], CollectionKey[]>(
+    selected,
+    [],
+    onSelect,
   );
+  const selectedSet = useMemo(() => new Set(current), [current]);
 
-  const [active, setActive] = useState(-1);
+  // The keyboard cursor and the anchor of a range, by key: they follow their
+  // row when the list is sorted or refreshed under them.
+  const [cursor, setCursor] = useState<RowMark | null>(null);
   const [focused, setFocused] = useState(false);
-  const anchor = useRef(-1);
+  const anchor = useRef<RowMark | null>(null);
   const keyAt = (i: number) => itemKey(items[i] as T, i);
-
-  // The cursor stays inside the list when it shrinks.
+  const markAt = (index: number): RowMark => ({ key: keyAt(index), index });
+  const setActive = (index: number) => setCursor(markAt(index));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `itemKey` is often an inline function; a key is stable per item.
+  const active = useMemo(() => cursorIndex(cursor, items, itemKey), [cursor, items]);
+  // The mark is kept up to date: gone later, the row leaves its last place.
+  const activeKey = active < 0 ? undefined : keyAt(active);
   useEffect(() => {
-    if (active >= items.length) setActive(items.length - 1);
-  }, [active, items.length]);
+    if (activeKey === undefined) return;
+    setCursor((c) =>
+      c?.key === activeKey && c.index === active ? c : { key: activeKey, index: active },
+    );
+  }, [activeKey, active]);
 
   const select = (index: number, how: { toggle?: boolean; range?: boolean } = {}) => {
     if (selectionMode === "none" || index < 0) return;
@@ -240,14 +249,15 @@ export function VirtualCollection<T>(props: ShellProps<T>): ReactElement {
       commit([key]);
       return;
     }
-    if (how.range && anchor.current >= 0) {
-      const [a, b] = [Math.min(anchor.current, index), Math.max(anchor.current, index)];
+    const from = indexOfMark(anchor.current, items, itemKey);
+    if (how.range && from >= 0) {
+      const [a, b] = [Math.min(from, index), Math.max(from, index)];
       const keys: CollectionKey[] = [];
       for (let i = a; i <= b; i++) keys.push(keyAt(i));
       commit(keys);
       return;
     }
-    anchor.current = index;
+    anchor.current = markAt(index);
     if (how.toggle) {
       commit(selectedSet.has(key) ? current.filter((k) => k !== key) : [...current, key]);
     } else commit([key]);
@@ -260,7 +270,9 @@ export function VirtualCollection<T>(props: ShellProps<T>): ReactElement {
     virtualizer.scrollToIndex(index, { align: "auto" });
     if (selectionMode === "single") select(index);
     else if (selectionMode === "multi" && extend) {
-      if (anchor.current < 0) anchor.current = active < 0 ? index : active;
+      if (indexOfMark(anchor.current, items, itemKey) < 0) {
+        anchor.current = markAt(active < 0 ? index : active);
+      }
       select(index, { range: true });
     }
   };
@@ -337,13 +349,14 @@ export function VirtualCollection<T>(props: ShellProps<T>): ReactElement {
 
   const virtualItems = virtualizer.getVirtualItems();
   const last = virtualItems[virtualItems.length - 1];
-  const reported = useRef(-1);
+  const reported = useRef("");
+  const list = listMark(items, itemKey);
   useEffect(() => {
     if (!onEndReached || !last || last.index < items.length - 1) return;
-    if (reported.current === items.length) return;
-    reported.current = items.length;
+    if (reported.current === list) return;
+    reported.current = list;
     onEndReached();
-  }, [last, items.length, onEndReached]);
+  }, [last, items.length, list, onEndReached]);
 
   const rowId = (i: number) => `${idBase}-row-${i}`;
   const activeRendered = virtualItems.some((v) => v.index === active);
@@ -358,14 +371,16 @@ export function VirtualCollection<T>(props: ShellProps<T>): ReactElement {
 
   // The role comes from the caller (grid, listbox or list), so the linter
   // cannot check its ARIA statically: it is gathered here, each attribute
-  // valid for the three roles (aria-multiselectable only for grid and listbox).
+  // valid for its role: a list has neither aria-multiselectable nor
+  // aria-activedescendant, which belong to the widgets, grid and listbox.
   const a11y = {
     role,
     "aria-label": label,
-    "aria-activedescendant": focused && activeRendered ? rowId(active) : undefined,
+    "aria-activedescendant":
+      role !== "list" && focused && activeRendered ? rowId(active) : undefined,
     "aria-multiselectable": role !== "list" && selectionMode === "multi" ? true : undefined,
     "aria-busy": busy || undefined,
-    // Focusable: the keyboard cursor lives here (aria-activedescendant).
+    // Focusable: the keyboard cursor lives here.
     tabIndex: 0,
     ...aria,
   };

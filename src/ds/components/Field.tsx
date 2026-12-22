@@ -24,21 +24,25 @@ const FieldContext = createContext<FieldContextValue | null>(null);
 
 /**
  * For the text controls of the design system: id, aria-describedby and
- * aria-invalid from the enclosing Field. Explicit props win.
+ * aria-invalid from the enclosing Field. Explicit props win. `invalid` is the
+ * control's own prop: marked by it, by aria-invalid or by the Field's error.
  */
 export function useFieldControl(props: {
   id?: string;
   "aria-describedby"?: string;
   "aria-invalid"?: boolean | "true" | "false" | "grammar" | "spelling";
+  invalid?: boolean;
 }): { id?: string; "aria-describedby"?: string; "aria-invalid"?: true } {
   const field = useContext(FieldContext);
   const register = field?.register;
   useLayoutEffect(() => register?.(), [register]);
+  const own = props["aria-invalid"];
+  const invalid = props.invalid || (own && own !== "false") || field?.invalid;
   const describedBy = [props["aria-describedby"], field?.errorId].filter(Boolean).join(" ");
   return {
     id: props.id ?? field?.id,
     "aria-describedby": describedBy || undefined,
-    "aria-invalid": props["aria-invalid"] || field?.invalid ? true : undefined,
+    "aria-invalid": invalid ? true : undefined,
   };
 }
 
