@@ -60,7 +60,7 @@ function Buttons() {
 
 /**
  * Three tones, an action, a queue (three at a time). Hover or focus a
- * toast: its countdown (the one --px line at the bottom) pauses. An error
+ * toast: its countdown (the ring around the cross) pauses. An error
  * stays until dismissed.
  */
 export const Tones: Story = {

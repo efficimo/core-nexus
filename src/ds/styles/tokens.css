@@ -104,7 +104,7 @@
   /* ── Motion ─────────────────────────────────────────────────────────────
      Time is counted in ticks, as space is counted in --px.
      - 1 tick = 50 ms. Every duration is a whole number of ticks
-       (src/styles/motion.ts holds the same value, TICK_MS, for scripts).
+       (motion.ts holds the same value, TICK_MS, for scripts).
      - Every animation advances in steps(): no easing, no in-between frame.
      - Every movement is a whole number of --px.
      - Opacity is 0 or 1 only: intermediate levels go through the dithers
@@ -150,8 +150,8 @@
   --rule-ticks: 3;
 
   /* ── Cursors ────────────────────────────────────────────────────────────
-     Pixel art, 16 x 16, drawn as text grids in src/assets/cursors/
-     (node src/assets/cursors/generate.mjs writes the 1x and 2x SVG files).
+     Pixel art, 16 x 16, drawn as text grids in src/ds/assets/cursors/
+     (node src/ds/assets/cursors/generate.mjs writes the 1x and 2x SVG files).
      Each token: the pixel image (the browser picks 1x or 2x), its hotspot,
      then the system cursor as fallback. A one-pixel paper outline keeps
      the dark cursors readable on ink. */
@@ -223,40 +223,9 @@
   --footer-h: 40px;
   --content-p: 24px;
 
-  /* ── Easing ───────────────────────────────────────────────────────────── */
-  --ease: cubic-bezier(0.4, 0, 0.2, 1);
-
-  /* ── TRANSITION — old tokens ─────────────────────────────────────────
-     Mapped onto the two colors so that screens not yet migrated already
-     render in black and white. To be removed at level 10, once no
-     component reads them anymore. */
-  --bg: var(--ink);
-  --surface: var(--ink);
-  --surface-2: var(--ink);
-  --surface-3: var(--ink);
-  --border: var(--paper);
-  --border-hi: var(--paper);
-  --text: var(--paper);
-  --text-dim: var(--paper);
-  --text-faint: var(--paper);
+  /* ── Links ────────────────────────────────────────────────────────────── */
   --accent: var(--paper);
   --accent-2: var(--paper);
-  --accent-glow: transparent;
-  --lime: var(--paper);
-  --lime-2: var(--paper);
-  --lime-dark: var(--paper);
-  --lime-dim: transparent;
-  --lime-glow: transparent;
-  --connected: var(--paper);
-  --con-dim: transparent;
-  --connected-glow: transparent;
-  --error: var(--paper);
-  --err-dim: transparent;
-  --warn: var(--paper);
-  --warn-dim: transparent;
-  --purple: var(--paper);
-  --purple-dim: transparent;
-  --grad: linear-gradient(var(--paper), var(--paper));
 
   /* --font-mono and --font-display are defined in the @theme block of
      global.css, which exposes them both as Tailwind utilities and as CSS

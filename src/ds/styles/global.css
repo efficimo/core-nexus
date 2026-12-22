@@ -8,33 +8,8 @@
   --color-ink: var(--ink);
   --color-paper: var(--paper);
 
-  /* TRANSITION — aliases of the old tokens, mapped onto ink / paper in
-     tokens.css. To be removed at level 10 along with them. */
-  --color-bg: var(--bg);
-  --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
-  --color-surface-3: var(--surface-3);
-  --color-border: var(--border);
-  --color-border-hi: var(--border-hi);
-  --color-text: var(--text);
-  --color-text-dim: var(--text-dim);
-  --color-text-faint: var(--text-faint);
   --color-accent: var(--accent);
   --color-accent-2: var(--accent-2);
-  --color-accent-glow: var(--accent-glow);
-  --color-lime: var(--lime);
-  --color-lime-2: var(--lime-2);
-  --color-lime-dim: var(--lime-dim);
-  --color-lime-glow: var(--lime-glow);
-  --color-connected: var(--connected);
-  --color-connected-glow: var(--connected-glow);
-  --color-con-dim: var(--con-dim);
-  --color-error: var(--error);
-  --color-err-dim: var(--err-dim);
-  --color-warn: var(--warn);
-  --color-warn-dim: var(--warn-dim);
-  --color-purple: var(--purple);
-  --color-purple-dim: var(--purple-dim);
 
   /* Spacing — Tailwind multiplies --spacing: `p-3` equals 3 --px, and
      follows --px when it changes. */
@@ -161,9 +136,8 @@
   }
 }
 
-/* A label on a solid ink band, legible over a hatch or a dither. Padding
-   stays with the caller. Wraps band by band. */
-/* A solid band under a text on a pattern: THE RULE of tokens.css (--plabel-pad). */
+/* A solid band under a text on a pattern: THE RULE of tokens.css
+   (--plabel-pad). Wraps band by band. */
 @utility pband {
   background-color: var(--ink);
   color: var(--paper);
@@ -770,8 +744,6 @@
   }
 }
 
-/* TRANSITION — the old bevels now follow the staircase. To be removed
-   at level 10, once no component uses them anymore. */
 /* ── Reset & base ────────────────────────────────────────────────────────── */
 
 @layer base {
@@ -921,9 +893,9 @@
 }
 
 /* Modal <dialog> (Dialog, Drawer): the element is the whole viewport, in the
-   top layer, transparent; its first child is the backdrop (the 50 % dither,
-   drawn here rather than on ::backdrop, which does not inherit the tokens
-   in every browser), the panel sits on top. */
+   top layer, transparent; the backdrop is a child (--scanlines, drawn there
+   rather than on ::backdrop, which does not inherit the tokens in every
+   browser), the panel sits on top. */
 .pmodal {
   position: fixed;
   inset: 0;
@@ -965,7 +937,7 @@
 /* ── Motion ────────────────────────────────────────────────────────────────
    Rules in tokens.css: ticks, steps, whole --px, opacity 0 or 1. */
 
-/* 1. Dither fade between pages (View Transitions API, started by the
+/* Dither fade between pages (View Transitions API, started by the
    router). The page content carries view-transition-name: main (a name Biome
    accepts in these selectors). The
    leaving page is masked by ever sparser dithers (75 → 50 → 25 → 0 % of
@@ -1049,7 +1021,7 @@
   }
 }
 
-/* 4. Scrolling hatch: the "in progress" state of a frame. Same spacing and
+/* Scrolling hatch: the "in progress" state of a frame. Same spacing and
    thickness as the still hatch (--hatch-busy). Its tile is a square of --hatch-tile
    pixels that joins itself exactly; it moves by
    one --px per step (a step every --hatch-ticks ticks), along the step that
