@@ -79,6 +79,8 @@ export default defineConfig(({ command }) => ({
       base,
       manifest: manifest("white"),
       workbox: {
+        // The squads page is a file of its own, not a route of the app.
+        navigateFallbackDenylist: [/\/squads(\/|$)/],
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2,webmanifest}"],
         runtimeCaching: [
           {
@@ -119,6 +121,15 @@ export default defineConfig(({ command }) => ({
     },
     copy404(),
   ],
+  build: {
+    rolldownOptions: {
+      // The app, and the public page of the squads next to it (/squads/).
+      input: {
+        main: path.resolve(__dirname, "index.html"),
+        squads: path.resolve(__dirname, "squads/index.html"),
+      },
+    },
+  },
   resolve: {
     alias: {
       "@core-nexus": path.resolve(__dirname, "./src"),

@@ -29,6 +29,10 @@ test("ten navigation grids, every grid 16 x 16", () => {
   }
 });
 
+test("the emblems are on the 46 x 46 grid of the duck", () => {
+  for (const [name, g] of gridsOf("emblems")) assert.deepEqual([g.w, g.h], [46, 46], name);
+});
+
 test("a one-cell margin stays empty", () => {
   for (const [name, g] of GRIDS) {
     const rows = toRows(g);

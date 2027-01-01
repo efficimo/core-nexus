@@ -27,6 +27,9 @@ export const SECTIONS = [
   { to: "/cycles", icon: CyclesIcon, label: "Cycles" },
 ] as const satisfies readonly Section[];
 
+/** The public page of the team and its squads, next to the app. */
+export const SQUADS_URL = `${import.meta.env.BASE_URL}squads/`;
+
 /** The section a page belongs to, its sub-pages included. */
 export function sectionOf(pathname: string): Section | undefined {
   const path = pathname.replace(/\/+$/, "") || "/";

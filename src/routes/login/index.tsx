@@ -1,5 +1,7 @@
 import { DuckLoader } from "@core-nexus/components/brand/DuckLoader";
 import { PixelDuck } from "@core-nexus/components/brand/PixelDuck";
+import { LinkButton } from "@core-nexus/components/layout/LinkButton";
+import { SQUADS_URL } from "@core-nexus/components/layout/nav";
 import { TopBar } from "@core-nexus/components/layout/TopBar";
 import { isSignedIn, signIn, signOut } from "@core-nexus/data/session";
 import {
@@ -176,6 +178,7 @@ function Login() {
 
   const loginRight = (
     <div className="flex items-center gap-4">
+      <LinkButton href={SQUADS_URL}>Team</LinkButton>
       <StatusDot status="ok" />
       <span className="font-display text-[12px] tabular-nums">{clock}</span>
     </div>

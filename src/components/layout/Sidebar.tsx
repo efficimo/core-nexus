@@ -1,6 +1,8 @@
+import { ACTION_TEAMS } from "@core-nexus/components/icons/actionIcons";
+import { PixelIcon } from "@core-nexus/ds";
 import { Link } from "@tanstack/react-router";
 import type { ReactElement } from "react";
-import { SECTIONS } from "./nav";
+import { SECTIONS, SQUADS_URL } from "./nav";
 
 /* Hover, focus and the current page invert the entry (pinv-interactive,
    on aria-current); the current page also carries the `>` prompt. */
@@ -28,6 +30,11 @@ export function Sidebar(): ReactElement {
           {label}
         </Link>
       ))}
+      {/* A page of its own (squads/index.html), not a route: a plain link. */}
+      <a href={SQUADS_URL} className={navBase}>
+        <PixelIcon def={ACTION_TEAMS} className="size-4 shrink-0 block" />
+        Team
+      </a>
     </nav>
   );
 }
