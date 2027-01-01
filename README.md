@@ -30,6 +30,8 @@ Bienvenue sur la **Ligne Zero**.
 
 **[https://efficimo.github.io/core-nexus/](https://efficimo.github.io/core-nexus/)**
 
+La page publique de l'equipe et de ses escouades, sans connexion, est a cote : `/core-nexus/squads/`. Ses textes sont dans `src/squads/squads.ts` (en clair), ses portraits viennent de `scripts/gen-portraits.mjs`.
+
 ## Stack technique
 
 | Composant | Technologie |
